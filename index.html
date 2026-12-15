@@ -6,91 +6,148 @@
 <meta name="color-scheme" content="light"><meta name="theme-color" content="#3b0a16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="내 채팅"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="data:image/png;base64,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">
 <title>내 채팅</title>
 <style>
-:root{--bg:#0b2f23;--sf:#fff6dc;--ink:#2a1218;--mute:#8a6a5a;--line:#e3c98a;--ac:#b3122c;--acx:#fff4d6;--gold:#f0c14b;--code:#f1e3bd;--err:#b3122c;color-scheme:light}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{font:16px/1.65 Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:radial-gradient(130% 80% at 50% 0%,#16583f 0%,#0b2f23 65%,#071e16 100%);color:var(--acx);display:flex;flex-direction:column}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-dialog :focus-visible{outline-color:var(--ac)}
-header{position:relative;z-index:2;display:flex;align-items:center;gap:6px;padding:calc(21px + env(safe-area-inset-top)) 10px 15px 18px;background:linear-gradient(#4a0c1b,#2e0610);border-bottom:2px solid var(--gold)}
-header::before{content:"";position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:9px;background:repeating-linear-gradient(90deg,#c8102e 0 20px,#fff4d6 20px 40px);pointer-events:none}
-header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:8px;background:radial-gradient(circle,#ffe08a 0 2.6px,transparent 3.4px) 0 50%/18px 8px repeat-x;filter:drop-shadow(0 0 3px #f0c14b);animation:tw 2.4s ease-in-out infinite alternate;pointer-events:none}
-@keyframes tw{from{opacity:.5}to{opacity:1}}
-.t{flex:1;min-width:0}
-.t b{display:block;font:700 21px/1.3 "Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif;color:var(--gold);letter-spacing:.02em;text-shadow:0 0 10px rgba(240,193,75,.35)}
-.t b::before{content:"♠ ";font-size:.85em}
-.t small{display:block;color:#e8c9a0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{width:42px;height:42px;border:0;border-radius:13px;background:transparent;color:var(--acx);display:grid;place-items:center;cursor:pointer}
-.ib:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- 테마 ---------- */
+body,body[data-theme=circus]{--page:radial-gradient(130% 80% at 50% 0%,#16583f 0%,#0b2f23 65%,#071e16 100%);--pageInk:#fff4d6;--pageMute:#b9d6c6;--hdr:linear-gradient(#4a0c1b,#2e0610);--hdrInk:#f0c14b;--hdrSub:#e8c9a0;--hdrPad:21px;--hdrBd:2px solid #f0c14b;--icon:#fff4d6;--edge:#f0c14b;--uBg:linear-gradient(160deg,#d3152f,#8f0c20);--uInk:#fff4d6;--uBd:2px solid #f0c14b;--uShadow:0 3px 0 #5d0715,0 8px 18px rgba(0,0,0,.35);--aBg:#fff6dc;--aInk:#2a1218;--aBd:2px solid #f0c14b;--aShadow:0 3px 0 #b48f2e,0 8px 18px rgba(0,0,0,.35);--mute:#8a6a5a;--ac:#b3122c;--acInk:#fff4d6;--code:#f1e3bd;--pre:#2a1218;--qt:#a3122a;--ftr:linear-gradient(#2e0610,#1f040b);--barBg:#14070b;--barBd:#7a5a1a;--barInk:#fff4d6;--focus:#f0c14b;--ph:#a8896a;--goBg:radial-gradient(circle,#d3152f 55%,#a30f24);--goBd:2px dashed #f0c14b;--goSh:0 0 0 2px #a30f24;--sheet:#fff6dc;--sheetInk:#2a1218;--inBg:#fffbee;--line:#e3c98a;--btn:linear-gradient(#ffd866,#e0a62a);--btnInk:#3b0a16;--btnSh:0 3px 0 #9a7014;--tf:"Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif}
+body[data-theme=midnight]{--page:radial-gradient(120% 80% at 50% 0%,#1c2142,#0f1220 70%);--pageInk:#e7e9f5;--pageMute:#8e93b8;--hdr:#14182c;--hdrInk:#c9c3ff;--hdrSub:#8e93b8;--hdrPad:12px;--hdrBd:1px solid #2c3358;--icon:#e7e9f5;--edge:#2c3358;--uBg:linear-gradient(160deg,#7c6cf0,#5a49d6);--uInk:#fff;--uBd:0;--uShadow:0 6px 16px rgba(0,0,0,.35);--aBg:#1c2140;--aInk:#e7e9f5;--aBd:1px solid #2c3358;--aShadow:0 6px 16px rgba(0,0,0,.3);--mute:#8e93b8;--ac:#7c6cf0;--acInk:#fff;--code:#2a3058;--pre:#0b0e1a;--qt:#b9b0ff;--ftr:#14182c;--barBg:#0f1220;--barBd:#2c3358;--barInk:#e7e9f5;--focus:#7c6cf0;--ph:#6f7499;--goBg:#7c6cf0;--goBd:0;--goSh:none;--sheet:#171b33;--sheetInk:#e7e9f5;--inBg:#0f1220;--line:#2c3358;--btn:#7c6cf0;--btnInk:#fff;--btnSh:none;--tf:inherit}
+body[data-theme=paper]{--page:#f4efe4;--pageInk:#2b2620;--pageMute:#8a7d6b;--hdr:#fbf8f1;--hdrInk:#3a3128;--hdrSub:#8a7d6b;--hdrPad:12px;--hdrBd:1px solid #e2d8c4;--icon:#3a3128;--edge:#e2d8c4;--uBg:#3a3128;--uInk:#fbf8f1;--uBd:0;--uShadow:none;--aBg:#fffdf8;--aInk:#2b2620;--aBd:1px solid #e2d8c4;--aShadow:none;--mute:#8a7d6b;--ac:#b5651d;--acInk:#fff;--code:#f0e8d8;--pre:#2b2620;--qt:#9a4f12;--ftr:#fbf8f1;--barBg:#fff;--barBd:#e2d8c4;--barInk:#2b2620;--focus:#b5651d;--ph:#a89c8a;--goBg:#3a3128;--goBd:0;--goSh:none;--sheet:#fbf8f1;--sheetInk:#2b2620;--inBg:#fff;--line:#e2d8c4;--btn:#3a3128;--btnInk:#fbf8f1;--btnSh:none;--tf:"Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif}
+body[data-theme=cherry]{--page:linear-gradient(#fff0f5,#ffe3ec);--pageInk:#4a2433;--pageMute:#b07a8d;--hdr:#ffd3e1;--hdrInk:#b8325f;--hdrSub:#c76b8b;--hdrPad:12px;--hdrBd:1px solid #f7b2c8;--icon:#b8325f;--edge:#f7b2c8;--uBg:linear-gradient(160deg,#ff86a9,#f0588a);--uInk:#fff;--uBd:0;--uShadow:0 4px 12px rgba(240,88,138,.3);--aBg:#fff;--aInk:#4a2433;--aBd:1px solid #f7c3d4;--aShadow:0 4px 12px rgba(240,88,138,.12);--mute:#b07a8d;--ac:#f0588a;--acInk:#fff;--code:#ffe6ee;--pre:#4a2433;--qt:#d63c74;--ftr:#ffd3e1;--barBg:#fff;--barBd:#f7b2c8;--barInk:#4a2433;--focus:#f0588a;--ph:#c99aab;--goBg:#f0588a;--goBd:0;--goSh:none;--sheet:#fff7fa;--sheetInk:#4a2433;--inBg:#fff;--line:#f7c3d4;--btn:#f0588a;--btnInk:#fff;--btnSh:none;--tf:inherit}
+
+body{font:var(--fs,16px)/1.65 Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:var(--page);color:var(--pageInk);display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#log{flex:1;overflow-y:auto;padding:28px 16px 10px;overscroll-behavior:contain}
-.w{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
-.user{align-self:flex-end;max-width:85%;background:linear-gradient(160deg,#d3152f,#8f0c20);color:var(--acx);padding:11px 17px;border:2px solid var(--gold);border-radius:20px 20px 6px 20px;white-space:pre-wrap;word-break:break-word;box-shadow:0 3px 0 #5d0715,0 8px 18px rgba(0,0,0,.35);outline:1.5px dashed rgba(255,244,214,.4);outline-offset:-7px}
-.ai{position:relative;align-self:flex-start;max-width:100%;background:var(--sf);color:var(--ink);padding:15px 18px 8px;border:2px solid var(--gold);border-radius:20px 20px 20px 6px;word-break:break-word;box-shadow:0 3px 0 #b48f2e,0 8px 18px rgba(0,0,0,.35)}
-.ai::before{content:"";position:absolute;inset:4px;border:1px solid rgba(179,18,44,.3);border-radius:16px 16px 16px 3px;pointer-events:none}
+.av{border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--ac);color:var(--acInk);font-weight:700;font-size:.9em;overflow:hidden}
+.suits{display:none;font-size:28px;letter-spacing:.5em;padding-left:.5em;color:#f0c14b;text-shadow:0 0 14px rgba(240,193,75,.55)}
+
+/* ---------- 머리 ---------- */
+header{position:relative;z-index:2;display:flex;align-items:center;gap:4px;padding:calc(var(--hdrPad) + env(safe-area-inset-top)) 8px 12px;background:var(--hdr);border-bottom:var(--hdrBd)}
+.t{flex:1;min-width:0;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0 4px;cursor:pointer}
+.t b{display:block;font:700 19px/1.3 var(--tf);color:var(--hdrInk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t small{display:block;color:var(--hdrSub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hav{display:grid;place-items:center;padding-left:2px}
+#hav .av{box-shadow:0 0 0 2px var(--edge)}
+.ib{width:42px;height:42px;flex:none;border:0;border-radius:13px;background:transparent;color:var(--icon);display:grid;place-items:center;cursor:pointer}
+.ib:hover{background:rgba(127,127,127,.15)}
+[data-theme=circus] header::before{content:"";position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:9px;background:repeating-linear-gradient(90deg,#c8102e 0 20px,#fff4d6 20px 40px);pointer-events:none}
+[data-theme=circus] header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:8px;background:radial-gradient(circle,#ffe08a 0 2.6px,transparent 3.4px) 0 50%/18px 8px repeat-x;filter:drop-shadow(0 0 3px #f0c14b);animation:tw 2.4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes tw{from{opacity:.5}to{opacity:1}}
+[data-theme=circus] .t b{letter-spacing:.02em;text-shadow:0 0 10px rgba(240,193,75,.35)}
+[data-theme=circus] .t b::before{content:"♠ ";font-size:.85em}
+[data-theme=circus] .suits{display:block}
+
+/* ---------- 대화 ---------- */
+#log{flex:1;overflow-y:auto;padding:26px 14px 10px;overscroll-behavior:contain}
+.w{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.m{display:flex;flex-direction:column;gap:4px}
+.m.u{align-items:flex-end}.m.a{align-items:flex-start}
+.nm{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--pageInk);padding-left:2px}
+.user{position:relative;max-width:85%;background:var(--uBg);color:var(--uInk);padding:10px 16px;border:var(--uBd);border-radius:20px 20px 6px 20px;white-space:pre-wrap;word-break:break-word;box-shadow:var(--uShadow)}
+.ai{position:relative;max-width:100%;background:var(--aBg);color:var(--aInk);padding:13px 17px 10px;border:var(--aBd);border-radius:6px 20px 20px 20px;word-break:break-word;box-shadow:var(--aShadow)}
+[data-theme=circus] .user{outline:1.5px dashed rgba(255,244,214,.4);outline-offset:-7px}
+[data-theme=circus] .ai::before{content:"";position:absolute;inset:4px;border:1px solid rgba(179,18,44,.3);border-radius:3px 16px 16px 16px;pointer-events:none}
+.user.editing,.ai.editing{width:100%;max-width:100%}
 .ai .b>*+*{margin-top:.75em}
-.ai h3{font-size:18px}.ai h4{font-size:16px}
+.ai h3{font-size:1.12em}.ai h4{font-size:1em}
 .ai ul,.ai ol{padding-left:1.3em}.ai li+li{margin-top:.25em}
 .ai code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:.1em .38em;border-radius:6px}
-.ai pre{background:#2a1218;border-radius:14px;padding:12px 14px;overflow-x:auto}
+.ai pre{background:var(--pre);border-radius:14px;padding:12px 14px;overflow-x:auto}
 .ai pre code{background:none;color:#fbe9c0;padding:0;font-size:13.5px;line-height:1.55}
-.cp{position:relative;margin-top:6px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:4px 0}
-.cp:hover{color:var(--ac)}
-.err{position:relative;color:var(--err);font-size:14px;margin:6px 0}
+.qt{color:var(--qt)}
+.err{position:relative;color:#d0283f;font-size:14px;margin-top:6px}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:d 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes d{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.dots i,header::after{animation:none}}
-#empty{max-width:720px;margin:9vh auto 0;padding:0 6px;text-align:center}
-.suits{font-size:28px;letter-spacing:.5em;padding-left:.5em;color:var(--gold);text-shadow:0 0 14px rgba(240,193,75,.55)}
-#empty h1{margin-top:10px;font:700 30px/1.3 "Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif;color:var(--acx)}
-#empty p{color:#b9d6c6;margin-top:10px}
-.btn{margin-top:18px;border:0;border-radius:999px;background:linear-gradient(#ffd866,#e0a62a);color:#3b0a16;font:inherit;font-weight:700;padding:11px 24px;cursor:pointer;box-shadow:0 3px 0 #9a7014}
-footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#2e0610,#1f040b);border-top:2px solid var(--gold)}
-.bar{max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:#14070b;border:2px solid #7a5a1a;border-radius:26px;padding:6px 6px 6px 18px}
-.bar:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,193,75,.18)}
-#in{flex:1;border:0;outline:0;background:none;color:var(--acx);font:inherit;resize:none;max-height:160px;padding:7px 0}
-#in::placeholder{color:#a8896a}
-#go{width:42px;height:42px;border:2px dashed var(--gold);border-radius:50%;background:radial-gradient(circle,#d3152f 55%,#a30f24);color:var(--acx);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 0 2px #a30f24}
-#go svg{stroke-width:2.2}
-dialog{border:2px solid var(--gold);padding:0;background:var(--sf);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;border-radius:26px 26px 0 0;margin:auto auto 0;overflow:auto}
-dialog::backdrop{background:rgba(20,4,10,.65)}
-@media(min-width:600px){dialog{margin:auto;border-radius:26px}}
-.sh{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 20px;margin-bottom:8px;background:linear-gradient(#4a0c1b,#2e0610);border-bottom:4px double var(--gold)}
-.sh b{font:700 19px/1.3 "Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif;color:var(--gold)}
-.f{padding:8px 20px;display:flex;flex-direction:column;gap:6px}
-.f label{font-size:13px;color:var(--mute)}
-.f input,.f textarea{font:inherit;background:#fffbee;color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:10px 13px;width:100%}
-.f textarea{resize:vertical;min-height:120px}
-.seg{display:flex;background:var(--code);border-radius:13px;padding:3px}
-.seg button{flex:1;border:0;border-radius:10px;background:none;color:#7a5a3a;font:inherit;font-size:14px;padding:8px 4px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ac);color:var(--acx);font-weight:600}
-.row{display:flex;gap:10px}.row .f{flex:1;padding:8px 0 8px}.row .f:first-child{padding-left:20px}.row .f:last-child{padding-right:20px}
-.note{padding:4px 20px 20px;color:var(--mute);font-size:13px}
-.kr{position:relative}.kr button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:6px 8px;cursor:pointer}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2e0610;color:var(--gold);border:1px solid var(--gold);padding:9px 16px;border-radius:12px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.dots i,header::after{animation:none!important}}
+.act{display:flex;flex-wrap:wrap;align-items:center;margin:0 -6px}
+.ab{border:0;background:none;font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--mute)}
+.act .ab{color:var(--pageMute)}
+.ab:disabled{opacity:.3;cursor:default}
+.ab.del,.act .ab.del{color:#d0425b}
+.cnt{font-size:12.5px;color:var(--pageMute);min-width:2.6em;text-align:center}
+.ed{display:block;width:100%;font:inherit;background:var(--inBg);color:var(--sheetInk);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.edb{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}.edb .ab{color:inherit}.edb .pri{font-weight:700}
 
-#lock{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(130% 80% at 50% 0%,#16583f,#0b2f23 65%,#071e16)}
-#lf{width:100%;max-width:360px;background:var(--sf);color:var(--ink);border:2px solid var(--gold);border-radius:24px;padding:26px 22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-#lf .suits{font-size:26px;color:var(--ac);text-shadow:none}
-#lf h2{font:700 24px/1.3 "Noto Serif KR","Nanum Myeongjo",AppleMyungjo,Georgia,serif}
+#empty{max-width:720px;margin:9vh auto 0;padding:0 6px;text-align:center}
+#empty h1{margin-top:10px;font:700 28px/1.3 var(--tf);color:var(--pageInk)}
+#empty p{color:var(--pageMute);margin-top:10px}
+.btn{margin-top:18px;border:0;border-radius:999px;background:var(--btn);color:var(--btnInk);font:inherit;font-weight:700;padding:11px 24px;cursor:pointer;box-shadow:var(--btnSh)}
+.btn.sm{margin:0;padding:9px 16px;font-size:14px}
+.btn.ghost{background:none;box-shadow:none;border:1px solid var(--line);color:inherit}
+
+footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--ftr);border-top:var(--hdrBd)}
+.bar{max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--barBg);border:2px solid var(--barBd);border-radius:26px;padding:6px 6px 6px 18px}
+.bar:focus-within{border-color:var(--focus)}
+#in{flex:1;border:0;outline:0;background:none;color:var(--barInk);font:inherit;resize:none;max-height:160px;padding:7px 0}
+#in::placeholder{color:var(--ph)}
+#go{width:42px;height:42px;border:var(--goBd);border-radius:50%;background:var(--goBg);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:var(--goSh)}
+#go svg{stroke-width:2.2}
+
+/* ---------- 메뉴 ---------- */
+dialog{border:0;padding:0;background:var(--sheet);color:var(--sheetInk);width:100%;max-width:560px;height:90dvh;max-height:90dvh;border-radius:22px 22px 0 0;margin:auto auto 0;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(10,6,12,.6)}
+@media(min-width:600px){dialog{margin:auto;border-radius:22px;height:82dvh}}
+.sh{flex:none;display:flex;align-items:center;gap:4px;padding:10px 8px 10px 14px;background:var(--hdr);border-bottom:var(--hdrBd)}
+.sh b{flex:1;min-width:0;font:700 18px/1.3 var(--tf);color:var(--hdrInk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+.tabs{flex:none;display:flex;gap:4px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ac);color:var(--acInk);font-weight:600}
+#pane{flex:1;overflow-y:auto;padding:6px 0 calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.f{padding:8px 20px;display:flex;flex-direction:column;gap:6px}
+.f>span{font-size:13px;color:var(--mute)}
+.f input:not([type=range]),.f textarea{font:inherit;font-size:16px;background:var(--inBg);color:var(--sheetInk);border:1px solid var(--line);border-radius:13px;padding:10px 13px;width:100%}
+.f textarea{resize:vertical;line-height:1.55}
+.f input[type=range]{width:100%;accent-color:var(--ac)}
+.alt{display:flex;gap:6px;align-items:flex-start}
+.seg{display:flex;background:var(--code);border-radius:13px;padding:3px}
+.seg button{flex:1;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-size:14px;padding:8px 4px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--acInk);font-weight:600}
+.kr{position:relative}.kr input{padding-right:64px!important}.kr button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);font:inherit;font-size:13px;padding:6px 8px;cursor:pointer}
+.note{padding:4px 20px 8px;color:var(--mute);font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 20px}
+.list{display:flex;flex-direction:column;gap:2px;padding:4px 10px}
+.it{display:flex;align-items:center;gap:2px;border-radius:14px;padding:2px 4px}
+.it.on{background:var(--code)}
+.it .main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 6px;cursor:pointer}
+.tx{min-width:0;display:flex;flex-direction:column}
+.tx b,.tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx small{color:var(--mute);font-size:12.5px}
+.tag{font-style:normal;font-size:11px;font-weight:600;background:var(--ac);color:var(--acInk);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.avp{display:flex;align-items:center;gap:14px;border:0;background:none;color:var(--ac);font:inherit;font-size:14px;font-weight:600;padding:0;cursor:pointer;align-self:flex-start}
+.lnk{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px;align-self:flex-start}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 20px}
+.th{border:2px solid var(--line);border-radius:16px;padding:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.th[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
+.sw{display:flex;gap:4px;margin-bottom:8px}.sw i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
+
+#toast{position:fixed;z-index:60;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,16,22,.92);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;white-space:nowrap}
+
+/* ---------- 잠금 ---------- */
+#lock{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--page)}
+#lf{width:100%;max-width:360px;background:var(--sheet);color:var(--sheetInk);border:var(--aBd);border-radius:24px;padding:26px 22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#lf .suits{font-size:26px;color:#b3122c;text-shadow:none}
+#lf h2{font:700 24px/1.3 var(--tf)}
 #lf p{color:var(--mute);font-size:14px}
-#lf input{font:inherit;background:#fffbee;color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:11px 13px;width:100%;text-align:center}
+#lf input{font:inherit;font-size:16px;background:var(--inBg);color:var(--sheetInk);border:1px solid var(--line);border-radius:13px;padding:11px 13px;width:100%;text-align:center}
 #lf .btn{margin:4px 0 0;width:100%}
-#le{color:var(--err);min-height:1.3em}
-.lnk{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}
-</style></head>
+#lf .lnk{align-self:center}
+#le{color:#d0283f;min-height:1.3em}
+</style><style id="ucss"></style></head>
 <body>
 <header>
-  <div class="t"><b>내 채팅</b><small id="sub"></small></div>
+  <button class="ib" id="menu" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="hav" hidden></div>
+  <button class="t" id="tt" aria-label="대화 목록"><b id="ttl">내 채팅</b><small id="sub"></small></button>
   <button class="ib" id="new" aria-label="새 대화"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
   <button class="ib" id="lk" aria-label="잠그기"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>
-  <button class="ib" id="cog" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
 </header>
 <main id="log">
-  <div id="empty"><div class="suits" aria-hidden="true">♠♥♦♣</div><h1>자, 질문을 걸어보세요</h1><p id="ep"></p><button class="btn" id="ob">설정 열기</button></div>
+  <div id="empty"><div class="suits" aria-hidden="true">♠♥♦♣</div><h1>자, 말을 걸어보세요</h1><p id="ep"></p><button class="btn" id="ob"></button></div>
   <div class="w" id="msgs"></div>
 </main>
 <footer><div class="bar">
@@ -99,20 +156,9 @@ dialog::backdrop{background:rgba(20,4,10,.65)}
 </div></footer>
 
 <dialog id="dlg">
-  <div class="sh"><b>설정</b><button class="ib" id="x" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="f"><label>서비스</label>
-    <div class="seg" id="seg"><button data-p="anthropic">Anthropic</button><button data-p="openai">OpenAI</button><button data-p="custom">직접 입력</button></div></div>
-  <div class="f"><label for="key">API 키</label>
-    <div class="kr"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><button id="eye" type="button">보기</button></div></div>
-  <div class="f" id="fb"><label for="base">API 주소 (OpenAI 호환)</label><input id="base" placeholder="https://.../v1" spellcheck="false"></div>
-  <div class="f"><label for="model">모델</label><input id="model" spellcheck="false"></div>
-  <div class="f"><label for="sys">시스템 프롬프트</label><textarea id="sys" placeholder="예: 너는 내 친한 친구처럼 편하게 반말로 대답해줘."></textarea></div>
-  <div class="row">
-    <div class="f"><label for="temp">Temperature</label><input id="temp" type="number" step="0.1" min="0" max="2" placeholder="기본값"></div>
-    <div class="f"><label for="max">최대 토큰 (Anthropic)</label><input id="max" type="number" step="256" min="64"></div>
-  </div>
-  <div class="f"><label for="np">새 잠금 비밀번호</label><input id="np" type="password" autocomplete="off" placeholder="6자 이상"><button type="button" class="lnk" id="cp">비밀번호 바꾸기</button></div>
-  <p class="note">키, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.</p>
+  <div class="sh"><button class="ib" id="back" aria-label="뒤로" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="dt">메뉴</b><button class="ib" id="x" aria-label="닫기" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="pane"></div>
 </dialog>
 <div id="lock" role="dialog" aria-modal="true"><form id="lf" autocomplete="off">
   <div class="suits" aria-hidden="true">♠♥♦♣</div><h2 id="lt"></h2><p id="ld"></p>
@@ -122,19 +168,96 @@ dialog::backdrop{background:rgba(20,4,10,.65)}
   <button type="button" id="rs" class="lnk">모든 데이터 초기화</button>
 </form></div>
 <div id="toast" hidden></div>
+<input type="file" id="fi" hidden>
 
 <script>
 const $=s=>document.querySelector(s);
 const MODELS={anthropic:'claude-sonnet-5-5',openai:'gpt-4o',custom:''};
-const DEF={provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,system:'',temp:'',max:4096};
+const THEMES=[
+  {id:'circus',name:'서커스',meta:'#3b0a16',sw:['#0b2f23','#b3122c','#f0c14b','#fff6dc']},
+  {id:'midnight',name:'미드나잇',meta:'#14182c',sw:['#0f1220','#7c6cf0','#c9c3ff','#1c2140']},
+  {id:'paper',name:'크림 페이퍼',meta:'#fbf8f1',sw:['#f4efe4','#3a3128','#b5651d','#fffdf8']},
+  {id:'cherry',name:'체리 블라썸',meta:'#ffd3e1',sw:['#ffe3ec','#f0588a','#b8325f','#ffffff']}];
 const ICON={send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>'};
 const AUTOLOCK=5*60*1000;
-const fresh=()=>({...DEF,keys:{...DEF.keys}});
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let cfg=fresh(),msgs=[],ctrl=null,stick=true,vk=null,salt=null,lockMode='unlock',hiddenAt=0,q=Promise.resolve(),st;
-const K=()=>cfg.keys[cfg.provider]||'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const str=x=>typeof x==='string'?x:'';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const fail=m=>Object.assign(new Error(m),{ok:1});
+let S=null,ctrl=null,genMsg=null,stick=true,vk=null,salt=null,lockMode='unlock',hiddenAt=0,q=Promise.resolve(),st,view={tab:'chats',edit:null};
+
+/* 작은 DOM 도우미: 사용자 글은 항상 textContent/value로만 넣음 */
+function h(tag,a,...kids){
+  const e=document.createElement(tag);
+  for(const k in a||{}){const v=a[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k==='value')e.value=v;
+    else if(k.slice(0,2)==='on')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c))}
+  return e;
+}
+
+/* ---------- 데이터 ---------- */
+function blank(){
+  const p=uid(),u=uid();
+  return{v:2,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic},
+    presets:[{id:p,name:'기본',system:'',post:'',temp:'',max:4096}],preset:p,
+    personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
+    chars:[],chats:[],cur:null,theme:ls.get('theme')||'circus',font:16,css:''};
+}
+const okAv=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a||'')?a:'';
+function fixChar(c){return{id:c.id||uid(),name:str(c.name)||'이름 없음',desc:str(c.desc),personality:str(c.personality),scenario:str(c.scenario),first:str(c.first),
+  alts:Array.isArray(c.alts)?c.alts.filter(x=>typeof x==='string'):[],examples:str(c.examples),system:str(c.system),post:str(c.post),notes:str(c.notes),avatar:okAv(c.avatar)}}
+const fixPersona=p=>({id:p.id||uid(),name:str(p.name),desc:str(p.desc),avatar:okAv(p.avatar)});
+const fixPreset=p=>({id:p.id||uid(),name:str(p.name)||'프리셋',system:str(p.system),post:str(p.post),temp:p.temp??'',max:p.max||4096});
+function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];return{id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error)}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[]}}
+function norm(d){
+  const s=blank(),o={...s,...d};
+  o.cfg={...s.cfg,...(d.cfg||{})};o.cfg.keys={...s.cfg.keys,...((d.cfg||{}).keys||{})};
+  if(!(o.cfg.provider in MODELS))o.cfg.provider='anthropic';
+  o.presets=Array.isArray(d.presets)&&d.presets.length?d.presets.map(fixPreset):s.presets;
+  o.personas=Array.isArray(d.personas)&&d.personas.length?d.personas.map(fixPersona):s.personas;
+  o.chars=Array.isArray(d.chars)?d.chars.map(fixChar):[];
+  o.chats=Array.isArray(d.chats)?d.chats.map(fixChat):[];
+  if(!o.presets.some(p=>p.id===o.preset))o.preset=o.presets[0].id;
+  if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
+  if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
+  if(!THEMES.some(t=>t.id===o.theme))o.theme='circus';
+  o.font=Math.min(Math.max(+o.font||16,13),20);o.css=str(o.css);o.v=2;
+  return o;
+}
+/* 예전 버전(대화 하나짜리) 데이터를 새 구조로 옮김 */
+function fromOld(d){
+  const s=blank(),c=d.cfg||{};
+  if(c.provider in MODELS)s.cfg.provider=c.provider;
+  Object.assign(s.cfg.keys,c.keys||{});s.cfg.base=str(c.base);s.cfg.model=str(c.model)||s.cfg.model;
+  const p=s.presets[0];p.system=str(c.system);p.temp=c.temp??'';p.max=c.max||4096;
+  const ms=Array.isArray(d.msgs)?d.msgs.filter(m=>m&&m.role&&(m.content||m.error)):[];
+  if(ms.length){const ch={id:uid(),charId:null,title:'이전 대화',created:Date.now(),updated:Date.now(),
+    msgs:ms.map(m=>({id:uid(),role:m.role==='user'?'user':'assistant',sw:[str(m.content)],i:0,error:str(m.error)}))};
+    s.chats.push(ch);s.cur=ch.id}
+  return s;
+}
+const K=()=>S.cfg.keys[S.cfg.provider]||'';
+const chat=()=>S&&S.chats.find(c=>c.id===S.cur)||null;
+const charOf=ch=>ch&&ch.charId&&S.chars.find(c=>c.id===ch.charId)||null;
+const preset=()=>S.presets.find(p=>p.id===S.preset)||S.presets[0];
+const persona=()=>S.personas.find(p=>p.id===S.persona)||S.personas[0];
+const txt=m=>m.sw[m.i]??'';
+const uname=()=>persona().name.trim()||'나';
+const mac=(t,c)=>t.replace(/\{\{char\}\}|<BOT>/gi,c?c.name:'AI').replace(/\{\{user\}\}|<USER>/gi,uname());
+const apiOk=()=>K()&&S.cfg.model&&(S.cfg.provider!=='custom'||S.cfg.base.trim());
+
+/* ---------- 저장소 (IndexedDB, 안 되면 localStorage) ---------- */
+let dbp;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('naechat',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode);const r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)}));
+const store={
+  async get(){let v=null;try{v=await tx('readonly',s=>s.get('vault'))}catch(e){}return v||ls.get('vault')},
+  async set(v){try{await tx('readwrite',s=>s.put(v,'vault'));ls.del('vault')}catch(e){ls.set('vault',v)}},
+  async del(){try{await tx('readwrite',s=>s.delete('vault'))}catch(e){}ls.del('vault')}
+};
 
 /* ---------- 암호화 (PBKDF2 + AES-GCM, 비밀번호는 저장하지 않음) ---------- */
 const TE=new TextEncoder(),TD=new TextDecoder();
@@ -142,37 +265,39 @@ const toB=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.a
 const fromB=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 async function derive(pw,sl){const m=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:sl,iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function seal(){
-  if(!vk)return;
+  if(!vk||!S)return;
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const data=JSON.stringify({cfg,msgs:msgs.map(m=>({role:m.role,content:m.content,error:m.error}))});
+  const data=JSON.stringify(S,(k,v)=>k==='node'?undefined:v);
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},vk,TE.encode(data));
-  ls.set('vault',JSON.stringify({v:1,s:toB(salt),i:toB(iv),c:toB(new Uint8Array(ct))}));
+  await store.set(JSON.stringify({v:2,s:toB(salt),i:toB(iv),c:toB(new Uint8Array(ct))}));
 }
-const save=()=>{q=q.then(seal).catch(()=>{})};
+const save=()=>{clearTimeout(st);q=q.then(seal).catch(()=>toast('저장하지 못했어요'))};
 const saveSoon=()=>{clearTimeout(st);st=setTimeout(save,500)};
 async function unlock(pw){
   try{
-    const v=JSON.parse(ls.get('vault'));const sl=fromB(v.s),k=await derive(pw,sl);
+    const v=JSON.parse(await store.get());const sl=fromB(v.s),k=await derive(pw,sl);
     const d=JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB(v.i)},k,fromB(v.c))));
-    cfg={...DEF,...d.cfg,keys:{...DEF.keys,...((d.cfg||{}).keys)}};msgs=d.msgs||[];salt=sl;vk=k;return true;
+    S=d&&d.v===2?norm(d):fromOld(d||{});salt=sl;vk=k;return true;
   }catch(e){return false}
 }
 async function setup(pw){
-  salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(pw,salt);cfg=fresh();msgs=[];
-  try{const o=JSON.parse(ls.get('cfg')||'null');if(o){cfg.provider=o.provider||'anthropic';cfg.model=o.model||cfg.model;cfg.system=o.system||'';cfg.base=o.base||'';cfg.temp=o.temp??'';cfg.max=o.max||4096;if(o.key)cfg.keys[cfg.provider]=o.key}}catch(e){}
-  try{msgs=(JSON.parse(ls.get('msgs')||'[]')||[]).filter(m=>m&&m.role).map(m=>({role:m.role,content:m.content||'',error:m.error}))}catch(e){}
-  ls.del('cfg');ls.del('msgs');await seal();
+  salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(pw,salt);
+  const old={};
+  try{const o=JSON.parse(ls.get('cfg')||'null');if(o)old.cfg={provider:o.provider,model:o.model,system:o.system,base:o.base,temp:o.temp,max:o.max,keys:o.key?{[o.provider||'anthropic']:o.key}:{}}}catch(e){}
+  try{old.msgs=JSON.parse(ls.get('msgs')||'[]')}catch(e){}
+  S=fromOld(old);ls.del('cfg');ls.del('msgs');await seal();
 }
 function lock(){
-  vk=null;if(ctrl)ctrl.abort();if($('#dlg').open)$('#dlg').close();
-  cfg=fresh();msgs=[];$('#in').value='';fit();render();sub();showLock();
+  if(ctrl)ctrl.abort();if(dlg.open)dlg.close();
+  vk=null;S=null;$('#in').value='';fit();$('#msgs').replaceChildren();$('#empty').hidden=false;showLock();
 }
-function showLock(){
-  const has=!!ls.get('vault');lockMode=has?'unlock':'setup';
+async function showLock(){
+  $('#lock').hidden=false;$('#lb').disabled=true;
+  const has=!!(await store.get());lockMode=has?'unlock':'setup';
   $('#lt').textContent=has?'잠금 해제':'비밀번호 만들기';
   $('#ld').textContent=has?'비밀번호를 입력하면 대화가 열려요.':'API 키와 대화를 암호화할 비밀번호를 정해요. 잊으면 복구할 수 없어요.';
   $('#pw2').hidden=has;$('#rs').hidden=!has;$('#lb').textContent=has?'열기':'시작하기';$('#lb').disabled=false;
-  $('#pw').value=$('#pw2').value='';$('#le').textContent='';$('#lock').hidden=false;
+  $('#pw').value=$('#pw2').value='';$('#le').textContent='';
   if(!(window.crypto&&crypto.subtle)){$('#le').textContent='보안 연결(https)로 열어야 암호화를 쓸 수 있어요.';$('#lb').disabled=true;return}
   setTimeout(()=>$('#pw').focus(),50);
 }
@@ -185,20 +310,33 @@ $('#lf').onsubmit=async e=>{
   }else{
     $('#lb').disabled=true;$('#lb').textContent='확인 중...';
     if(!await unlock(pw)){$('#lb').disabled=false;$('#lb').textContent='열기';le.textContent='비밀번호가 맞지 않아요.';return}
+    save();
   }
-  $('#pw').value=$('#pw2').value='';$('#lock').hidden=true;sub();render();fit();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  $('#pw').value=$('#pw2').value='';$('#lock').hidden=true;applyTheme();sub();render();fit();
 };
-$('#rs').onclick=()=>{if(confirm('저장된 API 키와 대화를 모두 지우고 처음부터 시작할까요?')){ls.del('vault');ls.del('cfg');ls.del('msgs');showLock()}};
+$('#rs').onclick=async()=>{if(confirm('저장된 API 키, 캐릭터, 대화를 모두 지우고 처음부터 시작할까요?')){await store.del();ls.del('cfg');ls.del('msgs');showLock()}};
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hiddenAt=Date.now()}
+  if(document.hidden){hiddenAt=Date.now();if(vk)save()}
   else if(vk&&hiddenAt&&Date.now()-hiddenAt>AUTOLOCK){lock()}
 });
+
+/* ---------- 테마 ---------- */
+function applyTheme(){
+  const id=S?S.theme:(ls.get('theme')||'circus'),t=THEMES.find(x=>x.id===id)||THEMES[0];
+  document.body.dataset.theme=t.id;
+  document.body.style.setProperty('--fs',(S?S.font:16)+'px');
+  $('#ucss').textContent=S?S.css:'';
+  document.querySelector('meta[name=theme-color]').content=t.meta;
+  if(S)ls.set('theme',t.id);
+}
 
 /* ---------- 마크다운 ---------- */
 function md(t){
   return t.split('```').map((p,i)=>{
     if(i%2){const n=p.indexOf('\n');return '<pre><code>'+esc((n>=0?p.slice(n+1):p).replace(/\n$/,''))+'</code></pre>'}
-    let h=esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*\n]*)\*/g,'$1<em>$2</em>');
+    let h=esc(p).replace(/"[^"\n]+"|“[^”\n]+”/g,m=>'<span class=qt>'+m+'</span>')
+      .replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*\n]*)\*/g,'$1<em>$2</em>');
     h=h.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^#{1,2} (.+)$/gm,'<h3>$1</h3>');
     h=h.replace(/(?:^[-*] .+(?:\n|$))+/gm,m=>'<ul>'+m.trim().split('\n').map(l=>'<li>'+l.slice(2)+'</li>').join('')+'</ul>\n\n');
     h=h.replace(/(?:^\d+\. .+(?:\n|$))+/gm,m=>'<ol>'+m.trim().split('\n').map(l=>'<li>'+l.replace(/^\d+\. /,'')+'</li>').join('')+'</ol>\n\n');
@@ -206,45 +344,110 @@ function md(t){
   }).join('');
 }
 
+/* ---------- 화면 ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function scroll(){const l=$('#log');if(stick)l.scrollTop=l.scrollHeight}
 $('#log').addEventListener('scroll',()=>{const l=$('#log');stick=l.scrollHeight-l.scrollTop-l.clientHeight<80});
-
+function avatarEl(o,size){
+  if(o&&o.avatar)return h('img',{class:'av',src:o.avatar,alt:'',width:size,height:size,style:'width:'+size+'px;height:'+size+'px'});
+  const s=h('span',{class:'av','aria-hidden':'true',text:((o&&o.name)||'?').trim().slice(0,1)||'?'});
+  s.style.width=s.style.height=size+'px';s.style.fontSize=Math.round(size*.42)+'px';return s;
+}
 function sub(){
-  $('#sub').textContent=(cfg.model||'모델 미지정')+(cfg.system.trim()?' / 시스템 프롬프트 사용 중':'');
-  $('#ep').textContent=K()?'시스템 프롬프트는 설정에서 바꿀 수 있어요.':'먼저 설정에서 API 키를 입력해 주세요.';
-  $('#ob').hidden=!!K();
+  if(!S)return;const ch=chat(),c=charOf(ch);
+  $('#ttl').textContent=c?c.name:(ch?ch.title:'내 채팅');
+  $('#sub').textContent=(S.cfg.model||'모델 미지정')+' · '+preset().name;
+  const hv=$('#hav');hv.replaceChildren();hv.hidden=!c;if(c)hv.append(avatarEl(c,34));
+  $('#in').placeholder=c?c.name+'에게 메시지':'메시지 입력';
+  $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':S.chars.length?'캐릭터를 골라 대화를 시작하거나, 바로 말을 걸어보세요.':'메뉴의 캐릭터 탭에서 캐릭터를 만들거나 카드를 불러올 수 있어요.';
+  $('#ob').textContent=K()?'캐릭터 고르기':'API 키 입력';
 }
-
-function paint(a,node){
-  const b=node.querySelector('.b');
-  b.innerHTML=a.content?md(a.content):(ctrl&&!a.error?'<span class="dots"><i></i><i></i><i></i></span>':'');
-  let er=node.querySelector('.err');
-  if(a.error){if(!er){er=document.createElement('div');er.className='err';node.appendChild(er)}er.textContent=a.error}
+function paint(m){
+  const d=m.node;if(!d)return;const b=d.querySelector('.b'),t=txt(m);
+  if(m.role==='user')b.textContent=t;
+  else b.innerHTML=t?md(t):(genMsg===m&&!m.error?'<span class="dots"><i></i><i></i><i></i></span>':'');
+  let er=d.querySelector('.err');
+  if(m.error){if(!er){er=h('div',{class:'err'});b.after(er)}er.textContent=m.error}else if(er)er.remove();
   scroll();
 }
-
 function render(){
-  const box=$('#msgs');box.innerHTML='';$('#empty').hidden=msgs.length>0;
-  msgs.forEach(m=>{
-    const d=document.createElement('div');
-    if(m.role==='user'){d.className='user';d.textContent=m.content}
-    else{
-      d.className='ai';d.innerHTML='<div class="b"></div>';paint(m,d);
-      if(m.content){const c=document.createElement('button');c.className='cp';c.textContent='복사';
-        c.onclick=async()=>{try{await navigator.clipboard.writeText(m.content);toast('복사했어요')}catch(e){toast('복사하지 못했어요')}};d.appendChild(c)}
-      m.node=d;
-    }
-    box.appendChild(d);
-  });
-  scroll();
+  const box=$('#msgs');box.replaceChildren();if(!S)return;
+  const ch=chat(),ms=ch?ch.msgs:[];$('#empty').hidden=ms.length>0;
+  ms.forEach((m,k)=>box.append(msgNode(ch,m,k===ms.length-1)));scroll();
+}
+function msgNode(ch,m,last){
+  const me=m.role==='user',c=charOf(ch);
+  const wrap=h('div',{class:'m '+(me?'u':'a')});
+  if(!me)wrap.append(h('div',{class:'nm'},avatarEl(c||{name:'AI'},26),h('span',{text:c?c.name:'AI'})));
+  wrap.append(h('div',{class:me?'user':'ai'},h('div',{class:'b'})));
+  m.node=wrap;paint(m);
+  if(genMsg!==m)wrap.append(actions(ch,m,last));
+  return wrap;
+}
+function actions(ch,m,last){
+  const A=[],me=m.role==='user',n=m.sw.length;
+  const B=(t,f,o={})=>h('button',{class:'ab'+(o.cls?' '+o.cls:''),type:'button',text:t,disabled:!!o.dis,'aria-label':o.al||null,onclick:f});
+  if(!me&&last){
+    A.push(B('‹',()=>{m.i--;save();render()},{dis:m.i<=0,al:'이전 답변'}),h('span',{class:'cnt',text:(m.i+1)+'/'+n}),
+      B('›',()=>{if(m.i<n-1){m.i++;save();render()}else regen(ch,m)},{al:m.i<n-1?'다음 답변':'새 답변 만들기'}),
+      B('다시',()=>regen(ch,m)));
+  }
+  if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
+  A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
+  if(!me)A.push(B('분기',()=>branch(ch,m)));
+  A.push(B('삭제',()=>{if(ctrl)return toast('답변이 끝나고 지워 주세요');if(confirm('이 메시지를 지울까요?')){ch.msgs.splice(ch.msgs.indexOf(m),1);ch.updated=Date.now();save();render()}},{cls:'del'}));
+  return h('div',{class:'act'},A);
+}
+function editMsg(ch,m){
+  const bub=m.node.querySelector('.user,.ai'),b=bub.querySelector('.b');bub.classList.add('editing');
+  const ta=h('textarea',{class:'ed',rows:6,'aria-label':'메시지 수정'});ta.value=txt(m);
+  b.replaceChildren(ta,h('div',{class:'edb'},h('button',{class:'ab',type:'button',text:'취소',onclick:render}),
+    h('button',{class:'ab pri',type:'button',text:'저장',onclick:()=>{m.sw[m.i]=ta.value;m.error='';ch.updated=Date.now();save();render()}})));
+  const act=m.node.querySelector('.act');if(act)act.hidden=true;ta.focus();
+}
+function branch(ch,m){
+  const k=ch.msgs.indexOf(m);
+  const nc={id:uid(),charId:ch.charId,title:'↳ '+ch.title,created:Date.now(),updated:Date.now(),
+    msgs:ch.msgs.slice(0,k+1).map(x=>({id:uid(),role:x.role,sw:[...x.sw],i:x.i,error:x.error||''}))};
+  S.chats.unshift(nc);S.cur=nc.id;save();render();sub();toast('여기서 갈라진 새 대화로 옮겼어요');
+}
+function newChat(charId){
+  const c=S.chars.find(x=>x.id===charId)||null;
+  const ch={id:uid(),charId:c?c.id:null,title:c?c.name:'새 대화',created:Date.now(),updated:Date.now(),msgs:[]};
+  if(c){const g=[c.first,...c.alts].filter(x=>x&&x.trim()).map(x=>mac(x,c));if(g.length)ch.msgs.push({id:uid(),role:'assistant',sw:g,i:0,error:''})}
+  S.chats.unshift(ch);S.cur=ch.id;save();render();sub();return ch;
 }
 
-const hist=()=>msgs.filter(m=>m.content).map(m=>({role:m.role,content:m.content}));
+/* ---------- 프롬프트 조립 ---------- */
+function buildSys(ch){
+  const c=charOf(ch),p=persona(),pr=preset(),P=[];
+  if(pr.system.trim())P.push(pr.system.trim());
+  else if(c)P.push('아래 설정의 {{char}}(이)가 되어 {{user}}와 대화를 이어가. {{user}}의 말과 행동은 대신 쓰지 마.');
+  if(c){
+    if(c.system.trim())P.push(c.system.trim());
+    if(c.desc.trim())P.push('[{{char}} 설정]\n'+c.desc.trim());
+    if(c.personality.trim())P.push('[{{char}} 성격]\n'+c.personality.trim());
+    if(c.scenario.trim())P.push('[상황]\n'+c.scenario.trim());
+  }
+  if(p.desc.trim())P.push('[{{user}} 설정 — 대화 상대]\n'+p.desc.trim());
+  if(c&&c.examples.trim())P.push('[대화 예시]\n'+c.examples.trim());
+  return mac(P.join('\n\n'),c);
+}
+function withPost(ms,ch){
+  const c=charOf(ch),p=[preset().post,c&&c.post].filter(x=>x&&x.trim()).map(x=>mac(x.trim(),c)).join('\n');
+  if(!p)return ms;const o=ms.map(m=>({...m}));
+  for(let k=o.length-1;k>=0;k--)if(o[k].role==='user'){o[k].content+='\n\n['+p+']';return o}
+  o.push({role:'user',content:'['+p+']'});return o;
+}
+function fixRoles(ms){
+  const o=[];for(const m of ms){const l=o[o.length-1];if(l&&l.role===m.role)l.content+='\n\n'+m.content;else o.push({...m})}
+  if(!o.length||o[0].role!=='user')o.unshift({role:'user',content:'(대화 시작)'});
+  const l=o[o.length-1];if(l.role==='assistant')l.content=l.content.trimEnd();
+  return o;
+}
 
 /* ---------- API (오류는 고정 문구만 표시, 키·서버 메시지·대화 내용은 노출/기록하지 않음) ---------- */
 const errMsg=s=>s==400?'요청이 올바르지 않아요. 모델 이름과 설정을 확인해 주세요.':s==401||s==403?'API 키가 올바르지 않거나 권한이 없어요.':s==404?'모델 이름이나 API 주소를 확인해 주세요.':s==429?'요청 한도를 넘었어요. 잠시 후 다시 시도해 주세요.':s>=500?'서비스 쪽 문제예요. 잠시 후 다시 시도해 주세요.':'오류가 났어요 ('+s+').';
-
 async function sse(res,on){
   if(!res.ok)throw fail(errMsg(res.status));
   const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
@@ -260,88 +463,256 @@ async function sse(res,on){
     }
   }
 }
-
-async function callA(a){
-  const body={model:cfg.model,max_tokens:+cfg.max||4096,stream:true,messages:hist()};
-  if(cfg.temp!=='')body.temperature=Math.min(+cfg.temp,1);
-  if(cfg.system.trim())body.system=cfg.system;
+const tempOf=()=>{const t=preset().temp;return t===''||t==null||isNaN(+t)?null:+t};
+async function callA(sys,ms,on){
+  const pr=preset(),body={model:S.cfg.model,max_tokens:+pr.max||4096,stream:true,messages:fixRoles(ms)};
+  const t=tempOf();if(t!=null)body.temperature=Math.min(Math.max(t,0),1);
+  if(sys.trim())body.system=sys;
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
     headers:{'content-type':'application/json','x-api-key':K(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
   await sse(r,j=>{
-    if(j.type==='content_block_delta'&&j.delta&&j.delta.text){a.content+=j.delta.text;paint(a,a.node)}
+    if(j.type==='content_block_delta'&&j.delta&&j.delta.text)on(j.delta.text);
     else if(j.type==='error')throw fail('서비스에서 오류를 보냈어요. 잠시 후 다시 시도해 주세요.');
   });
 }
-
-async function callO(a){
-  const base=(cfg.provider==='openai'?'https://api.openai.com/v1':cfg.base.trim()).replace(/\/$/,'');
+async function callO(sys,ms,on){
+  const base=(S.cfg.provider==='openai'?'https://api.openai.com/v1':S.cfg.base.trim()).replace(/\/$/,'');
   if(!/^https:\/\//.test(base))throw fail('API 주소는 https로 시작해야 해요.');
-  const ms=[];if(cfg.system.trim())ms.push({role:'system',content:cfg.system});ms.push(...hist());
-  const body={model:cfg.model,messages:ms,stream:true};
-  if(cfg.temp!=='')body.temperature=+cfg.temp;
-  if(cfg.provider==='custom')body.max_tokens=+cfg.max||4096;
+  const m=[];if(sys.trim())m.push({role:'system',content:sys});m.push(...ms);
+  if(!ms.length)m.push({role:'user',content:'(대화 시작)'});
+  const body={model:S.cfg.model,messages:m,stream:true};
+  const t=tempOf();if(t!=null)body.temperature=t;
+  if(S.cfg.provider==='custom')body.max_tokens=+preset().max||4096;
   const r=await fetch(base+'/chat/completions',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
     headers:{'content-type':'application/json','authorization':'Bearer '+K()},body:JSON.stringify(body)});
-  await sse(r,j=>{
-    const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
-    if(t){a.content+=t;paint(a,a.node)}
-  });
+  await sse(r,j=>{const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t)on(t)});
 }
-
 function busy(b){$('#go').innerHTML=b?ICON.stop:ICON.send;$('#go').setAttribute('aria-label',b?'멈추기':'보내기')}
-
+async function gen(ch,a){
+  ctrl=new AbortController();genMsg=a;a.error='';busy(true);stick=true;render();
+  const k=ch.msgs.indexOf(a);
+  const hist=ch.msgs.slice(0,k).map(m=>({role:m.role,content:txt(m)})).filter(m=>m.content.trim());
+  try{await(S.cfg.provider==='anthropic'?callA:callO)(buildSys(ch),withPost(hist,ch),t=>{a.sw[a.i]+=t;paint(a)})}
+  catch(e){if(e.name!=='AbortError')a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
+  ctrl=null;genMsg=null;busy(false);
+  if(!S)return;
+  if(!a.sw[a.i]&&!a.error){a.sw.splice(a.i,1);a.i=Math.max(0,a.sw.length-1);if(!a.sw.length){const j=ch.msgs.indexOf(a);if(j>=0)ch.msgs.splice(j,1)}}
+  ch.updated=Date.now();save();if(ch===chat())render();
+}
+function guard(){
+  if(ctrl){toast('답변이 끝나고 눌러 주세요');return false}
+  if(!apiOk()){openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요');return false}
+  return true;
+}
+function regen(ch,m){if(!guard())return;if(txt(m)){m.sw.push('');m.i=m.sw.length-1}gen(ch,m)}
+function reply(ch){if(!guard())return;const a={id:uid(),role:'assistant',sw:[''],i:0,error:''};ch.msgs.push(a);gen(ch,a)}
 async function send(){
-  if(!vk)return;
+  if(!vk||!S)return;
   if(ctrl){ctrl.abort();return}
   const t=$('#in').value.trim();if(!t)return;
-  if(!K()||!cfg.model||(cfg.provider==='custom'&&!cfg.base)){openCfg();toast('API 키, 모델, 주소를 확인해 주세요');return}
-  $('#in').value='';fit();stick=true;
-  const a={role:'assistant',content:''};
-  msgs.push({role:'user',content:t},a);
-  ctrl=new AbortController();busy(true);render();
-  try{await(cfg.provider==='anthropic'?callA:callO)(a)}
-  catch(e){if(e.name!=='AbortError')a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
-  ctrl=null;busy(false);
-  if(!a.content&&!a.error)msgs.pop();
-  save();render();
+  if(!apiOk()){openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요');return}
+  const ch=chat()||newChat(null);
+  $('#in').value='';fit();
+  if(!ch.charId&&ch.title==='새 대화')ch.title=t.replace(/\s+/g,' ').slice(0,24);
+  ch.msgs.push({id:uid(),role:'user',sw:[t],i:0,error:''});
+  const a={id:uid(),role:'assistant',sw:[''],i:0,error:''};ch.msgs.push(a);
+  sub();await gen(ch,a);
 }
-
 function fit(){const e=$('#in');e.style.height='auto';e.style.height=Math.min(e.scrollHeight,160)+'px'}
 $('#in').addEventListener('input',fit);
 $('#in').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();send()}
 });
 $('#go').onclick=send;
-$('#new').onclick=()=>{if(ctrl)ctrl.abort();if(msgs.length&&!confirm('지금 대화를 지우고 새로 시작할까요?'))return;msgs=[];save();render()};
+$('#new').onclick=()=>{if(!S)return;if(ctrl)ctrl.abort();const ch=chat();newChat(ch?ch.charId:null);toast('새 대화를 시작했어요')};
 $('#lk').onclick=lock;
 
-/* ---------- 설정 ---------- */
-const dlg=$('#dlg');
-function openCfg(){
-  $('#key').value=K();
-  [['base','base'],['model','model'],['sys','system'],['temp','temp'],['max','max']].forEach(([id,k])=>{$('#'+id).value=cfg[k]});
-  $('#np').value='';seg();dlg.showModal();
+/* ---------- 파일 ---------- */
+function pickFile(accept,cb){const i=$('#fi');i.accept=accept;i.value='';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
+const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
+function shrink(url,max=256){return new Promise((res,rej)=>{
+  const im=new Image();
+  im.onload=()=>{const s=Math.min(im.width,im.height),d=Math.max(1,Math.min(max,s)),c=document.createElement('canvas');c.width=c.height=d;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,d,d);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,d,d);res(c.toDataURL('image/jpeg',.86))};
+  im.onerror=()=>rej(new Error('img'));im.src=url;})}
+const latin1=a=>{let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return s};
+/* 실리태번 PNG 카드: tEXt 청크의 chara(v2) / ccv3(v3)에 base64 JSON이 들어 있음 */
+function pngCard(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf),found={};let p=8;
+  while(p+8<=u.length){
+    const len=dv.getUint32(p),type=latin1(u.subarray(p+4,p+8));
+    if(type==='tEXt'){const d=u.subarray(p+8,p+8+len),z=d.indexOf(0);if(z>0){const kw=latin1(d.subarray(0,z)).toLowerCase();if(kw==='chara'||kw==='ccv3')found[kw]=latin1(d.subarray(z+1))}}
+    if(type==='IEND')break;p+=12+len;
+  }
+  const t=found.ccv3||found.chara;if(!t)return null;
+  return JSON.parse(TD.decode(fromB(t.trim())));
 }
-function seg(){document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===cfg.provider));$('#fb').hidden=cfg.provider!=='custom'}
-$('#cog').onclick=openCfg;$('#ob').onclick=openCfg;
-$('#x').onclick=()=>dlg.close();
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-dlg.addEventListener('close',()=>{sub();save()});
-document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{
-  const old=Object.values(MODELS);
-  cfg.provider=b.dataset.p;
-  if(!cfg.model||old.includes(cfg.model)){cfg.model=MODELS[cfg.provider];$('#model').value=cfg.model}
-  $('#key').value=K();seg();saveSoon();sub();
-});
-[['base','base'],['model','model'],['sys','system'],['temp','temp'],['max','max']].forEach(([id,k])=>
-  $('#'+id).addEventListener('input',e=>{cfg[k]=e.target.value;saveSoon();sub()}));
-$('#key').addEventListener('input',e=>{cfg.keys[cfg.provider]=e.target.value;saveSoon();sub()});
-$('#eye').onclick=()=>{const k=$('#key'),s=k.type==='password';k.type=s?'text':'password';$('#eye').textContent=s?'숨기기':'보기'};
-$('#cp').onclick=async()=>{
-  const n=$('#np').value;if(n.length<6){toast('6자 이상으로 정해 주세요');return}
-  salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);await seal();$('#np').value='';toast('비밀번호를 바꿨어요');
-};
+function cardFrom(j){
+  const d=j&&j.data&&typeof j.data==='object'?j.data:j||{};
+  return fixChar({name:d.name||d.char_name,desc:d.description||d.char_persona,personality:d.personality,scenario:d.scenario||d.world_scenario,
+    first:d.first_mes||d.char_greeting,alts:d.alternate_greetings,examples:d.mes_example||d.example_dialogue,system:d.system_prompt,post:d.post_history_instructions,notes:d.creator_notes});
+}
+async function importCard(f){
+  try{
+    const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let j,av='';
+    if(u[0]===0x89&&u[1]===0x50&&u[2]===0x4e&&u[3]===0x47){j=pngCard(buf);if(!j)throw 0;try{av=await shrink(await readURL(f))}catch(e){}}
+    else j=JSON.parse(TD.decode(u));
+    const c=cardFrom(j);c.avatar=av;S.chars.unshift(c);save();view.edit=c.id;renderPane();toast('「'+c.name+'」 카드를 불러왔어요');
+  }catch(e){toast('캐릭터 카드를 읽지 못했어요')}
+}
 
-busy(false);sub();render();showLock();
+/* ---------- 메뉴 ---------- */
+const dlg=$('#dlg');
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['presets','프리셋'],['theme','테마'],['api','API']];
+function openMenu(tab){if(!S)return;view={tab:tab||view.tab||'chats',edit:null};renderPane();if(!dlg.open)dlg.showModal()}
+function renderPane(){
+  const pane=$('#pane'),key=view.tab+'|'+view.edit,keep=pane.dataset.v===key?pane.scrollTop:0;
+  $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null};renderPane()}})));
+  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,theme:paneTheme,api:paneApi})[view.tab]();
+  $('#tabs').hidden=!!view.edit;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||'메뉴';
+  pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
+  pane.dataset.v=view.tab+'|'+view.edit;pane.scrollTop=keep;
+}
+const BTN=(t,f,ghost)=>h('button',{class:'btn sm'+(ghost?' ghost':''),type:'button',text:t,onclick:f});
+const AB=(t,f,cls)=>h('button',{class:'ab'+(cls?' '+cls:''),type:'button',text:t,onclick:f});
+const short=s=>s.replace(/\s+/g,' ').trim().slice(0,44);
+const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString('ko-KR',{month:'short',day:'numeric'})};
+function fld(label,obj,key,o={}){
+  const inp=o.multi?h('textarea',{rows:o.rows||4,placeholder:o.ph||null,spellcheck:'false'}):h('input',{type:o.type||'text',placeholder:o.ph||null,spellcheck:'false',step:o.step||null,min:o.min??null,max:o.max??null,inputmode:o.type==='number'?'decimal':null});
+  inp.value=obj[key]??'';
+  inp.oninput=()=>{obj[key]=inp.value;saveSoon();o.after&&o.after()};
+  return h('label',{class:'f'},h('span',{text:label}),inp);
+}
+function avPick(obj){
+  return h('div',{class:'f'},
+    h('button',{class:'avp',type:'button',onclick:()=>pickFile('image/*',async f=>{try{obj.avatar=await shrink(await readURL(f));save();renderPane();sub()}catch(e){toast('사진을 읽지 못했어요')}})},avatarEl(obj,64),'사진 바꾸기'),
+    obj.avatar?h('button',{class:'lnk',type:'button',text:'사진 지우기',onclick:()=>{obj.avatar='';save();renderPane();sub()}}):null);
+}
+
+function paneChats(){
+  const L=[...S.chats].sort((a,b)=>b.updated-a.updated);
+  return{body:[
+    h('div',{class:'tools'},BTN('+ 새 대화',()=>{const ch=chat();newChat(ch?ch.charId:null);dlg.close()})),
+    L.length?h('div',{class:'list'},L.map(ch=>{const c=charOf(ch);
+      return h('div',{class:'it'+(ch.id===S.cur?' on':'')},
+        h('button',{class:'main',type:'button',onclick:()=>{S.cur=ch.id;dlg.close()}},avatarEl(c||{name:ch.title},40),
+          h('span',{class:'tx'},h('b',{text:ch.title}),h('small',{text:(c?c.name+' · ':'')+'메시지 '+ch.msgs.length+' · '+when(ch.updated)}))),
+        AB('이름',()=>{const n=prompt('대화 이름',ch.title);if(n&&n.trim()){ch.title=n.trim();save();renderPane()}}),
+        AB('삭제',()=>{if(ctrl&&ch.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');if(confirm('「'+ch.title+'」 대화를 지울까요? 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(ch),1);if(S.cur===ch.id)S.cur=null;save();renderPane()}},'del'))})):
+    h('p',{class:'note',text:'아직 대화가 없어요.'})]};
+}
+
+function paneChars(){
+  if(view.edit){const c=S.chars.find(x=>x.id===view.edit);if(c)return{title:c.name||'캐릭터',body:charEd(c)};view.edit=null}
+  return{body:[
+    h('div',{class:'tools'},BTN('+ 새 캐릭터',()=>{const c=fixChar({name:'새 캐릭터'});S.chars.unshift(c);save();view.edit=c.id;renderPane()}),
+      BTN('카드 불러오기',()=>pickFile('.png,.json,image/png,application/json',importCard),1)),
+    h('p',{class:'note',text:'실리태번 캐릭터 카드(PNG, JSON)를 불러올 수 있어요. 카드 속 로어북은 아직 읽지 않아요.'}),
+    S.chars.length?h('div',{class:'list'},S.chars.map(c=>h('div',{class:'it'},
+      h('button',{class:'main',type:'button',onclick:()=>{view.edit=c.id;renderPane()}},avatarEl(c,44),h('span',{class:'tx'},h('b',{text:c.name}),h('small',{text:short(c.desc)||'설명 없음'}))),
+      AB('대화',()=>{newChat(c.id);dlg.close()})))):null]};
+}
+function altsEd(c){
+  const w=h('div',{class:'f'},h('span',{text:'추가 첫 인사 (대화 시작 때 ‹ › 로 골라요)'}));
+  c.alts.forEach((t,k)=>{const ta=h('textarea',{rows:3,'aria-label':'추가 첫 인사 '+(k+1)});ta.value=t;ta.oninput=()=>{c.alts[k]=ta.value;saveSoon()};
+    w.append(h('div',{class:'alt'},ta,AB('삭제',()=>{c.alts.splice(k,1);save();renderPane()},'del')))});
+  w.append(h('button',{class:'lnk',type:'button',text:'+ 첫 인사 추가',onclick:()=>{c.alts.push('');save();renderPane()}}));
+  return w;
+}
+function charEd(c){
+  return[avPick(c),
+    fld('이름 ({{char}})',c,'name',{after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
+    fld('설명',c,'desc',{multi:1,rows:7,ph:'외모, 배경, 말투, 관계 등. {{char}}, {{user}}를 쓸 수 있어요.'}),
+    fld('성격',c,'personality',{multi:1,rows:3}),
+    fld('상황 (시나리오)',c,'scenario',{multi:1,rows:3}),
+    fld('첫 인사',c,'first',{multi:1,rows:4,ph:'새 대화를 열면 캐릭터가 먼저 하는 말'}),
+    altsEd(c),
+    fld('대화 예시',c,'examples',{multi:1,rows:5,ph:'<START>\n{{user}}: 안녕\n{{char}}: ...'}),
+    fld('캐릭터 전용 시스템 프롬프트',c,'system',{multi:1,rows:3}),
+    fld('마지막 지시 (매번 대화 맨 끝에 붙어요)',c,'post',{multi:1,rows:3}),
+    c.notes?h('p',{class:'note',text:'제작자 메모: '+c.notes}):null,
+    h('div',{class:'tools'},BTN('이 캐릭터와 새 대화',()=>{newChat(c.id);dlg.close()}),
+      BTN('캐릭터 삭제',()=>{if(confirm('「'+c.name+'」 캐릭터를 지울까요? 이 캐릭터와 나눈 대화는 남아요.')){S.chars.splice(S.chars.indexOf(c),1);save();view.edit=null;renderPane();sub()}},1))];
+}
+
+function panePersonas(){
+  if(view.edit){const p=S.personas.find(x=>x.id===view.edit);
+    if(p)return{title:p.name||'페르소나',body:[avPick(p),
+      fld('이름 ({{user}})',p,'name',{after:()=>{$('#dt').textContent=p.name||'페르소나'}}),
+      fld('내 설정',p,'desc',{multi:1,rows:7,ph:'상대 캐릭터가 알아야 할 나의 외모, 성격, 관계 등'}),
+      h('div',{class:'tools'},BTN('이 페르소나 쓰기',()=>{S.persona=p.id;save();view.edit=null;renderPane()}),
+        S.personas.length>1?BTN('삭제',()=>{if(confirm('이 페르소나를 지울까요?')){S.personas.splice(S.personas.indexOf(p),1);if(S.persona===p.id)S.persona=S.personas[0].id;save();view.edit=null;renderPane()}},1):null)]};
+    view.edit=null}
+  return{body:[
+    h('div',{class:'tools'},BTN('+ 새 페르소나',()=>{const p={id:uid(),name:'새 페르소나',desc:'',avatar:''};S.personas.push(p);save();view.edit=p.id;renderPane()})),
+    h('p',{class:'note',text:'페르소나는 대화 속의 "나"예요. 눌러서 고르고, 편집에서 내용을 바꿔요.'}),
+    h('div',{class:'list'},S.personas.map(p=>h('div',{class:'it'+(p.id===S.persona?' on':'')},
+      h('button',{class:'main',type:'button',onclick:()=>{S.persona=p.id;save();renderPane()}},avatarEl(p,40),
+        h('span',{class:'tx'},h('b',{},p.name||'이름 없음',p.id===S.persona?h('i',{class:'tag',text:'사용 중'}):null),h('small',{text:short(p.desc)||'설명 없음'}))),
+      AB('편집',()=>{view.edit=p.id;renderPane()}))))]};
+}
+
+function panePresets(){
+  if(view.edit){const p=S.presets.find(x=>x.id===view.edit);
+    if(p)return{title:p.name||'프리셋',body:[
+      fld('이름',p,'name',{after:()=>{$('#dt').textContent=p.name||'프리셋';sub()}}),
+      fld('시스템 프롬프트',p,'system',{multi:1,rows:8,ph:'예: 너는 내 친한 친구처럼 편하게 반말로 대답해줘.'}),
+      fld('마지막 지시 (매번 대화 맨 끝에 붙어요)',p,'post',{multi:1,rows:3,ph:'예: 답변은 3문단 이내로.'}),
+      fld('Temperature (비우면 기본값)',p,'temp',{type:'number',step:'0.1',min:0,max:2}),
+      fld('최대 토큰',p,'max',{type:'number',step:'256',min:64}),
+      h('div',{class:'tools'},BTN('이 프리셋 쓰기',()=>{S.preset=p.id;save();view.edit=null;renderPane();sub()}),
+        BTN('복제',()=>{const n={...p,id:uid(),name:p.name+' 복사본'};S.presets.push(n);save();view.edit=n.id;renderPane()},1),
+        S.presets.length>1?BTN('삭제',()=>{if(confirm('이 프리셋을 지울까요?')){S.presets.splice(S.presets.indexOf(p),1);if(S.preset===p.id)S.preset=S.presets[0].id;save();view.edit=null;renderPane();sub()}},1):null)]};
+    view.edit=null}
+  return{body:[
+    h('div',{class:'tools'},BTN('+ 새 프리셋',()=>{const p=fixPreset({name:'새 프리셋'});S.presets.push(p);save();view.edit=p.id;renderPane()})),
+    h('p',{class:'note',text:'프리셋은 시스템 프롬프트와 생성 설정 묶음이에요. 눌러서 바로 바꿔 쓸 수 있어요.'}),
+    h('div',{class:'list'},S.presets.map(p=>h('div',{class:'it'+(p.id===S.preset?' on':'')},
+      h('button',{class:'main',type:'button',onclick:()=>{S.preset=p.id;save();renderPane();sub()}},
+        h('span',{class:'tx'},h('b',{},p.name,p.id===S.preset?h('i',{class:'tag',text:'사용 중'}):null),h('small',{text:short(p.system)||'시스템 프롬프트 없음'}))),
+      AB('편집',()=>{view.edit=p.id;renderPane()}))))]};
+}
+
+function paneTheme(){
+  const fs=h('input',{type:'range',min:13,max:20,step:1,'aria-label':'글자 크기'});fs.value=S.font;
+  const fv=h('b',{text:S.font+'px'});
+  fs.oninput=()=>{S.font=+fs.value;fv.textContent=S.font+'px';applyTheme();saveSoon()};
+  const css=h('textarea',{rows:8,spellcheck:'false',placeholder:'.ai { border-radius: 4px; }\n.user { background: teal; }'});css.value=S.css;
+  css.oninput=()=>{S.css=css.value;applyTheme();saveSoon()};
+  return{body:[
+    h('div',{class:'themes'},THEMES.map(t=>h('button',{class:'th',type:'button','aria-pressed':String(S.theme===t.id),onclick:()=>{S.theme=t.id;applyTheme();save();renderPane()}},
+      h('span',{class:'sw'},t.sw.map(c=>{const i=h('i');i.style.background=c;return i})),h('b',{text:t.name})))),
+    h('label',{class:'f'},h('span',{},'글자 크기 · ',fv),fs),
+    h('label',{class:'f'},h('span',{text:'내 CSS (고급)'}),css),
+    h('p',{class:'note',text:'CSS로 색, 말풍선 모양, 글꼴을 마음대로 바꿀 수 있어요. 화면이 이상해지면 이 칸을 비우면 원래대로 돌아와요.'})]};
+}
+
+function paneApi(){
+  const c=S.cfg,names={anthropic:'Anthropic',openai:'OpenAI',custom:'직접 입력'};
+  const key=h('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:'sk-...','aria-label':'API 키'});key.value=K();
+  key.oninput=()=>{c.keys[c.provider]=key.value;saveSoon();sub()};
+  const eye=h('button',{type:'button',text:'보기',onclick:()=>{const s=key.type==='password';key.type=s?'text':'password';eye.textContent=s?'숨기기':'보기'}});
+  const np=h('input',{type:'password',autocomplete:'off',placeholder:'6자 이상'});
+  return{body:[
+    h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},Object.keys(MODELS).map(p=>h('button',{type:'button','aria-pressed':String(c.provider===p),text:names[p],
+      onclick:()=>{const old=Object.values(MODELS);c.provider=p;if(!c.model||old.includes(c.model))c.model=MODELS[p];save();sub();renderPane()}})))),
+    h('div',{class:'f'},h('span',{text:'API 키'}),h('div',{class:'kr'},key,eye)),
+    c.provider==='custom'?fld('API 주소 (OpenAI 호환)',c,'base',{ph:'https://.../v1'}):null,
+    fld('모델',c,'model',{after:sub}),
+    h('label',{class:'f'},h('span',{text:'새 잠금 비밀번호'}),np),
+    h('div',{class:'tools'},BTN('비밀번호 바꾸기',async()=>{const n=np.value;if(n.length<6)return toast('6자 이상으로 정해 주세요');
+      salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);save();await q;np.value='';toast('비밀번호를 바꿨어요')},1)),
+    h('p',{class:'note',text:'키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.'})]};
+}
+
+$('#menu').onclick=()=>openMenu('chats');
+$('#tt').onclick=()=>openMenu('chats');
+$('#ob').onclick=()=>openMenu(S&&K()?'chars':'api');
+$('#x').onclick=()=>dlg.close();
+$('#back').onclick=()=>{view.edit=null;renderPane()};
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{if(S){sub();render();save()}});
+
+busy(false);applyTheme();showLock();
 </script>
 </body></html>
