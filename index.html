@@ -883,6 +883,42 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
   var(--f-tex-img) 0 0/260px,var(--f-tex-img) 61px 37px/150px,var(--sb);
   background-blend-mode:normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,soft-light,soft-light,normal}
 :where(:root[data-theme=pan]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
+
+/* =====================================================================
+   책마다 포인트 색 세 가지 (--pt1 · --pt2 · --pt3)
+   유리 · 털 · 푸딩의 강조 조각(보내기 버튼, 버튼, 태그, 스위치, 빈 화면 아이콘 …)이 모두 이 세 색 그라데이션을 써요
+   ===================================================================== */
+:where(:root){--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
+:root[data-theme=prince]{--pt1:#ffce96;--pt2:#f0a0c4;--pt3:#b49cf6}
+:root[data-theme=star]{--pt1:#96aaff;--pt2:#beb0ff;--pt3:#ffd496}
+:root[data-theme=snow]{--pt1:#beeeff;--pt2:#a0beff;--pt3:#c8b4ff}
+:root[data-theme=sea]{--pt1:#78f0e6;--pt2:#78beff;--pt3:#ffb0c4}
+:root[data-theme=garden]{--pt1:#ffaabe;--pt2:#f6d6aa;--pt3:#a0d68c}
+:root[data-theme=pan]{--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
+:root{
+  --pt:linear-gradient(100deg,var(--pt1),var(--pt2) 50%,var(--pt3));
+  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,color-mix(in srgb,var(--pt1) 95%,transparent),color-mix(in srgb,var(--pt2) 88%,transparent) 50%,color-mix(in srgb,var(--pt3) 95%,transparent));
+  --grad:var(--pt);--tg-c1:var(--pt3);--tg-c2:var(--pt2);--tg-c3:var(--pt1);
+  /* 털: 같은 세 색을 천에 물들인 듯 살짝 깊게 */
+  --f-pt:linear-gradient(100deg,color-mix(in srgb,var(--pt1) 70%,var(--f-acc-side,#b47593)),color-mix(in srgb,var(--pt2) 70%,var(--f-acc-side,#b47593)) 50%,color-mix(in srgb,var(--pt3) 70%,var(--f-acc-side,#b47593)));
+  /* 푸딩: 같은 세 색을 우유 젤리처럼 맑고 밝게 */
+  --j-pt:linear-gradient(100deg,color-mix(in srgb,var(--pt1) 88%,#fff),color-mix(in srgb,var(--pt2) 88%,#fff) 50%,color-mix(in srgb,var(--pt3) 88%,#fff))}
+/* 유리 */
+.axi.mem{background:linear-gradient(140deg,var(--pt3),var(--pt2))}.axi.rel{background:linear-gradient(140deg,var(--pt1),var(--pt2))}
+.txs.glass{background:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 60%),var(--pt)}
+/* 털 */
+.felt :is(#go,.btn:not(.ghost),.glow-btn,.tabs button[aria-pressed=true],#empty .em,.bar #aux.lit):not(#_){--fc:var(--f-pt)}
+.felt :is(.tag,.sw.on){background:var(--f-tex-img) 0 0/90px,var(--f-pt);background-blend-mode:soft-light,normal}
+.felt .texb[aria-pressed=true]{background:var(--f-tex-img) 0 0/120px,linear-gradient(color-mix(in srgb,var(--f-cream) 55%,transparent),color-mix(in srgb,var(--f-cream) 55%,transparent)),var(--f-pt);background-blend-mode:soft-light,normal,normal}
+.felt .gnav-pill::after,.felt .dots i{background:var(--f-pt)}
+/* 푸딩 */
+.pud :is(#go,.btn:not(.ghost),.glow-btn,.tabs button[aria-pressed=true],#empty .em,.bar #aux.lit):not(#_)::before{
+  background:radial-gradient(42% 26% at 28% 16%,rgba(255,255,255,.78),rgba(255,255,255,0) 72%),radial-gradient(14% 10% at 84% 78%,rgba(255,255,255,.45),rgba(255,255,255,0) 72%),
+    linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%,rgba(120,60,70,.2)),var(--j-pt)}
+.pud :is(.tag,.sw.on){background:radial-gradient(60% 50% at 35% 20%,rgba(255,255,255,.7),rgba(255,255,255,0) 72%),var(--j-pt)}
+.pud .seg button[aria-pressed=true],.pud .texb[aria-pressed=true]{background:radial-gradient(60% 45% at 30% 10%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),var(--j-pt)}
+.pud .f input[type=range]::-webkit-slider-thumb{background:radial-gradient(60% 45% at 35% 25%,#fff,rgba(255,255,255,0) 72%),var(--j-pt)}
+.pud .gnav-pill::after,.pud .dots i{background:var(--j-pt)}
 </style><style id="ucss"></style></head>
 <body>
 <div id="bg" class="scene scene-prince" aria-hidden="true"></div>
