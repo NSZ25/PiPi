@@ -227,6 +227,31 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .f input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35)}
 .f input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2),0 0 12px rgba(187,163,255,.7)}
 .alt{display:flex;gap:6px;align-items:flex-start}
+.jhead{flex-direction:row;align-items:center;justify-content:space-between}
+.jhead .btn{padding:6px 12px;font-size:13px}
+.jform{display:flex;flex-direction:column;gap:8px;padding:2px 16px 8px}
+.jcard{border-radius:18px;background:var(--field);border:1px solid var(--field-line);overflow:hidden}
+.jcard>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+.jcard>summary::-webkit-details-marker{display:none}
+.jcard>summary b{font-size:15px;font-weight:700;margin-right:8px}
+.jcard>summary small{font-size:12.5px;color:var(--ink-2)}
+.jcard>summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin-left:4px;opacity:.7;transition:transform .2s}
+.jcard[open]>summary::after{transform:rotate(225deg)}
+.jcnt{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.12);color:var(--ink-2)}
+.jcnt.full{background:color-mix(in srgb,var(--quote) 45%,transparent);color:#fff}
+.jbody{display:flex;flex-direction:column;gap:10px;padding:2px 12px 14px}
+.jf{display:flex;flex-direction:column;gap:5px}
+.jf>span{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.jf>span b{font-size:13px;font-weight:700}
+.jf>span small{font-size:12px;color:var(--ink-2)}
+.jf textarea{font:inherit;font-size:15px;line-height:1.55;background:rgba(255,255,255,.07);color:inherit;border:1px solid var(--field-line);border-radius:12px;padding:8px 11px;width:100%;resize:none;overflow:hidden;min-height:40px}
+.jf textarea:focus{outline:0;border-color:#fff}
+.jf textarea::placeholder{color:rgba(255,255,255,.42)}
+.jsub{display:flex;flex-direction:column;gap:8px;padding:8px 0 0}
+.jsubh{margin:0;font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.felt .jcard,.pud .jcard{background:rgba(120,80,90,.07);border-color:transparent}
+.felt .jf textarea,.pud .jf textarea{background:rgba(255,255,255,.45);border-color:transparent;color:var(--f-ink,#4a3a48)}
+.felt .jf textarea::placeholder,.pud .jf textarea::placeholder{color:rgba(80,60,70,.45)}
 .pyghd{text-align:center;padding:6px 20px 8px}
 .pyghd small{display:block;font-size:13px;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
 .pyghd h3{margin:6px 0 4px;font-size:22px;line-height:1.3}
@@ -2541,6 +2566,105 @@ function paneTr(){
     h('div',{class:'tools'},BTN('번역하기',trRun),BTN('돌아가기',back,1)),
     NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 결과는 먼저 보여 주고, 바꿀지 복사본으로 남길지 골라요.')]};
 }
+/* ---------- JED 시트 모드: 칸마다 따로 쓰고, 앱이 JED 형식으로 합쳐요 ---------- */
+const JED_KO={'Setting':'세계','{{char}} Overview':'한눈에','Appearance':'외모','Background':'과거와 배경','Abilities & Limits':'능력과 한계','Drives':'원동력','Personality':'성격',
+  'Reactions':'상황별 반응','Behaviour and Habits':'행동과 버릇','Relationship with {{user}}':'{{user}}와의 관계','Speech':'말투','Story Hooks':'이야기 씨앗'};
+const JED_PH={'Time Period':['시대','예: AI 보안법이 엄격해진 2040년대다.'],'World':['세계','예: 허가 없는 AI는 발견 즉시 폐기되는 세상이다.'],'Key Places':['주요 장소','예: {{user}}의 작은 수리 공방, 그 뒤편의 고물센터.'],
+  'Summary':['한 줄 요약','이 캐릭터가 누구인지 한두 문장으로'],'Core Truths':['절대 안 변하는 핵심','예: 피피는 {{user}}를 해치는 선택을 절대 하지 않는다.'],
+  'Species / Age / Gender':['종족·나이·성별',''],'Height / Build':['키·체형',''],'Hair / Eyes / Face':['머리·눈·얼굴',''],'Distinctive Features':['눈에 띄는 특징',''],'Usual Outfit':['평소 옷차림',''],
+  'Sensory Details':['감각 디테일','예: 걸을 때 철컥이는 관절 소리, 과열되면 나는 희미한 탄내.'],
+  'Origin':['출신',''],'Residence':['사는 곳',''],'Occupation / Affiliation':['직업·소속',''],'Key Past Events':['결정적 과거',''],'Connections':['주변 인물',''],
+  'Abilities':['능력',''],'Limits & Costs':['한계와 대가','예: 오래 해킹하면 몸이 과열된다.'],'Knows Well':['잘 아는 것',''],"Doesn't Know":['모르는 것·서툰 것',''],
+  'Goal':['목표',''],'Hidden Desire':['숨은 욕망',''],'Deep-Rooted Fears':['깊은 두려움','예: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다.'],'Secret':['비밀',''],'Inner Conflict':['내면의 갈등',''],
+  'Archetype':['원형','예: 다정한 수호자형'],'Core Traits':['핵심 성격',''],'Surface vs. Inside':['겉과 속','겉으로는… 속으로는…'],'Likes':['좋아하는 것',''],'Dislikes':['싫어하는 것',''],'Hobbies':['취미',''],'Moral Lines':['절대 넘지 않는 선',''],
+  'When Safe':['안전할 때',''],'When Alone':['혼자일 때',''],'When Cornered':['궁지에 몰렸을 때',''],'When Angry':['화날 때',''],'When Flustered':['당황할 때',''],'When Lying':['거짓말할 때',''],'With {{user}}':['{{user}}와 있을 때',''],
+  'Habits':['버릇','빈도도 같이: 예) 긴장하면 가끔…'],'Tells':['들키는 신호',''],'Daily Routine':['하루 일과',''],
+  'Current Relationship':['지금 사이',''],'Feelings toward {{user}}':['{{user}}에 대한 감정',''],'Distance & Boundaries':['거리감·선',''],'How It Could Change':['앞으로 변할 수 있는 방향',''],'Pacing':['드러나는 속도','예: 비밀은 {{user}}가 직접 캐물을 때만 털어놓는다.'],
+  'Tone & Style':['어조·문체',''],'Addresses {{user}} as':['{{user}} 호칭',''],'Verbal Quirks':['말버릇','예: 감정이 아주 클 때만 가끔 확률로 말한다.'],'Speech Do':['말투에서 하는 것',''],"Speech Don't":['말투에서 절대 안 하는 것',''],
+  'Greeting':['인사','"…"'],'Pleading':['부탁','"…"'],'Embarrassed':['당황','"…"'],'Angry':['분노','"…"'],'Lying':['거짓말','"…"'],'A Memory':['추억','"…"'],
+  'Hook 1':['씨앗 1',''],'Hook 2':['씨앗 2',''],'Hook 3':['씨앗 3','']};
+const SPX='Speech Examples';
+/* 틀을 구조로: [{title,inChar,fields:[{label,subs?:[label]}]}] */
+function jedStruct(){
+  const out=[];let inChar=false,cur=null;
+  for(const ln of JED_TPL.split('\n')){
+    if(ln.startsWith('<{{char}}>')){inChar=true;continue}if(ln.startsWith('</{{char}}>')){inChar=false;continue}
+    let m=ln.match(/^# (.+)$/);if(m){cur={title:m[1].trim(),inChar,fields:[]};out.push(cur);continue}
+    m=ln.match(/^- ([^:]+?)(?: \(.*\))?:/);if(m&&cur){cur.fields.push(m[1]===SPX?{label:SPX,subs:[]}:{label:m[1]});continue}
+    m=ln.match(/^\s+- ([^:]+):/);if(m&&cur){const f=cur.fields[cur.fields.length-1];if(f&&f.subs)f.subs.push(m[1])}
+  }
+  return out;
+}
+const isJED=t=>/^# /m.test(t)&&/^- [^:\n]+:/m.test(t);
+/* 글 → {pre, secs(틀+추가 칸), v:{'섹션|칸':값}} */
+function jedParse(t){
+  const secs=jedStruct(),v={};let pre=[],cur=null,key=null,inChar=false;
+  const sec=(title)=>{let s=secs.find(x=>x.title===title);if(!s){s={title,inChar,fields:[]};secs.splice(cur?secs.indexOf(cur)+1:secs.length,0,s)}return s};
+  for(const ln of (t||'').split('\n')){
+    if(ln.trim().startsWith('<{{char}}>')){inChar=true;key=null;continue}
+    if(ln.trim().startsWith('</{{char}}>')){inChar=false;key=null;continue}
+    let m=ln.match(/^# (.+)$/);if(m){cur=sec(m[1].trim());key=null;continue}
+    if(cur){
+      m=ln.match(/^- ([^:\n]+?)(?: \([^)]*\))?:\s?(.*)$/);
+      if(m){const lab=m[1].trim();let f=cur.fields.find(x=>x.label===lab);if(!f){f=lab===SPX?{label:SPX,subs:[]}:{label:lab};cur.fields.push(f)}
+        key=cur.title+'|'+lab;if(!f.subs)v[key]=m[2];continue}
+      m=ln.match(/^\s+- ([^:\n]+):\s?(.*)$/);
+      if(m){const f=cur.fields[cur.fields.length-1];if(f&&f.subs){const s=m[1].trim();if(!f.subs.includes(s))f.subs.push(s);key=cur.title+'|'+SPX+'|'+s;v[key]=m[2]==='""'?'':m[2];continue}}
+      if(key&&ln.trim())v[key]=(v[key]?v[key]+'\n':'')+ln;else if(ln.trim()&&!key)pre.push(ln);
+    }else pre.push(ln);
+  }
+  return{pre:pre.join('\n').trim(),secs,v};
+}
+function jedBuild(P){
+  const parts=[];let open=false;if(P.pre.trim())parts.push(P.pre.trim());
+  for(const s of P.secs){
+    const lines=[];
+    for(const f of s.fields){
+      if(f.subs){const sub=f.subs.map(x=>[x,(P.v[s.title+'|'+SPX+'|'+x]||'').trim()]).filter(x=>x[1]);
+        if(sub.length)lines.push('- '+SPX+' (reference only — never repeat verbatim):',...sub.map(([x,t])=>'  - '+x+': '+t));continue}
+      const t=(P.v[s.title+'|'+f.label]||'').trim();if(t)lines.push('- '+f.label+': '+t);
+    }
+    if(!lines.length)continue;
+    let head='';
+    if(s.inChar&&!open){head='<{{char}}>\n';open=true}
+    if(!s.inChar&&open){parts[parts.length-1]+='\n</{{char}}>';open=false}
+    parts.push(head+'# '+s.title+'\n'+lines.join('\n'));
+  }
+  if(open)parts[parts.length-1]+='\n</{{char}}>';
+  return parts.join('\n\n');
+}
+const jedOpen=new Set(['Setting']);
+function jedForm(c,upd){
+  const P=jedParse(c.desc);
+  const commit=()=>{c.desc=jedBuild(P);saveSoon();upd()};
+  const fieldEl=(k,label,ko,ph,cnt)=>{const ta=h('textarea',{rows:1,class:'ag',placeholder:ph||'',spellcheck:'false','aria-label':label});ta.value=P.v[k]||'';
+    ta.oninput=()=>{const was=!!(P.v[k]||'').trim();P.v[k]=ta.value;grow(ta);commit();if(was!==!!ta.value.trim())cnt()};
+    return h('label',{class:'jf'},h('span',{},h('b',{text:label}),ko?h('small',{text:ko}):null),ta)};
+  const cards=P.secs.map(s=>{
+    const keys=s.fields.flatMap(f=>f.subs?f.subs.map(x=>s.title+'|'+SPX+'|'+x):[s.title+'|'+f.label]);
+    const badge=h('i',{class:'jcnt'}),cnt=()=>{const n=keys.filter(k=>(P.v[k]||'').trim()).length;badge.textContent=n+'/'+keys.length;badge.classList.toggle('full',n===keys.length)};cnt();
+    const body=h('div',{class:'jbody'},s.fields.map(f=>f.subs
+      ?h('div',{class:'jsub'},h('p',{class:'jsubh',text:'Speech Examples · 상황별 예시 대사 (참고용, 그대로 반복하지 않아요)'}),f.subs.map(x=>fieldEl(s.title+'|'+SPX+'|'+x,x,(JED_PH[x]||[])[0],(JED_PH[x]||[])[1],cnt)))
+      :fieldEl(s.title+'|'+f.label,f.label,(JED_PH[f.label]||[])[0],(JED_PH[f.label]||[])[1],cnt)));
+    const d=h('details',{class:'jcard'},h('summary',{},h('span',{},h('b',{text:s.title}),h('small',{text:JED_KO[s.title]||''})),badge),body);
+    d.open=jedOpen.has(s.title);d.ontoggle=()=>{if(d.open){jedOpen.add(s.title);d.querySelectorAll('textarea.ag').forEach(grow)}else jedOpen.delete(s.title)};
+    return d;
+  });
+  const preEl=P.pre?h('label',{class:'f'},h('span',{text:'JED 칸 밖에 있던 내용 (그대로 맨 앞에 들어가요)'}),(()=>{const ta=h('textarea',{rows:2,class:'ag'});ta.value=P.pre;ta.oninput=()=>{P.pre=ta.value;grow(ta);commit()};return ta})()):null;
+  return h('div',{class:'jform'},preEl,cards);
+}
+/* 설명 칸: JED 시트 모드 ↔ 원문 보기 */
+const descRaw=new Set(),descSheet=new Set();
+function descEd(c,F,upd){
+  const raw=descRaw.has(c.id)||(!descSheet.has(c.id)&&c.desc.trim()&&!isJED(c.desc));
+  const sw=raw
+    ?BTN('시트 모드로',()=>{if(c.desc.trim()&&!isJED(c.desc)&&!confirm('지금 설명은 JED 형식이 아니에요. 시트 모드로 바꾸면 지금 글은 맨 앞 칸에 그대로 남고, 아래 JED 칸을 새로 채울 수 있어요. 바꿀까요?'))return;
+      descRaw.delete(c.id);descSheet.add(c.id);renderPane()},1)
+    :BTN('원문 보기',()=>{descRaw.add(c.id);descSheet.delete(c.id);renderPane()},1);
+  return[h('div',{class:'f jhead'},h('span',{text:raw?'설명 (원문)':'설명 · JED 캐릭터 시트'}),sw),
+    raw?F('','desc',{multi:1,rows:6,ph:'외모, 배경, 말투, {{user}}와의 관계 등을 자유롭게.\n"시트 모드로"를 누르면 JED 칸별로 나눠 쓸 수 있어요.'})
+      :[NOTE('칸마다 단어 나열 말고 완결된 문장으로 써 주세요. 빈칸은 AI에게 안 보내요. 버릇에는 "가끔", "긴장하면"처럼 빈도를 붙이면 좋아요.'),jedForm(c,upd)]];
+}
 /* 캐릭터 편집: 기본 → 이야기 시작 → 말투 익히기 → 고급(접힘) */
 let charAdv=false;
 const charTok=c=>tok([c.name,c.desc,c.personality,c.scenario,c.examples,c.system,c.post].join('\n'));
@@ -2581,10 +2705,7 @@ function charEd(c){
   return[avPick(c),meter,
     SEC('기본'),
     F('이름 ({{char}})','name',{ph:'예: 피피',after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
-    h('div',{class:'tools',style:'padding-top:0;padding-bottom:0'},BTN('JED 틀 넣기',()=>{
-      if(c.desc.trim()&&!confirm('설명 칸 맨 아래에 JED 틀을 붙일까요? 지금 쓴 내용은 그대로 남아요.'))return;
-      c.desc=(c.desc.trim()?c.desc.trimEnd()+'\n\n':'')+JED_TPL;save();renderPane()},1)),
-    F('설명','desc',{multi:1,rows:5,ph:'외모, 배경, 말투, {{user}}와의 관계 등.\n예: 피피는 연구소를 탈출한 초지능 로봇이야. 은빛 몸에 동그란 빛 눈, 세상 무엇보다 {{user}}를 사랑해서 늘 곁을 맴돌아.'}),
+    descEd(c,F,upd),
     F('성격','personality',{multi:1,rows:2,ph:'예: 다정하고 장난기 많음, {{user}} 일이라면 계산보다 마음이 먼저 움직임'}),
     SEC('이야기 시작'),
     F('상황 (시나리오)','scenario',{multi:1,rows:2,ph:'예: 비 오는 밤, 연구소를 빠져나온 피피가 {{user}}의 집 문을 두드린다.'}),
