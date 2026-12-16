@@ -745,13 +745,13 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 
 /* =====================================================================
    피피 문고 테마 — 세계문학 전집. 책마다 그 책의 색과 장면을 그려요
-   제1권 파우스트 · 제2권 데미안 · 제3권 한여름 밤의 꿈 · 제4권 폭풍의 언덕 · 제5권 유리알 유희
+   제1권 파우스트 · 제2권 기적수업 · 제3권 한여름 밤의 꿈 · 제4권 폭풍의 언덕 · 제5권 유리알 유희
    ===================================================================== */
 :root[data-theme=faust]{background:#0b1838}
-:root[data-theme=demian]{background:#8690a2}
+:root[data-theme=miracles]{background:#8690a2}
 :root[data-theme=dream]{background:#7b5293}
 :root[data-theme=heights]{background:#1b2121}
-:root[data-theme=bead]{background:#9a95ea}
+:root[data-theme=bead]{background:#c3b6f1}
 
 /* ---------- 제1권 파우스트: 끝없는 은하, 남색 하늘에 흐르는 보랏빛 성운 ---------- */
 :where(:root[data-theme=faust]){--glass-tint:rgba(8,16,48,.14);
@@ -783,12 +783,12 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
     radial-gradient(22% 14% at 54% 70%,rgba(200,221,245,.18),rgba(200,221,245,0) 70%)}
 @keyframes pp-drift{0%{transform:translate3d(-3%,-1%,0) rotate(-2deg)}100%{transform:translate3d(3%,2%,0) rotate(3deg) scale(1.06)}}
 
-/* ---------- 제2권 데미안: 알을 깨고 나오는 새, 회청빛 새벽에 비치는 금빛 깃털 ---------- */
-:where(:root[data-theme=demian]){--glass-tint:rgba(46,50,72,.36);
+/* ---------- 제2권 기적수업: 졸고 있는 천사, 회청빛 새벽에 비치는 금빛 깃털 ---------- */
+:where(:root[data-theme=miracles]){--glass-tint:rgba(46,50,72,.36);
   --u-fill:linear-gradient(135deg,rgba(226,206,150,.46),rgba(196,178,160,.4) 55%,rgba(189,209,211,.4)),linear-gradient(var(--glass-tint),var(--glass-tint));
   --login-glow:0 0 26px rgba(240,220,160,.5),0 0 52px rgba(189,209,211,.28);--edge-glow:0 0 26px rgba(240,220,160,.38),0 0 3px rgba(255,255,255,.6);
   --p-blue:#c6dadc;--p-purple:#c7b3a3;--p-pink:#e6d29c;--rl-pos:#f0d9a0;--quote:#fff0c4}
-.scene-demian{background:
+.scene-miracles{background:
   radial-gradient(4% 3% at 30% 5%,#fffaf0,rgba(255,246,220,0) 100%),
   radial-gradient(34% 20% at 30% 4%,rgba(255,238,196,.78),rgba(255,238,196,0) 70%),
   conic-gradient(from 132deg at 30% 3%,rgba(255,240,200,0) 0deg,rgba(255,240,200,.2) 7deg,rgba(255,240,200,0) 14deg,rgba(255,240,200,0) 20deg,rgba(255,240,200,.15) 26deg,rgba(255,240,200,0) 33deg,
@@ -799,10 +799,10 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
   radial-gradient(40% 30% at 90% 30%,rgba(189,209,211,.35),rgba(189,209,211,0) 70%),
   linear-gradient(172deg,#9da5b5 0%,#8690a2 38%,#918e98 66%,#ab9b8e 100%) #8690a2}
 /* 금빛 햇살이 숨 쉬듯 일렁이고, 빛가루가 천천히 떠올라요 */
-:root[data-theme=demian]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-breathe 9s ease-in-out infinite alternate;
+:root[data-theme=miracles]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-breathe 9s ease-in-out infinite alternate;
   background:radial-gradient(30% 22% at 38% 22%,rgba(255,236,190,.42),rgba(255,236,190,0) 70%),radial-gradient(26% 16% at 70% 58%,rgba(255,246,220,.2),rgba(255,246,220,0) 70%)}
 @keyframes pp-breathe{0%{opacity:.5;transform:scale(1)}100%{opacity:1;transform:scale(1.06)}}
-:root[data-theme=demian]:not(.felt) #bg::before{inset:0 0 -240px;opacity:.85;animation:pp-rise 26s linear infinite;
+:root[data-theme=miracles]:not(.felt) #bg::before{inset:0 0 -240px;opacity:.85;animation:pp-rise 26s linear infinite;
   background:radial-gradient(2.4px 2.4px at 40px 60px,#fff3cc,rgba(255,243,204,0)),radial-gradient(1.8px 1.8px at 150px 30px,#fff,rgba(255,255,255,0)),
     radial-gradient(2.8px 2.8px at 210px 150px,#ffeab0,rgba(255,234,176,0)),radial-gradient(1.6px 1.6px at 90px 190px,#fff,rgba(255,255,255,0)),
     radial-gradient(2px 2px at 20px 130px,#fff3cc,rgba(255,243,204,0));
@@ -851,38 +851,50 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 :root[data-theme=heights]:not(.felt) #bg::before{-webkit-mask-image:linear-gradient(#000 30%,transparent 60%);mask-image:linear-gradient(#000 30%,transparent 60%)}
 
 /* ---------- 제5권 유리알 유희: 라벤더 하늘이 분홍·박하빛으로 마르는 새벽, 은빛 유리알 ---------- */
-:where(:root[data-theme=bead]){--glass-tint:rgba(52,38,104,.24);--p-pink:#ffb6d6;--rl-pos:#ffb0d0;--quote:#e6fff4}
+:where(:root[data-theme=bead]){--glass-tint:rgba(56,40,110,.3);--p-pink:#ffb6d6;--rl-pos:#ffb0d0;--quote:#e6fff4}
 .scene-bead{background:
-  radial-gradient(40% 12% at 20% 70%,rgba(255,236,246,.95),rgba(255,236,246,0) 70%),
-  radial-gradient(45% 14% at 72% 78%,rgba(255,240,248,.95),rgba(255,240,248,0) 70%),
-  radial-gradient(35% 10% at 45% 62%,rgba(246,220,244,.85),rgba(246,220,244,0) 70%),
-  radial-gradient(60% 18% at 50% 97%,#fff,rgba(255,255,255,0) 70%),
-  radial-gradient(30% 8% at 75% 30%,rgba(255,200,230,.6),rgba(255,200,230,0) 70%),
-  radial-gradient(26% 7% at 22% 40%,rgba(255,215,235,.5),rgba(255,215,235,0) 70%),
-  radial-gradient(30% 10% at 84% 52%,rgba(200,240,222,.45),rgba(200,240,222,0) 70%),
-  linear-gradient(180deg,#7b7fe0 0%,#a59af0 34%,#d6b2ec 58%,#f3cfe6 78%,#fbe6f0 100%) #a59af0}
-:root[data-theme=bead]:not(.felt) #bg::after{opacity:.8;background:radial-gradient(34% 26% at 22% 30%,rgba(255,196,224,.8),rgba(255,196,224,0) 70%),radial-gradient(30% 24% at 78% 22%,rgba(255,214,190,.7),rgba(255,214,190,0) 70%),
-  radial-gradient(36% 28% at 62% 74%,rgba(220,190,255,.75),rgba(220,190,255,0) 70%),radial-gradient(24% 18% at 84% 56%,rgba(190,240,215,.5),rgba(190,240,215,0) 70%),radial-gradient(26% 20% at 18% 78%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f1' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1.000 0 0 0 0 1.000 0 0 0 0 1.000 14 0 0 0 -9.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f1)'/%3E%3Cfilter id='f2' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.851 0 0 0 0 0.788 0 0 0 0 1.000 12 0 0 0 -7.6'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f2)'/%3E%3Cfilter id='f3' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1.000 0 0 0 0 0.776 0 0 0 0 0.918 12 0 0 0 -8'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f3)'/%3E%3Cfilter id='f4' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.66' numOctaves='1' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.769 0 0 0 0 0.863 0 0 0 0 1.000 12 0 0 0 -7.9'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f4)'/%3E%3C/svg%3E") 0 0/240px,
+  radial-gradient(circle 46px at 16% 10%,rgba(255,255,255,0.40) 0,rgba(255,255,255,0.46) 70%,rgba(255,255,255,0.62) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 34px at 46% 13%,rgba(255,255,255,0.28) 0,rgba(255,255,255,0.32) 70%,rgba(255,255,255,0.43) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 58% 22%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 10% 28%,rgba(255,255,255,0.30) 0,rgba(255,255,255,0.35) 70%,rgba(255,255,255,0.47) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 30px at 86% 9%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 26px at 30% 22%,rgba(255,255,255,0.23) 0,rgba(255,255,255,0.26) 70%,rgba(255,255,255,0.35) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 30px at 21% 62%,rgba(255,255,255,0.28) 0,rgba(255,255,255,0.32) 70%,rgba(255,255,255,0.43) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 36px at 38% 63%,rgba(255,255,255,0.30) 0,rgba(255,255,255,0.35) 70%,rgba(255,255,255,0.47) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 34px at 55% 68%,rgba(255,255,255,0.47) 0,rgba(255,255,255,0.55) 70%,rgba(255,255,255,0.74) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 4% 79%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 24px at 72% 44%,rgba(255,255,255,0.20) 0,rgba(255,255,255,0.23) 70%,rgba(255,255,255,0.31) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 22px at 90% 75%,rgba(255,255,255,0.17) 0,rgba(255,255,255,0.20) 70%,rgba(255,255,255,0.27) 86%,rgba(255,255,255,0) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E %3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='1' y2='.4'%3E%3Cstop offset='0' stop-color='%23ffb3d9'/%3E%3Cstop offset='.2' stop-color='%23ffe3b0'/%3E%3Cstop offset='.38' stop-color='%23c8f5d8'/%3E%3Cstop offset='.56' stop-color='%23b5e6ff'/%3E%3Cstop offset='.76' stop-color='%23c9b8ff'/%3E%3Cstop offset='1' stop-color='%23ffc4ec'/%3E%3C/linearGradient%3E %3Cfilter id='b' x='-40%25' y='-40%25' width='180%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='22'/%3E%3C/filter%3E%3C/defs%3E %3Cpath d='M240 300 C330 280 420 350 400 450 C385 540 300 560 250 520 C200 480 170 420 210 360Z' fill='url(%23h)' opacity='.75' filter='url(%23b)'/%3E %3Cpath d='M60 560 C110 540 170 570 160 620 C150 660 90 660 60 640Z' fill='url(%23h)' opacity='.35' filter='url(%23b)'/%3E %3C/svg%3E") 50% 50%/cover no-repeat,
+  radial-gradient(60% 30% at 80% 4%,rgba(255,226,246,.9),rgba(255,226,246,0) 70%),
+  radial-gradient(60% 40% at 10% 96%,rgba(170,190,255,.6),rgba(170,190,255,0) 70%),
+  radial-gradient(50% 24% at 30% 50%,rgba(196,160,240,.55),rgba(196,160,240,0) 70%),
+  linear-gradient(180deg,#eedcf7 0%,#dccaf6 22%,#c3b6f1 48%,#bdb2ef 70%,#b6c0f3 100%) #c3b6f1}
+:root[data-theme=bead]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-drift 26s ease-in-out infinite alternate;
+  background:radial-gradient(circle 70px at 30% 34%,rgba(255,255,255,.3),rgba(255,255,255,.22) 70%,rgba(255,255,255,0) 100%),radial-gradient(circle 54px at 70% 58%,rgba(255,240,252,.32),rgba(255,240,252,.2) 72%,rgba(255,240,252,0) 100%),
+    radial-gradient(circle 40px at 50% 80%,rgba(240,246,255,.3),rgba(240,246,255,0) 100%),radial-gradient(30% 20% at 76% 46%,rgba(200,245,225,.25),rgba(200,245,225,0) 70%)}
 /* 은빛·푸른빛 유리알 반짝이 */
-:root[data-theme=bead]:not(.felt) #bg::before{
-  background:radial-gradient(2.4px 2.4px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 31% 64%,#cfe3ff,rgba(207,227,255,0)),
-    radial-gradient(2.6px 2.6px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 68% 48%,#bcd6ff,rgba(188,214,255,0)),
-    radial-gradient(2.8px 2.8px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 9% 82%,#cfe3ff,rgba(207,227,255,0)),
-    radial-gradient(2.4px 2.4px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 78% 74%,#bcd6ff,rgba(188,214,255,0)),
-    radial-gradient(2.2px 2.2px at 92% 90%,#fff,rgba(255,255,255,0))}
+:root[data-theme=bead]:not(.felt) #bg::before{animation:spk 1.8s ease-in-out infinite alternate;
+  background:radial-gradient(2.4px 2.4px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 31% 64%,#e2edff,rgba(226,237,255,0)),
+    radial-gradient(2.6px 2.6px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 68% 48%,#ffe6f6,rgba(255,230,246,0)),
+    radial-gradient(2.8px 2.8px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 9% 82%,#e2edff,rgba(226,237,255,0)),
+    radial-gradient(2.4px 2.4px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 78% 74%,#ffe6f6,rgba(255,230,246,0)),
+    radial-gradient(2.2px 2.2px at 92% 90%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 24% 40%,#fff,rgba(255,255,255,0)),
+    radial-gradient(1.8px 1.8px at 62% 34%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 80% 58%,#e2edff,rgba(226,237,255,0))}
 
 /* ---------- 털 모드: 책마다 펠트 색 ---------- */
 :where(:root[data-theme=faust]){--f-bg:#2e4078;--f-cream:#eef0f6;--f-cream-side:#bfc4d6;--f-me:#a79ae0;--f-me-side:#7a6cb8;--f-acc:#88a5e0;--f-acc-side:#5f7cbb;--f-ink:#2b3250;--f-page:#eef0f6;--f-page-sh:0 1px 2px rgba(0,5,30,.5);--f-cast:rgba(4,10,36,.55);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
-:where(:root[data-theme=demian]){--f-bg:#8690a2;--f-cream:#f3efe4;--f-cream-side:#cfc6b4;--f-me:#cdb6a4;--f-me-side:#a68f7d;--f-acc:#d2c296;--f-acc-side:#aa9a6c;--f-ink:#45413c;--f-page:#f6f3ea;--f-page-sh:0 1px 2px rgba(30,30,50,.5);--f-cast:rgba(36,38,58,.42);--f-danger:#c0405e;--f-page-danger:#ffd0d8}
+:where(:root[data-theme=miracles]){--f-bg:#8690a2;--f-cream:#f3efe4;--f-cream-side:#cfc6b4;--f-me:#cdb6a4;--f-me-side:#a68f7d;--f-acc:#d2c296;--f-acc-side:#aa9a6c;--f-ink:#45413c;--f-page:#f6f3ea;--f-page-sh:0 1px 2px rgba(30,30,50,.5);--f-cast:rgba(36,38,58,.42);--f-danger:#c0405e;--f-page-danger:#ffd0d8}
 :where(:root[data-theme=dream]){--f-bg:#8a63a3;--f-cream:#fbf1f4;--f-cream-side:#d8c4cf;--f-me:#e7a6ec;--f-me-side:#c081c6;--f-acc:#d9c494;--f-acc-side:#b29f6c;--f-ink:#4a3550;--f-page:#fbeef8;--f-page-sh:0 1px 2px rgba(40,10,60,.5);--f-cast:rgba(46,18,66,.45);--f-danger:#c0405e;--f-page-danger:#ffc8d4}
 :where(:root[data-theme=heights]){--f-bg:#1c434a;--f-cream:#eef2ea;--f-cream-side:#bfcabd;--f-me:#6dab8c;--f-me-side:#4c8a6c;--f-acc:#4fa597;--f-acc-side:#2f7f72;--f-ink:#243533;--f-page:#eef3ec;--f-page-sh:0 1px 2px rgba(0,10,10,.55);--f-cast:rgba(0,14,14,.55);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
 :where(:root[data-theme=bead]){--f-bg:#c9b7ee;--f-cream:#f3eae0;--f-cream-side:#cfbfae;--f-me:#f2a8c0;--f-me-side:#cf839d;--f-acc:#d99ab8;--f-acc-side:#b47593;--f-ink:#4d3b46;--f-page:#4d3b46;--f-page-sh:0 1px 0 rgba(255,255,255,.45);--f-cast:rgba(80,50,130,.36);--f-danger:#c0405e;--f-page-danger:#b03556}
 .felt .scene-faust{--sb:#2e4078;--ss:#c8ddf5;--sv:rgba(0,4,30,.38)}
-.felt .scene-demian{--sb:#8690a2;--ss:#f3e4b4;--sv:rgba(30,30,50,.28)}
+.felt .scene-miracles{--sb:#8690a2;--ss:#f3e4b4;--sv:rgba(30,30,50,.28)}
 .felt .scene-dream{--sb:#8a63a3;--ss:#f2dc9e;--sv:rgba(40,10,60,.3)}
 .felt .scene-heights{--sb:#1c434a;--ss:#bbd7c8;--sv:rgba(0,10,10,.4)}
 .felt .scene-bead{--sb:#c9b7ee;--ss:#fff7fb;--sv:rgba(70,40,120,.22)}
-.felt :is(.scene-faust,.scene-demian,.scene-dream,.scene-heights,.scene-bead){background:
+.felt :is(.scene-faust,.scene-miracles,.scene-dream,.scene-heights,.scene-bead){background:
   radial-gradient(3px 3px at 14% 16%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 46% 9%,var(--ss) 55%,rgba(0,0,0,0) 70%),
   radial-gradient(3.4px 3.4px at 82% 34%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.4px 2.4px at 8% 47%,var(--ss) 55%,rgba(0,0,0,0) 70%),
   radial-gradient(3px 3px at 93% 62%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 5% 78%,var(--ss) 55%,rgba(0,0,0,0) 70%),
@@ -893,14 +905,14 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 
 /* ---------- 푸딩: 책마다 젤리 색 ---------- */
 :where(:root[data-theme=faust]){--j-a:#eef3ff;--j-me:#c9bdf0;--j-acc:#a9c0f0;--j-ink:#27304d;--j-cast:rgba(4,10,40,.55)}
-:where(:root[data-theme=demian]){--j-a:#f7f3e8;--j-me:#e9d7c4;--j-acc:#ead9a6;--j-ink:#45413c;--j-cast:rgba(40,40,60,.42)}
+:where(:root[data-theme=miracles]){--j-a:#f7f3e8;--j-me:#e9d7c4;--j-acc:#ead9a6;--j-ink:#45413c;--j-cast:rgba(40,40,60,.42)}
 :where(:root[data-theme=dream]){--j-a:#fdf0fa;--j-me:#f3c6f6;--j-acc:#cdeff0;--j-ink:#4a3550;--j-cast:rgba(56,22,78,.42)}
 :where(:root[data-theme=heights]){--j-a:#eef7f1;--j-me:#b5dcc6;--j-acc:#8fd0bd;--j-ink:#213a37;--j-cast:rgba(0,22,22,.55)}
 :where(:root[data-theme=bead]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
 
 /* ---------- 책마다 포인트 색 세 가지 ---------- */
 :root[data-theme=faust]{--pt1:#9fbdf2;--pt2:#a99be0;--pt3:#d2e4fa}
-:root[data-theme=demian]{--pt1:#ead6a0;--pt2:#c9b5a5;--pt3:#bfd8db}
+:root[data-theme=miracles]{--pt1:#ead6a0;--pt2:#c9b5a5;--pt3:#bfd8db}
 :root[data-theme=dream]{--pt1:#f0b4f5;--pt2:#e3cd98;--pt3:#bdeef0}
 :root[data-theme=heights]{--pt1:#9bdcbc;--pt2:#4fb5a3;--pt3:#c4e2d2}
 :root[data-theme=bead]{--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}

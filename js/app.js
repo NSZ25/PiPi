@@ -4,18 +4,18 @@ const MODELS={anthropic:'claude-opus-5-5',openai:'gpt-5.6-sol',custom:''};
 const PICKS={anthropic:['claude-fable-5-2','claude-opus-5-5'],openai:[],custom:[]};
 const THEMES=[
   {id:'faust',name:'파우스트',au:'괴테',desc:'인간은 노력하는 한 방황한다.',meta:'#0b1838',fmeta:'#2e4078'},
-  {id:'demian',name:'데미안',au:'헤르만 헤세',desc:'새는 알에서 나오려고 투쟁한다. 알은 세계다.',meta:'#8690a2',fmeta:'#8690a2'},
+  {id:'miracles',name:'기적수업',au:'헬렌 슈크만',desc:'실재하는 것은 위협받을 수 없다. 실재하지 않는 것은 존재하지 않는다.',meta:'#8690a2',fmeta:'#8690a2'},
   {id:'dream',name:'한여름 밤의 꿈',au:'셰익스피어',desc:'참된 사랑의 길은 결코 순탄하게 흐른 적이 없다.',meta:'#7b5293',fmeta:'#8a63a3'},
   {id:'heights',name:'폭풍의 언덕',au:'에밀리 브론테',desc:'그의 영혼과 내 영혼이 무엇으로 만들어졌든, 둘은 같다.',meta:'#1b2121',fmeta:'#1c434a'},
-  {id:'bead',name:'유리알 유희',au:'헤르만 헤세',desc:'모든 시작에는 마법이 깃들어 있다.',meta:'#8d8ae2',fmeta:'#c9b7ee'}];
+  {id:'bead',name:'유리알 유희',au:'헤르만 헤세',desc:'모든 시작에는 마법이 깃들어 있다.',meta:'#c3b6f1',fmeta:'#c9b7ee'}];
 /* 질감: 하나만 골라요 (유리가 기본) */
 const TEX=[{id:'glass',name:'유리',desc:'맑고 투명하게'},{id:'felt',name:'털',desc:'보송보송 펠트'},{id:'pud',name:'푸딩',desc:'말랑 반질 출렁'}];
 const normUi=u=>{u=u||{};return{tex:TEX.some(x=>x.id===u.tex)?u.tex:u.felt===true?'felt':'glass'}};
 /* 테마 추가: 위 목록에 한 줄 + CSS에 .scene-아이디 { background: ... } 하나 */
 /* 없어진 테마를 쓰던 데이터는 비슷한 테마로 옮겨요 */
 /* 예전 테마 이름 → 지금 테마 (저장된 설정이 깨지지 않게) */
-const OLD_THEME={pan:'bead',prince:'faust',star:'faust',snow:'heights',sea:'dream',garden:'heights',
-  cloud:'bead',night:'faust',aurora:'heights',matcha:'heights',circus:'faust',midnight:'faust',paper:'demian',cherry:'bead',meadow:'heights',sunset:'demian',city:'faust',photo:'faust'};
+const OLD_THEME={demian:'miracles',pan:'bead',prince:'faust',star:'faust',snow:'heights',sea:'dream',garden:'heights',
+  cloud:'bead',night:'faust',aurora:'heights',matcha:'heights',circus:'faust',midnight:'faust',paper:'miracles',cherry:'bead',meadow:'heights',sunset:'miracles',city:'faust',photo:'faust'};
 const normTheme=id=>{id=OLD_THEME[id]||id;return THEMES.some(t=>t.id===id)?id:THEMES[0].id};
 const autoLock=()=>ls.get('autolock')!=='0';
 const ICON={send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',
