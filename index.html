@@ -227,6 +227,17 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .f input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35)}
 .f input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2),0 0 12px rgba(187,163,255,.7)}
 .alt{display:flex;gap:6px;align-items:flex-start}
+.fm{display:flex;gap:8px;align-items:flex-start}
+.fm>b{flex:none;width:22px;height:22px;margin-top:11px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(255,255,255,.16);color:var(--ink-2)}
+.fm textarea{flex:1;min-width:0}
+.f textarea.ag{resize:none;overflow:hidden;min-height:64px}
+.ctok{padding-top:0}
+details.adv{margin:10px 0 2px}
+details.adv>summary{list-style:none;cursor:pointer;padding:14px 20px 6px;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+details.adv[open]>summary::after{transform:rotate(225deg) translate(-2px,0)}
+.tools.danger{margin-top:14px;padding-top:4px}
 .seg{display:flex;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:3px}
 .seg button{flex:1;border:0;border-radius:11px;background:none;color:var(--ink-2);font:inherit;font-size:14px;padding:8px 4px;cursor:pointer;transition:background .25s}
 .seg button[aria-pressed=true]{background:rgba(255,255,255,.26);color:#fff;font-weight:700;box-shadow:var(--sheen)}
@@ -2152,33 +2163,65 @@ function paneChars(){
       h('button',{class:'main',type:'button',onclick:()=>{view.edit=c.id;renderPane()}},avatarEl(c,44),h('span',{class:'tx'},h('b',{text:c.name}),h('small',{text:short(c.desc)||'설명 없음'}))),
       AB('대화',()=>{newChat(c.id);dlg.close()})))):null]};
 }
-function altsEd(c){
-  const w=h('div',{class:'f'},h('span',{text:'추가 첫 인사 (대화 시작 때 ‹ › 로 골라요)'}));
-  c.alts.forEach((t,k)=>{const ta=h('textarea',{rows:3,'aria-label':'추가 첫 인사 '+(k+1)});ta.value=t;ta.oninput=()=>{c.alts[k]=ta.value;saveSoon()};
-    w.append(h('div',{class:'alt'},ta,AB('삭제',()=>{c.alts.splice(k,1);save();renderPane()},'del')))});
-  w.append(h('button',{class:'lnk',type:'button',text:'+ 첫 인사 추가',onclick:()=>{c.alts.push('');save();renderPane()}}));
-  return w;
-}
 function bookPick(c){
   const sel=h('select',{'aria-label':'연결된 로어북'},h('option',{value:'',text:'연결 안 함'}),S.books.map(b=>h('option',{value:b.id,text:b.name})));
   sel.value=c.book||'';sel.onchange=()=>{c.book=sel.value||null;save()};
   return h('label',{class:'f'},h('span',{text:'연결된 로어북 (이 캐릭터와 대화할 때 써요)'}),sel);
 }
+/* 캐릭터 편집: 기본 → 이야기 시작 → 말투 익히기 → 고급(접힘) */
+let charAdv=false;
+const charTok=c=>tok([c.name,c.desc,c.personality,c.scenario,c.examples,c.system,c.post].join('\n'));
+const grow=ta=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,560)+'px'};
+function agrow(lbl){const ta=lbl.querySelector('textarea');if(ta){ta.classList.add('ag');ta.addEventListener('input',()=>grow(ta))}return lbl}
+function firstsEd(c,upd){
+  const all=[c.first,...c.alts];
+  const w=h('div',{class:'f'},h('span',{text:'첫 메시지 (여러 개면 대화 시작 때 옆으로 넘겨서 골라요)'}));
+  all.forEach((t,k)=>{
+    const ta=h('textarea',{rows:3,class:'ag','aria-label':'첫 메시지 '+(k+1),placeholder:k?'다른 시작 장면도 하나 더':'*책을 정리하다 고개를 든다.* "어서 와! 비 많이 맞았네?"'});ta.value=t;
+    ta.oninput=()=>{if(k)c.alts[k-1]=ta.value;else c.first=ta.value;grow(ta);saveSoon();upd()};
+    const del=all.length>1?AB('삭제',()=>{if(k)c.alts.splice(k-1,1);else c.first=c.alts.shift()||'';save();renderPane()},'del'):null;
+    w.append(h('div',{class:'fm'},h('b',{text:(k+1)+''}),ta,del));
+  });
+  w.append(h('button',{class:'lnk',type:'button',text:'+ 첫 메시지 추가',onclick:()=>{c.alts.push('');save();renderPane()}}));
+  return w;
+}
+function exportCard(c){
+  const b=c.book&&S.books.find(x=>x.id===c.book);
+  const data={name:c.name,description:c.desc,personality:c.personality,scenario:c.scenario,first_mes:c.first,mes_example:c.examples,
+    creator_notes:c.notes,system_prompt:c.system,post_history_instructions:c.post,alternate_greetings:c.alts.filter(x=>x.trim()),
+    tags:[],creator:'',character_version:'',extensions:{}};
+  if(b)data.character_book={name:b.name,scan_depth:b.depth,entries:b.entries.map((e,i)=>({keys:e.keys.split(/[,，、]/).map(k=>k.trim()).filter(Boolean),
+    content:e.content,enabled:e.on,constant:e.constant,insertion_order:i,comment:e.name,extensions:{}}))};
+  download(safeName(c.name)+'.json',{spec:'chara_card_v2',spec_version:'2.0',data});
+}
 function charEd(c){
-  return[avPick(c),
-    fld('이름 ({{char}})',c,'name',{after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
-    fld('설명',c,'desc',{multi:1,rows:7,ph:'외모, 배경, 말투, 관계 등. {{char}}, {{user}}를 쓸 수 있어요.'}),
-    fld('성격',c,'personality',{multi:1,rows:3}),
-    fld('상황 (시나리오)',c,'scenario',{multi:1,rows:3}),
-    fld('첫 인사',c,'first',{multi:1,rows:4,ph:'새 대화를 열면 캐릭터가 먼저 하는 말'}),
-    altsEd(c),
-    fld('대화 예시',c,'examples',{multi:1,rows:5,ph:'<START>\n{{user}}: 안녕\n{{char}}: ...'}),
-    fld('캐릭터 전용 시스템 프롬프트',c,'system',{multi:1,rows:3}),
-    fld('마지막 지시 (매번 대화 맨 끝에 붙어요)',c,'post',{multi:1,rows:3}),
-    bookPick(c),
+  const meter=h('p',{class:'note ctok'});
+  const upd=()=>{const n=charTok(c);meter.textContent='이 캐릭터 약 '+kfmt(n)+'토큰 · 대화할 때마다 들어가는 양이에요 (첫 메시지 빼고)'+(n>3000?'. 조금 무거운 편이라 설명을 줄이면 대화를 더 오래 기억해요.':'')};upd();
+  const F=(label,key,o={})=>agrow(fld(label,c,key,{...o,after:()=>{o.after&&o.after();upd()}}));
+  requestAnimationFrame(()=>document.querySelectorAll('#pane textarea.ag').forEach(grow));
+  const adv=h('details',{class:'adv'},h('summary',{text:'고급'}),
+    h('p',{class:'note',text:'몰라도 괜찮아요. 비워 두면 프롬프트 탭 설정을 그대로 써요.'}),
+    F('캐릭터 전용 시스템 프롬프트','system',{multi:1,rows:3,ph:'이 캐릭터한테만 줄 지시. 예: 피피는 절대 존댓말을 쓰지 않아.'}),
+    F('마지막 지시 (매번 대화 맨 끝에 붙어요)','post',{multi:1,rows:3,ph:'예: 답은 3문단 안으로 쓰고, {{user}}의 말과 행동은 대신 쓰지 마.'}),
+    bookPick(c));
+  adv.open=charAdv;adv.ontoggle=()=>{charAdv=adv.open;if(adv.open)adv.querySelectorAll('textarea.ag').forEach(grow)};
+  return[avPick(c),meter,
+    SEC('기본'),
+    F('이름 ({{char}})','name',{ph:'예: 피피',after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
+    F('설명','desc',{multi:1,rows:5,ph:'외모, 배경, 말투, {{user}}와의 관계 등.\n예: 피피는 골목 끝 작은 책방 주인이야. 동그란 안경에 늘 커다란 스웨터를 입고, 말끝을 살짝 올려 말해.'}),
+    F('성격','personality',{multi:1,rows:2,ph:'예: 밝고 장난기 많음, 겁이 많지만 친구 일엔 용감해짐'}),
+    SEC('이야기 시작'),
+    F('상황 (시나리오)','scenario',{multi:1,rows:2,ph:'예: 비 오는 밤, {{user}}가 우산도 없이 피피의 책방에 뛰어 들어온다.'}),
+    firstsEd(c,upd),
+    SEC('말투 익히기'),
+    F('대화 예시','examples',{multi:1,rows:4,ph:'<START>\n{{user}}: 오늘 뭐 했어?\n{{char}}: *기지개를 켜며* "책 정리! 근데 반은 읽느라 못 했어."'}),
+    adv,
     c.notes?h('p',{class:'note',text:'제작자 메모: '+c.notes}):null,
     h('div',{class:'tools'},BTN('이 캐릭터와 새 대화',()=>{newChat(c.id);dlg.close()}),
-      BTN('캐릭터 삭제',()=>{if(confirm('「'+c.name+'」 캐릭터를 지울까요? 이 캐릭터와 나눈 대화는 남아요.')){S.chars.splice(S.chars.indexOf(c),1);save();view.edit=null;renderPane();sub()}},1))];
+      BTN('복제',()=>{const d=fixChar({...JSON.parse(JSON.stringify(c)),id:uid(),name:c.name+' (복사본)'});S.chars.splice(S.chars.indexOf(c)+1,0,d);save();view.edit=d.id;renderPane();toast('복사본을 만들었어요')},1),
+      BTN('카드로 내보내기',()=>exportCard(c),1)),
+    h('div',{class:'tools danger'},h('button',{class:'ab del',type:'button',text:'캐릭터 삭제',
+      onclick:()=>{if(confirm('「'+c.name+'」 캐릭터를 지울까요? 이 캐릭터와 나눈 대화는 남아요.')){S.chars.splice(S.chars.indexOf(c),1);save();view.edit=null;renderPane();sub()}}}))];
 }
 
 function panePersonas(){
