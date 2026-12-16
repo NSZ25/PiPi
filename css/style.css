@@ -71,7 +71,7 @@ html,body{height:100%}
 :where(:root.no-light){--login-glow:0 0 0 transparent;--edge-glow:0 0 0 transparent}
 
 /* ---------- 기본 ---------- */
-html{background:#9a95ea;color-scheme:dark}
+html{background:#0b1838;color-scheme:dark}
 body{position:relative;font:var(--fs,16px)/1.65 var(--font);color:var(--ink);display:flex;flex-direction:column;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 ::selection{background:rgba(187,163,255,.55)}
@@ -622,54 +622,10 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .felt .lsel select{background:rgba(120,80,90,.07);border-color:transparent;color:var(--f-ink);box-shadow:inset 2px 3px 6px rgba(80,40,60,.2)}
 
 /* =====================================================================
-   테마 3종 (오로라 밤 · 바닷속 유리 · 말차 라떼) — 색 · 분위기 · 빛을 테마가 직접 가져요
-   ===================================================================== */
-/* ---------- 🌊 바닷속 유리 ---------- */
-:where(:root[data-theme=sea]){--glass-tint:rgba(6,40,70,.16);
-  --u-fill:linear-gradient(135deg,rgba(140,250,240,.4),rgba(110,190,255,.36) 55%,rgba(255,180,200,.34)),linear-gradient(var(--glass-tint),var(--glass-tint));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,rgba(120,240,230,.95),rgba(120,190,255,.88) 50%,rgba(255,176,196,.92));
-  --login-glow:0 0 26px rgba(130,240,240,.5),0 0 52px rgba(255,180,200,.25);--edge-glow:0 0 26px rgba(130,240,240,.4),0 0 3px rgba(255,255,255,.55);
-  --p-blue:#9ff0ee;--p-purple:#8fc7ff;--rl-pos:#ffb4c6;--quote:#fff0b8}
-:root[data-theme=sea]{background:#2087b0}
-.scene-sea{background:
-  radial-gradient(120% 34% at 50% -8%,rgba(230,255,255,.8),rgba(230,255,255,0) 62%),
-  radial-gradient(14% 6% at 22% 98%,rgba(255,170,160,.45),rgba(255,170,160,0) 70%),
-  radial-gradient(42% 16% at 14% 104%,#0d3f66 0,#0d3f66 50%,rgba(13,63,102,0) 72%),
-  radial-gradient(52% 18% at 86% 106%,#0b3a5e 0,#0b3a5e 50%,rgba(11,58,94,0) 73%),
-  radial-gradient(60% 30% at 70% 60%,rgba(120,230,255,.2),rgba(120,230,255,0) 70%),
-  linear-gradient(180deg,#8ae6e8 0%,#44bcd2 26%,#2087b0 58%,#155a8a 84%,#10466f 100%) #2087b0}
-/* 물결 빛: 수면에서 내려오는 빛줄기가 살랑여요 */
-:root[data-theme=sea]:not(.felt) #bg::after{inset:-10% -30% 10%;opacity:.9;animation:rays 10s ease-in-out infinite alternate;transform-origin:50% 0;
-  background:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 5%,rgba(235,255,255,.2) 7%,rgba(255,255,255,0) 10%,rgba(255,255,255,0) 14%,rgba(235,255,255,.12) 15.5%,rgba(255,255,255,0) 18%),
-    radial-gradient(30% 10% at 30% 8%,rgba(255,255,255,.45),rgba(255,255,255,0) 70%),radial-gradient(26% 8% at 72% 5%,rgba(255,255,255,.35),rgba(255,255,255,0) 70%);
-  -webkit-mask-image:linear-gradient(#000 0%,rgba(0,0,0,.6) 40%,transparent 80%);mask-image:linear-gradient(#000 0%,rgba(0,0,0,.6) 40%,transparent 80%)}
-@keyframes rays{0%{transform:translateX(-5%) skewX(-8deg)}100%{transform:translateX(5%) skewX(8deg)}}
-/* 반짝이 대신 동글동글 물방울이 올라가요 */
-:root[data-theme=sea]:not(.felt) #bg::before{animation:bubl 7s linear infinite;
-  background:radial-gradient(circle at 12% 88%,rgba(255,255,255,0) 4px,rgba(255,255,255,.75) 4.6px,rgba(255,255,255,0) 6px),radial-gradient(circle at 27% 70%,rgba(255,255,255,0) 2.5px,rgba(255,255,255,.7) 3px,rgba(255,255,255,0) 4px),
-    radial-gradient(circle at 44% 92%,rgba(255,255,255,0) 5px,rgba(255,255,255,.6) 5.6px,rgba(255,255,255,0) 7px),radial-gradient(circle at 63% 78%,rgba(255,255,255,0) 3px,rgba(255,255,255,.7) 3.6px,rgba(255,255,255,0) 4.8px),
-    radial-gradient(circle at 81% 90%,rgba(255,255,255,0) 4px,rgba(255,255,255,.65) 4.6px,rgba(255,255,255,0) 6px),radial-gradient(circle at 91% 62%,rgba(255,255,255,0) 2px,rgba(255,255,255,.7) 2.6px,rgba(255,255,255,0) 3.6px),
-    radial-gradient(circle at 6% 55%,rgba(255,255,255,0) 2.5px,rgba(255,255,255,.6) 3px,rgba(255,255,255,0) 4px),radial-gradient(circle at 55% 50%,rgba(255,255,255,0) 2px,rgba(255,255,255,.55) 2.5px,rgba(255,255,255,0) 3.5px),
-    radial-gradient(circle at 36% 40%,rgba(255,255,255,0) 3px,rgba(255,255,255,.5) 3.5px,rgba(255,255,255,0) 4.6px),radial-gradient(circle at 74% 34%,rgba(255,255,255,0) 2px,rgba(255,255,255,.5) 2.5px,rgba(255,255,255,0) 3.5px)}
-@keyframes bubl{0%{opacity:0;transform:translateY(30px)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(-140px)}}
-
-/* ---------- 털 모드: 새 테마의 털 색 ---------- */
-:where(:root[data-theme=sea]){--f-bg:#3f93b0;--f-cream:#f3ede2;--f-cream-side:#cdbfac;--f-me:#f7a99d;--f-me-side:#d17d71;--f-acc:#5fc2c9;--f-acc-side:#3c979e;--f-ink:#2f4048;--f-page:#f6f2e8;--f-page-sh:0 1px 2px rgba(10,40,60,.45);--f-cast:rgba(5,40,60,.45);--f-danger:#c0405e;--f-page-danger:#ffd0d8}
-.felt .scene-sea{--sb:#3f93b0;--ss:#f2fdff;--sv:rgba(6,40,70,.32)}
-.felt .scene-sea{--ss:transparent}
-/* 털 바다엔 별 대신 동그란 펠트 물방울 */
-.felt[data-theme=sea] #bg::before{display:block;animation:none;opacity:.7;
-  background:radial-gradient(circle at 12% 30%,rgba(255,255,255,0) 6px,rgba(242,253,255,.8) 6.5px,rgba(242,253,255,.8) 8px,rgba(255,255,255,0) 8.5px),
-    radial-gradient(circle at 84% 18%,rgba(255,255,255,0) 4px,rgba(242,253,255,.8) 4.5px,rgba(242,253,255,.8) 6px,rgba(255,255,255,0) 6.5px),
-    radial-gradient(circle at 70% 66%,rgba(255,255,255,0) 7px,rgba(242,253,255,.7) 7.5px,rgba(242,253,255,.7) 9px,rgba(255,255,255,0) 9.5px),
-    radial-gradient(circle at 20% 84%,rgba(255,255,255,0) 4px,rgba(242,253,255,.75) 4.5px,rgba(242,253,255,.75) 6px,rgba(255,255,255,0) 6.5px)}
-
-/* =====================================================================
    🍮 푸딩 질감 (테마 › 질감 › 푸딩)
    말랑 반질한 젤리: 위쪽 반사광 + 아래 진한 속살 + 아랫입술 두께. 누르면 출렁
    ===================================================================== */
 :where(:root){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
-:where(:root[data-theme=sea]){--j-a:#eafbfb;--j-me:#ffc3b6;--j-acc:#93e2e7;--j-ink:#24434f;--j-cast:rgba(5,40,70,.45)}
 .pud :is(.gnav,.ai,.bar,#empty,.glogin,.gtg,.ib,#toast,.gtc-arr,.btn.ghost,.user,#go,.btn:not(.ghost),.glow-btn,.tabs button[aria-pressed=true],#empty .em){--jc:var(--j-a);
   --ink:var(--j-ink);--ink-2:color-mix(in srgb,var(--j-ink) 80%,transparent);--ink-3:color-mix(in srgb,var(--j-ink) 58%,transparent);--danger:#c0405e;
   isolation:isolate;background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--j-ink);
@@ -788,184 +744,172 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .gtc-card.book .gtc-cap small{font-weight:400;font-size:11.5px;line-height:1.6;letter-spacing:-.01em;padding:0 2px}
 
 /* =====================================================================
-   피피 문고 테마 — 책마다 그 책의 장면을 그려요
-   제1권 어린 왕자 · 제2권 별 · 제3권 눈의 여왕 · 제4권 인어 공주(위 '바닷속') · 제5권 비밀의 화원
+   피피 문고 테마 — 세계문학 전집. 책마다 그 책의 색과 장면을 그려요
+   제1권 파우스트 · 제2권 데미안 · 제3권 한여름 밤의 꿈 · 제4권 폭풍의 언덕 · 제5권 유리알 유희
    ===================================================================== */
-:root[data-theme=prince]{background:#3b3a86}
-:root[data-theme=star]{background:#0e1a4a}
-:root[data-theme=snow]{background:#123a63}
-:root[data-theme=garden]{background:#335f3a}
+:root[data-theme=faust]{background:#0b1838}
+:root[data-theme=demian]{background:#8690a2}
+:root[data-theme=dream]{background:#7b5293}
+:root[data-theme=heights]{background:#1b2121}
+:root[data-theme=bead]{background:#9a95ea}
 
-/* ---------- 제1권 어린 왕자: 해 질 녘 사막, 웃는 별들 ---------- */
-:where(:root[data-theme=prince]){--glass-tint:rgba(40,28,84,.2);
-  --u-fill:linear-gradient(135deg,rgba(255,196,160,.42),rgba(236,160,200,.36) 55%,rgba(170,150,240,.38)),linear-gradient(var(--glass-tint),var(--glass-tint));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,rgba(255,206,150,.96),rgba(240,160,196,.9) 50%,rgba(180,156,246,.95));
-  --login-glow:0 0 26px rgba(255,200,150,.5),0 0 52px rgba(236,160,200,.28);--edge-glow:0 0 26px rgba(255,200,150,.38),0 0 3px rgba(255,255,255,.55);
-  --p-blue:#f6c89a;--p-purple:#c9a7f0;--p-pink:#f2a0bd;--rl-pos:#ff9fb8;--quote:#ffe2a8}
-.scene-prince{background:
-  radial-gradient(1.6px 1.6px at 12% 9%,#fff,rgba(255,255,255,0)),radial-gradient(1.3px 1.3px at 27% 16%,#fff,rgba(255,255,255,0)),
-  radial-gradient(2.2px 2.2px at 41% 7%,#ffe6a8,rgba(255,230,168,0)),radial-gradient(1.3px 1.3px at 56% 20%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.5px 1.5px at 88% 11%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 7% 28%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.4px 1.4px at 34% 33%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 63% 36%,#fff,rgba(255,255,255,0)),
-  radial-gradient(4.5px 4.5px at 76% 19%,#fff3cc 30%,rgba(255,236,180,0) 100%),radial-gradient(14px 14px at 76% 19%,rgba(255,226,160,.35),rgba(255,226,160,0) 100%),
-  radial-gradient(72% 15% at 18% 102%,#86585a 0,#86585a 58%,rgba(134,88,90,0) 74%),
-  radial-gradient(82% 18% at 86% 104%,#9e6560 0,#9e6560 56%,rgba(158,101,96,0) 73%),
-  radial-gradient(95% 22% at 48% 109%,#c08066 0,#c08066 54%,rgba(192,128,102,0) 72%),
-  radial-gradient(80% 22% at 50% 86%,rgba(255,196,140,.55),rgba(255,196,140,0) 70%),
-  linear-gradient(180deg,#1f2662 0%,#3b3a86 28%,#7a5fa8 52%,#cf8aa6 72%,#efb08e 86%,#f5c59a 100%) #3b3a86}
-:root[data-theme=prince]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:glowb 11s ease-in-out infinite alternate;
-  background:radial-gradient(44% 14% at 50% 80%,rgba(255,190,140,.6),rgba(255,190,140,0) 70%),radial-gradient(30% 20% at 26% 30%,rgba(200,170,255,.26),rgba(200,170,255,0) 70%),
-    radial-gradient(26% 16% at 74% 22%,rgba(255,220,180,.24),rgba(255,220,180,0) 70%)}
-:root[data-theme=prince]:not(.felt) #bg::before{-webkit-mask-image:linear-gradient(#000 35%,transparent 62%);mask-image:linear-gradient(#000 35%,transparent 62%)}
-@keyframes glowb{0%{opacity:.55;transform:scale(1)}100%{opacity:1;transform:scale(1.07)}}
+/* ---------- 제1권 파우스트: 끝없는 은하, 남색 하늘에 흐르는 보랏빛 성운 ---------- */
+:where(:root[data-theme=faust]){--glass-tint:rgba(8,16,48,.14);
+  --u-fill:linear-gradient(135deg,rgba(136,165,224,.42),rgba(130,112,200,.38) 55%,rgba(200,221,245,.3)),linear-gradient(var(--glass-tint),var(--glass-tint));
+  --login-glow:0 0 26px rgba(136,165,224,.5),0 0 52px rgba(140,110,210,.28);--edge-glow:0 0 26px rgba(136,165,224,.38),0 0 3px rgba(255,255,255,.55);
+  --p-blue:#9fb8ec;--p-purple:#a99be0;--p-pink:#c8ddf5;--rl-pos:#b9a8f0;--quote:#c8ddf5}
+.scene-faust{background:
+  radial-gradient(1.5px 1.5px at 8% 12%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 23% 6%,#dfe9ff,rgba(255,255,255,0)),
+  radial-gradient(1.8px 1.8px at 37% 21%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 52% 9%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.6px 1.6px at 66% 16%,#e8deff,rgba(255,255,255,0)),radial-gradient(1.3px 1.3px at 89% 8%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.2px 1.2px at 12% 38%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 44% 33%,#dfe9ff,rgba(255,255,255,0)),
+  radial-gradient(1.2px 1.2px at 81% 41%,#fff,rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 27% 77%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.2px 1.2px at 58% 86%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 93% 72%,#e8deff,rgba(255,255,255,0)),
+  radial-gradient(1.3px 1.3px at 72% 63%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 5% 92%,#fff,rgba(255,255,255,0)),
+  radial-gradient(2.4px 2.4px at 77% 54%,#ffd9a0,rgba(255,217,160,0)),
+  radial-gradient(5px 5px at 17% 57%,#fff 30%,rgba(200,221,245,0) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E %3Cdefs%3E %3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='5' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .66 0 0 0 0 .76 0 0 0 0 .97 0 0 0 2.2 -.92'/%3E%3C/filter%3E %3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .44 0 0 0 0 .82 0 0 0 2 -.8'/%3E%3C/filter%3E %3ClinearGradient id='g' x1='0' y1='.85' x2='1' y2='.15'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='.5' stop-color='%23fff'/%3E%3Cstop offset='.7' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E %3CradialGradient id='p' cx='.78' cy='.42' r='.45'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E %3Cmask id='m'%3E%3Crect width='400' height='800' fill='url(%23g)'/%3E%3C/mask%3E%3Cmask id='q'%3E%3Crect width='400' height='800' fill='url(%23p)'/%3E%3C/mask%3E %3C/defs%3E %3Crect width='400' height='800' filter='url(%23b)' mask='url(%23q)' opacity='.9'/%3E %3Crect width='400' height='800' filter='url(%23a)' mask='url(%23m)'/%3E %3C/svg%3E") 50% 50%/cover no-repeat,
+  radial-gradient(16% 11% at 17% 57%,rgba(225,236,255,.7),rgba(200,221,245,0) 70%),
+  radial-gradient(9% 7% at 52% 48%,rgba(210,225,255,.45),rgba(200,221,245,0) 70%),
+  radial-gradient(48% 16% at 40% 52%,rgba(136,165,224,.42),rgba(136,165,224,0) 70%),
+  radial-gradient(34% 30% at 80% 40%,rgba(120,96,175,.62),rgba(120,96,175,0) 70%),
+  radial-gradient(44% 26% at 28% 26%,rgba(58,96,160,.55),rgba(58,96,160,0) 72%),
+  radial-gradient(56% 34% at 62% 84%,rgba(77,65,119,.7),rgba(77,65,119,0) 72%),
+  radial-gradient(40% 30% at 8% 88%,rgba(58,96,160,.4),rgba(58,96,160,0) 70%),
+  linear-gradient(160deg,#0b1838 0%,#13265a 38%,#1a2a60 58%,#101c45 80%,#0b1838 100%) #0b1838}
+/* 성운이 천천히 흘러요 */
+:root[data-theme=faust]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-drift 28s ease-in-out infinite alternate;
+  background:radial-gradient(30% 18% at 30% 46%,rgba(136,165,224,.3),rgba(136,165,224,0) 70%),radial-gradient(26% 22% at 72% 36%,rgba(170,140,230,.3),rgba(170,140,230,0) 70%),
+    radial-gradient(22% 14% at 54% 70%,rgba(200,221,245,.18),rgba(200,221,245,0) 70%)}
+@keyframes pp-drift{0%{transform:translate3d(-3%,-1%,0) rotate(-2deg)}100%{transform:translate3d(3%,2%,0) rotate(3deg) scale(1.06)}}
 
-/* ---------- 제2권 별: 프로방스 산마루의 여름밤, 은하수, 별똥별 ---------- */
-:where(:root[data-theme=star]){--glass-tint:rgba(8,12,40,.08);
-  --u-fill:linear-gradient(135deg,rgba(140,160,255,.38),rgba(180,170,255,.34) 55%,rgba(255,214,160,.34)),linear-gradient(var(--glass-tint),var(--glass-tint));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,rgba(150,170,255,.95),rgba(190,176,255,.88) 50%,rgba(255,212,150,.94));
-  --login-glow:0 0 26px rgba(170,170,255,.5),0 0 52px rgba(255,214,150,.25);--edge-glow:0 0 26px rgba(255,214,150,.3),0 0 3px rgba(255,255,255,.55);
-  --p-blue:#a9b8ff;--p-purple:#c5b3ff;--p-pink:#ffd59a;--rl-pos:#ffc9a8;--quote:#ffe2a8}
-.scene-star{background:
-  radial-gradient(1.4px 1.4px at 10% 12%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 22% 5%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.9px 1.9px at 35% 17%,#ffe7b0,rgba(255,231,176,0)),radial-gradient(1.2px 1.2px at 47% 8%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.6px 1.6px at 61% 14%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 74% 6%,#fff,rgba(255,255,255,0)),
-  radial-gradient(2px 2px at 86% 18%,#ffe7b0,rgba(255,231,176,0)),radial-gradient(1.2px 1.2px at 94% 9%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.3px 1.3px at 6% 32%,#fff,rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 29% 38%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.2px 1.2px at 52% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.5px 1.5px at 69% 41%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.2px 1.2px at 90% 34%,#fff,rgba(255,255,255,0)),radial-gradient(1.3px 1.3px at 41% 52%,#fff,rgba(255,255,255,0)),
-  linear-gradient(115deg,rgba(0,0,0,0) 32%,rgba(170,180,255,.13) 42%,rgba(255,240,220,.15) 48%,rgba(170,180,255,.11) 55%,rgba(0,0,0,0) 66%),
-  radial-gradient(70% 18% at 20% 101%,#091329 0,#091329 56%,rgba(9,19,41,0) 72%),
-  radial-gradient(85% 24% at 82% 104%,#0f1c3e 0,#0f1c3e 55%,rgba(15,28,62,0) 73%),
-  radial-gradient(60% 16% at 58% 93%,#1a2958 0,#1a2958 50%,rgba(26,41,88,0) 70%),
-  radial-gradient(100% 10% at 50% 100%,rgba(150,120,220,.4),rgba(150,120,220,0) 70%),
-  linear-gradient(180deg,#060c2a 0%,#0e1a4a 40%,#25317a 76%,#3a3f8c 100%) #0e1a4a}
-:root[data-theme=star]:not(.felt) #bg::after{inset:-10%;opacity:.85;animation:mw 20s ease-in-out infinite alternate;
-  background:linear-gradient(115deg,rgba(0,0,0,0) 34%,rgba(200,205,255,.16) 44%,rgba(255,235,210,.16) 50%,rgba(200,205,255,.12) 56%,rgba(0,0,0,0) 66%),
-    radial-gradient(18% 12% at 46% 42%,rgba(230,220,255,.26),rgba(230,220,255,0) 70%),radial-gradient(26% 18% at 74% 26%,rgba(150,160,255,.2),rgba(150,160,255,0) 70%)}
-@keyframes mw{0%{transform:translate3d(-2%,-1%,0)}100%{transform:translate3d(2%,1%,0)}}
-/* 별똥별 하나가 가끔 사선으로 */
-:root[data-theme=star]:not(.felt) #bg::before{inset:auto;top:14%;left:62%;width:150px;height:2px;border-radius:2px;transform-origin:100% 50%;
-  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,244,220,.95));animation:shoot 11s ease-in infinite;box-shadow:0 0 6px rgba(255,240,210,.8)}
-@keyframes shoot{0%,86%{opacity:0;transform:rotate(-28deg) translateX(0)}88%{opacity:1}96%{opacity:0;transform:rotate(-28deg) translateX(-260px)}100%{opacity:0}}
-
-/* ---------- 제3권 눈의 여왕: 얼음 궁전, 흩날리는 눈, 희미한 북쪽 빛 ---------- */
-:where(:root[data-theme=snow]){--glass-tint:rgba(10,30,62,.18);
-  --u-fill:linear-gradient(135deg,rgba(205,238,255,.42),rgba(170,200,255,.36) 55%,rgba(212,192,255,.36)),linear-gradient(var(--glass-tint),var(--glass-tint));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.6),rgba(255,255,255,0) 70%),linear-gradient(100deg,rgba(190,238,255,.96),rgba(160,190,255,.9) 50%,rgba(200,180,255,.95));
-  --login-glow:0 0 26px rgba(190,235,255,.55),0 0 52px rgba(200,180,255,.25);--edge-glow:0 0 26px rgba(190,235,255,.45),0 0 3px rgba(255,255,255,.6);
-  --p-blue:#bfe8ff;--p-purple:#c9c0ff;--p-pink:#e6d6ff;--rl-pos:#b9c6ff;--quote:#dff6ff}
-.scene-snow{background:
-  radial-gradient(1.3px 1.3px at 14% 10%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 38% 6%,#fff,rgba(255,255,255,0)),
-  radial-gradient(1.5px 1.5px at 66% 12%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 88% 7%,#fff,rgba(255,255,255,0)),
-  radial-gradient(70% 14% at 24% 102%,#eef7fc 0,#eef7fc 55%,rgba(238,247,252,0) 72%),
-  radial-gradient(82% 16% at 82% 104%,#d8ebf6 0,#d8ebf6 55%,rgba(216,235,246,0) 72%),
-  radial-gradient(14% 22% at 50% 88%,rgba(220,245,255,.5),rgba(220,245,255,0) 70%),
-  radial-gradient(34% 26% at 50% 72%,rgba(190,235,255,.28),rgba(190,235,255,0) 70%),
-  linear-gradient(180deg,#081a35 0%,#123a63 34%,#2a6894 66%,#6aa3c6 86%,#b5d9ea 100%) #123a63}
-:root[data-theme=snow]:not(.felt) #bg::after{opacity:.75;animation:aurb 26s ease-in-out infinite alternate;
-  background:radial-gradient(50% 6% at 34% 24%,rgba(150,255,225,.5),rgba(150,255,225,0) 70%),radial-gradient(40% 5% at 64% 19%,rgba(180,170,255,.45),rgba(180,170,255,0) 70%),
-    radial-gradient(56% 8% at 50% 30%,rgba(160,220,255,.22),rgba(160,220,255,0) 70%)}
-@keyframes aurb{0%{transform:translate3d(-6%,0,0) skewX(-10deg) rotate(-6deg)}50%{transform:translate3d(3%,-3%,0) skewX(8deg) rotate(3deg) scaleY(1.25)}100%{transform:translate3d(8%,2%,0) skewX(-4deg) rotate(9deg) scaleY(.95)}}
-/* 눈송이가 천천히 내려와요 (위아래로 이어 붙인 무늬라 끊김 없이) */
-:root[data-theme=snow]:not(.felt) #bg::before{inset:-220px 0 0;opacity:.9;animation:snowf 16s linear infinite;
-  background:radial-gradient(2.6px 2.6px at 30px 40px,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 120px 20px,#fff,rgba(255,255,255,0)),
-    radial-gradient(3px 3px at 180px 120px,#fff,rgba(255,255,255,0)),radial-gradient(2.2px 2.2px at 70px 160px,#fff,rgba(255,255,255,0)),
-    radial-gradient(1.8px 1.8px at 150px 200px,#fff,rgba(255,255,255,0)),
-    radial-gradient(1.6px 1.6px at 20px 70px,rgba(255,255,255,.8),rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 80px 30px,rgba(255,255,255,.8),rgba(255,255,255,0)),
-    radial-gradient(1.5px 1.5px at 60px 95px,rgba(255,255,255,.8),rgba(255,255,255,0));
-  background-size:220px 220px,220px 220px,220px 220px,220px 220px,220px 220px,110px 110px,110px 110px,110px 110px}
-@keyframes snowf{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,220px,0)}}
-
-/* ---------- 제5권 비밀의 화원: 담쟁이 담장, 덩굴장미, 잎 사이 햇살, 꽃잎 ---------- */
-:where(:root[data-theme=garden]){--glass-tint:rgba(14,40,20,.22);
-  --u-fill:linear-gradient(135deg,rgba(255,180,200,.4),rgba(236,214,170,.34) 55%,rgba(160,210,150,.36)),linear-gradient(var(--glass-tint),var(--glass-tint));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,rgba(255,170,190,.95),rgba(246,214,170,.9) 50%,rgba(160,214,140,.94));
-  --login-glow:0 0 26px rgba(255,190,200,.45),0 0 52px rgba(170,220,150,.25);--edge-glow:0 0 26px rgba(255,230,170,.34),0 0 3px rgba(255,255,255,.55);
-  --p-blue:#b9dca0;--p-purple:#ffb8c8;--p-pink:#ff9fb3;--rl-pos:#ff9fb8;--quote:#fff1c2}
-.scene-garden{background:
-  radial-gradient(7px 7px at 5% 36%,#ff9fb3 45%,rgba(255,159,179,0) 100%),radial-gradient(6px 6px at 9% 42%,#ffc2cf 45%,rgba(255,194,207,0) 100%),
-  radial-gradient(7px 7px at 3% 50%,#ff8fa6 45%,rgba(255,143,166,0) 100%),radial-gradient(5px 5px at 8% 58%,#ffd0da 45%,rgba(255,208,218,0) 100%),
-  radial-gradient(7px 7px at 95% 28%,#ff9fb3 45%,rgba(255,159,179,0) 100%),radial-gradient(6px 6px at 91% 34%,#ffc2cf 45%,rgba(255,194,207,0) 100%),
-  radial-gradient(7px 7px at 97% 56%,#ff8fa6 45%,rgba(255,143,166,0) 100%),radial-gradient(5px 5px at 93% 63%,#ffd0da 45%,rgba(255,208,218,0) 100%),
-  radial-gradient(13% 32% at 0% 46%,#1c4326 0,#1c4326 52%,rgba(28,67,38,0) 74%),
-  radial-gradient(12% 36% at 100% 42%,#1c4326 0,#1c4326 52%,rgba(28,67,38,0) 74%),
-  radial-gradient(90% 15% at 50% 104%,#163420 0,#163420 55%,rgba(22,52,32,0) 72%),
-  radial-gradient(60% 40% at 80% -2%,rgba(255,240,180,.5),rgba(255,240,180,0) 65%),
-  linear-gradient(180deg,#6f9a52 0%,#4c7a43 30%,#335f3a 62%,#234a2e 100%) #335f3a}
-:root[data-theme=garden]:not(.felt) #bg::after{opacity:.85;animation:aur 26s ease-in-out infinite alternate;
-  background:radial-gradient(9% 7% at 22% 28%,rgba(255,246,190,.5),rgba(255,246,190,0) 70%),radial-gradient(7% 6% at 38% 18%,rgba(255,246,190,.4),rgba(255,246,190,0) 70%),
-    radial-gradient(11% 8% at 64% 34%,rgba(255,240,180,.45),rgba(255,240,180,0) 70%),radial-gradient(8% 6% at 78% 52%,rgba(255,246,190,.35),rgba(255,246,190,0) 70%),
-    radial-gradient(10% 8% at 30% 62%,rgba(255,240,180,.3),rgba(255,240,180,0) 70%),radial-gradient(40% 30% at 70% 14%,rgba(255,240,190,.25),rgba(255,240,190,0) 70%)}
-/* 꽃잎과 꽃가루가 살랑 떨어져요 */
-:root[data-theme=garden]:not(.felt) #bg::before{inset:-240px 0 0;opacity:.85;animation:petal 22s linear infinite;
-  background:radial-gradient(4px 2.6px at 40px 50px,#ffc0cf,rgba(255,192,207,0)),radial-gradient(3.6px 2.4px at 170px 30px,#ffd3dd,rgba(255,211,221,0)),
-    radial-gradient(4px 2.6px at 110px 150px,#ffb0c2,rgba(255,176,194,0)),radial-gradient(3.4px 2.2px at 200px 200px,#ffc0cf,rgba(255,192,207,0)),
-    radial-gradient(1.6px 1.6px at 70px 100px,#fff2b8,rgba(255,242,184,0)),radial-gradient(1.4px 1.4px at 150px 80px,#fff2b8,rgba(255,242,184,0)),
-    radial-gradient(1.5px 1.5px at 20px 190px,#fff2b8,rgba(255,242,184,0));
+/* ---------- 제2권 데미안: 알을 깨고 나오는 새, 회청빛 새벽에 비치는 금빛 깃털 ---------- */
+:where(:root[data-theme=demian]){--glass-tint:rgba(46,50,72,.36);
+  --u-fill:linear-gradient(135deg,rgba(226,206,150,.46),rgba(196,178,160,.4) 55%,rgba(189,209,211,.4)),linear-gradient(var(--glass-tint),var(--glass-tint));
+  --login-glow:0 0 26px rgba(240,220,160,.5),0 0 52px rgba(189,209,211,.28);--edge-glow:0 0 26px rgba(240,220,160,.38),0 0 3px rgba(255,255,255,.6);
+  --p-blue:#c6dadc;--p-purple:#c7b3a3;--p-pink:#e6d29c;--rl-pos:#f0d9a0;--quote:#fff0c4}
+.scene-demian{background:
+  radial-gradient(4% 3% at 30% 5%,#fffaf0,rgba(255,246,220,0) 100%),
+  radial-gradient(34% 20% at 30% 4%,rgba(255,238,196,.78),rgba(255,238,196,0) 70%),
+  conic-gradient(from 132deg at 30% 3%,rgba(255,240,200,0) 0deg,rgba(255,240,200,.2) 7deg,rgba(255,240,200,0) 14deg,rgba(255,240,200,0) 20deg,rgba(255,240,200,.15) 26deg,rgba(255,240,200,0) 33deg,
+    rgba(255,240,200,0) 42deg,rgba(255,240,200,.22) 49deg,rgba(255,240,200,0) 57deg,rgba(255,240,200,0) 66deg,rgba(255,240,200,.12) 72deg,rgba(255,240,200,0) 80deg,rgba(255,240,200,0) 360deg),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 800'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23d2c296' stop-opacity='.05'/%3E%3Cstop offset='.55' stop-color='%23ecdcae' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23fff8e6' stop-opacity='.85'/%3E%3C/linearGradient%3E %3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='14'/%3E%3C/filter%3E%3Cfilter id='s'%3E%3CfeGaussianBlur stdDeviation='.6'/%3E%3C/filter%3E%3C/defs%3E %3Cpath d='M108 726 L137 713 L161 700 L184 687 L206 674 L226 660 L246 646 L264 633 L282 619 L300 604 L317 590 L333 576 L349 561 L364 546 L378 531 L392 516 L405 501 L418 485 L430 470 L441 454 L452 438 L463 422 L472 405 L481 389 L490 372 L498 355 L505 338 L512 321 L518 303 L523 286 L528 268 L533 250 L536 232 L539 213 L542 195 L544 176 L544 157 L544 138 L543 118 L540 98 L535 78 L500 58 L481 64 L463 72 L446 81 L429 91 L413 101 L397 112 L382 124 L367 135 L353 148 L339 160 L325 173 L311 186 L298 200 L285 214 L273 228 L261 243 L249 258 L238 274 L227 289 L216 306 L206 322 L196 339 L187 356 L177 374 L169 392 L160 410 L152 429 L144 448 L137 467 L130 487 L123 507 L117 528 L111 549 L106 570 L101 592 L96 614 L92 637 L89 661 L86 686 L86 714Z' fill='url(%23g)' filter='url(%23b)'/%3E %3Cg fill='none' stroke='%23fff6dc' stroke-width='1.3' stroke-linecap='round' filter='url(%23s)'%3E%3Cpath d='M95.6 718.8Q107.0 724.7 119.8 720.2' stroke-opacity='0.32'/%3E%3Cpath d='M95.6 718.8Q87.2 712.5 85.9 701.4' stroke-opacity='0.33'/%3E%3Cpath d='M98.7 713.9Q114.3 722.0 131.9 715.8' stroke-opacity='0.20'/%3E%3Cpath d='M98.7 713.9Q88.8 706.5 87.3 693.4' stroke-opacity='0.39'/%3E%3Cpath d='M101.8 709.0Q119.1 717.9 138.6 711.1' stroke-opacity='0.24'/%3E%3Cpath d='M101.8 709.0Q87.3 698.2 85.1 679.2' stroke-opacity='0.30'/%3E%3Cpath d='M104.8 704.1Q127.2 715.6 152.5 706.8' stroke-opacity='0.30'/%3E%3Cpath d='M104.8 704.1Q89.3 692.5 86.9 672.0' stroke-opacity='0.22'/%3E%3Cpath d='M107.9 699.2Q132.1 711.6 159.4 702.1' stroke-opacity='0.40'/%3E%3Cpath d='M107.9 699.2Q90.9 686.4 88.3 663.9' stroke-opacity='0.37'/%3E%3Cpath d='M111.0 694.2Q137.9 708.1 168.3 697.5' stroke-opacity='0.20'/%3E%3Cpath d='M111.0 694.2Q91.3 679.4 88.3 653.4' stroke-opacity='0.33'/%3E%3Cpath d='M114.1 689.2Q141.4 703.3 172.2 692.5' stroke-opacity='0.19'/%3E%3Cpath d='M114.1 689.2Q92.2 672.8 88.9 643.8' stroke-opacity='0.30'/%3E%3Cpath d='M117.3 684.2Q149.3 700.8 185.4 688.1' stroke-opacity='0.40'/%3E%3Cpath d='M117.3 684.2Q94.3 667.0 90.8 636.6' stroke-opacity='0.41'/%3E%3Cpath d='M120.4 679.2Q152.5 695.8 188.9 683.2' stroke-opacity='0.38'/%3E%3Cpath d='M120.4 679.2Q97.0 661.7 93.5 630.8' stroke-opacity='0.41'/%3E%3Cpath d='M123.6 674.2Q161.1 693.7 203.6 678.9' stroke-opacity='0.20'/%3E%3Cpath d='M123.6 674.2Q100.2 656.7 96.7 625.9' stroke-opacity='0.23'/%3E%3Cpath d='M126.7 669.2Q167.1 690.1 212.8 674.2' stroke-opacity='0.29'/%3E%3Cpath d='M126.7 669.2Q99.4 648.7 95.3 612.6' stroke-opacity='0.26'/%3E%3Cpath d='M129.9 664.1Q168.9 684.3 212.9 669.0' stroke-opacity='0.28'/%3E%3Cpath d='M129.9 664.1Q102.7 643.7 98.6 607.8' stroke-opacity='0.33'/%3E%3Cpath d='M133.1 659.1Q174.6 680.6 221.5 664.3' stroke-opacity='0.41'/%3E%3Cpath d='M133.1 659.1Q102.6 636.2 98.1 595.9' stroke-opacity='0.41'/%3E%3Cpath d='M136.3 654.0Q182.0 677.7 233.7 659.7' stroke-opacity='0.43'/%3E%3Cpath d='M136.3 654.0Q104.5 630.1 99.8 588.1' stroke-opacity='0.22'/%3E%3Cpath d='M139.5 648.9Q187.1 673.6 241.0 654.9' stroke-opacity='0.42'/%3E%3Cpath d='M139.5 648.9Q104.9 622.8 99.7 577.1' stroke-opacity='0.32'/%3E%3Cpath d='M142.7 643.8Q190.9 668.8 245.4 649.9' stroke-opacity='0.23'/%3E%3Cpath d='M142.7 643.8Q107.3 617.1 102.0 570.2' stroke-opacity='0.32'/%3E%3Cpath d='M146.0 638.6Q191.7 662.4 243.6 644.5' stroke-opacity='0.20'/%3E%3Cpath d='M146.0 638.6Q109.1 610.8 103.6 562.0' stroke-opacity='0.43'/%3E%3Cpath d='M149.2 633.5Q194.6 657.1 246.0 639.3' stroke-opacity='0.38'/%3E%3Cpath d='M149.2 633.5Q114.2 607.1 109.0 560.8' stroke-opacity='0.22'/%3E%3Cpath d='M152.5 628.3Q201.4 653.8 256.9 634.6' stroke-opacity='0.37'/%3E%3Cpath d='M152.5 628.3Q113.0 598.5 107.1 546.2' stroke-opacity='0.19'/%3E%3Cpath d='M155.7 623.1Q209.5 651.2 270.5 630.1' stroke-opacity='0.19'/%3E%3Cpath d='M155.7 623.1Q116.2 593.3 110.4 541.0' stroke-opacity='0.26'/%3E%3Cpath d='M159.0 617.9Q217.2 648.3 283.2 625.5' stroke-opacity='0.43'/%3E%3Cpath d='M159.0 617.9Q120.0 588.5 114.3 536.9' stroke-opacity='0.43'/%3E%3Cpath d='M162.3 612.7Q215.7 640.6 276.3 619.7' stroke-opacity='0.20'/%3E%3Cpath d='M162.3 612.7Q121.6 581.9 115.5 527.9' stroke-opacity='0.19'/%3E%3Cpath d='M165.6 607.5Q219.1 635.4 279.7 614.5' stroke-opacity='0.28'/%3E%3Cpath d='M165.6 607.5Q123.7 575.8 117.6 520.3' stroke-opacity='0.22'/%3E%3Cpath d='M168.9 602.3Q221.9 629.9 281.9 609.2' stroke-opacity='0.40'/%3E%3Cpath d='M168.9 602.3Q128.6 571.7 122.6 518.2' stroke-opacity='0.42'/%3E%3Cpath d='M172.3 597.0Q236.6 630.6 309.6 605.5' stroke-opacity='0.27'/%3E%3Cpath d='M172.3 597.0Q129.7 564.8 123.5 508.4' stroke-opacity='0.31'/%3E%3Cpath d='M175.6 591.7Q238.2 624.5 309.3 600.0' stroke-opacity='0.33'/%3E%3Cpath d='M175.6 591.7Q131.3 558.2 124.8 499.4' stroke-opacity='0.34'/%3E%3Cpath d='M179.0 586.4Q246.5 621.8 323.2 595.4' stroke-opacity='0.31'/%3E%3Cpath d='M179.0 586.4Q134.9 553.0 128.5 494.6' stroke-opacity='0.36'/%3E%3Cpath d='M182.3 581.1Q242.3 612.5 310.4 589.1' stroke-opacity='0.26'/%3E%3Cpath d='M182.3 581.1Q132.5 543.3 125.2 477.1' stroke-opacity='0.31'/%3E%3Cpath d='M185.7 575.8Q250.8 609.9 324.6 584.5' stroke-opacity='0.18'/%3E%3Cpath d='M185.7 575.8Q140.2 541.2 133.5 480.8' stroke-opacity='0.32'/%3E%3Cpath d='M189.1 570.5Q248.3 601.5 315.6 578.4' stroke-opacity='0.33'/%3E%3Cpath d='M189.1 570.5Q140.7 533.7 133.7 469.5' stroke-opacity='0.20'/%3E%3Cpath d='M192.5 565.1Q260.8 600.9 338.3 574.3' stroke-opacity='0.30'/%3E%3Cpath d='M192.5 565.1Q142.9 527.4 135.7 461.6' stroke-opacity='0.27'/%3E%3Cpath d='M195.9 559.7Q266.3 596.7 346.3 569.3' stroke-opacity='0.36'/%3E%3Cpath d='M195.9 559.7Q152.0 526.3 145.6 467.9' stroke-opacity='0.20'/%3E%3Cpath d='M199.4 554.3Q270.3 591.6 351.0 564.0' stroke-opacity='0.42'/%3E%3Cpath d='M199.4 554.3Q152.5 518.7 145.7 456.5' stroke-opacity='0.29'/%3E%3Cpath d='M202.8 548.9Q273.6 586.1 354.1 558.6' stroke-opacity='0.26'/%3E%3Cpath d='M202.8 548.9Q154.2 512.0 147.2 447.4' stroke-opacity='0.26'/%3E%3Cpath d='M206.3 543.5Q274.8 579.5 352.8 552.9' stroke-opacity='0.33'/%3E%3Cpath d='M206.3 543.5Q157.6 506.5 150.7 441.9' stroke-opacity='0.27'/%3E%3Cpath d='M209.7 538.1Q284.8 577.6 370.3 548.4' stroke-opacity='0.19'/%3E%3Cpath d='M209.7 538.1Q157.8 498.5 150.3 429.5' stroke-opacity='0.36'/%3E%3Cpath d='M213.2 532.6Q282.5 569.1 361.4 542.2' stroke-opacity='0.24'/%3E%3Cpath d='M213.2 532.6Q158.2 490.8 150.4 417.7' stroke-opacity='0.24'/%3E%3Cpath d='M216.7 527.1Q285.0 563.1 362.6 536.7' stroke-opacity='0.29'/%3E%3Cpath d='M216.7 527.1Q162.2 485.7 154.5 413.3' stroke-opacity='0.21'/%3E%3Cpath d='M220.2 521.7Q291.1 559.0 371.9 531.6' stroke-opacity='0.26'/%3E%3Cpath d='M220.2 521.7Q163.8 478.7 155.7 403.6' stroke-opacity='0.29'/%3E%3Cpath d='M223.7 516.2Q303.2 558.1 393.8 527.3' stroke-opacity='0.22'/%3E%3Cpath d='M223.7 516.2Q172.0 476.8 164.7 408.1' stroke-opacity='0.34'/%3E%3Cpath d='M227.2 510.6Q307.9 553.2 399.7 522.0' stroke-opacity='0.29'/%3E%3Cpath d='M227.2 510.6Q176.3 471.8 169.1 404.1' stroke-opacity='0.21'/%3E%3Cpath d='M230.8 505.1Q306.7 545.2 393.2 515.8' stroke-opacity='0.23'/%3E%3Cpath d='M230.8 505.1Q173.1 461.1 165.0 384.5' stroke-opacity='0.39'/%3E%3Cpath d='M234.3 499.6Q305.6 537.2 386.7 509.7' stroke-opacity='0.25'/%3E%3Cpath d='M234.3 499.6Q176.2 455.2 168.0 378.0' stroke-opacity='0.34'/%3E%3Cpath d='M237.9 494.0Q319.2 536.9 411.8 505.6' stroke-opacity='0.27'/%3E%3Cpath d='M237.9 494.0Q186.9 455.0 179.7 387.2' stroke-opacity='0.25'/%3E%3Cpath d='M241.4 488.4Q323.1 531.6 416.0 500.1' stroke-opacity='0.25'/%3E%3Cpath d='M241.4 488.4Q187.7 447.4 180.2 375.8' stroke-opacity='0.28'/%3E%3Cpath d='M245.0 482.8Q321.3 523.2 408.2 493.7' stroke-opacity='0.28'/%3E%3Cpath d='M245.0 482.8Q184.6 436.6 176.1 356.2' stroke-opacity='0.22'/%3E%3Cpath d='M248.6 477.2Q318.8 514.4 398.9 487.3' stroke-opacity='0.42'/%3E%3Cpath d='M248.6 477.2Q188.3 431.1 179.9 350.8' stroke-opacity='0.43'/%3E%3Cpath d='M252.2 471.6Q329.5 512.5 417.6 482.7' stroke-opacity='0.42'/%3E%3Cpath d='M252.2 471.6Q191.1 424.8 182.6 343.4' stroke-opacity='0.24'/%3E%3Cpath d='M255.9 465.9Q338.3 509.6 432.4 477.9' stroke-opacity='0.39'/%3E%3Cpath d='M255.9 465.9Q197.5 421.2 189.4 343.5' stroke-opacity='0.31'/%3E%3Cpath d='M259.5 460.3Q335.1 500.3 421.2 471.2' stroke-opacity='0.27'/%3E%3Cpath d='M259.5 460.3Q205.9 419.2 198.4 347.7' stroke-opacity='0.20'/%3E%3Cpath d='M263.1 454.6Q343.7 497.3 435.6 466.3' stroke-opacity='0.25'/%3E%3Cpath d='M263.1 454.6Q202.7 408.3 194.3 327.8' stroke-opacity='0.19'/%3E%3Cpath d='M266.8 448.9Q352.5 494.4 450.4 461.4' stroke-opacity='0.35'/%3E%3Cpath d='M266.8 448.9Q204.9 401.5 196.3 319.0' stroke-opacity='0.40'/%3E%3Cpath d='M270.5 443.2Q356.3 488.8 454.3 455.8' stroke-opacity='0.32'/%3E%3Cpath d='M270.5 443.2Q218.9 403.6 211.7 334.9' stroke-opacity='0.37'/%3E%3Cpath d='M274.1 437.5Q348.5 477.0 433.4 448.4' stroke-opacity='0.25'/%3E%3Cpath d='M274.1 437.5Q215.1 392.1 206.9 313.3' stroke-opacity='0.31'/%3E%3Cpath d='M277.8 431.7Q356.2 473.3 445.6 443.3' stroke-opacity='0.41'/%3E%3Cpath d='M277.8 431.7Q219.3 386.8 211.2 308.7' stroke-opacity='0.27'/%3E%3Cpath d='M281.5 426.0Q357.3 466.2 443.8 437.2' stroke-opacity='0.40'/%3E%3Cpath d='M281.5 426.0Q224.5 382.1 216.7 306.1' stroke-opacity='0.38'/%3E%3Cpath d='M285.3 420.2Q362.6 461.3 451.0 431.7' stroke-opacity='0.23'/%3E%3Cpath d='M285.3 420.2Q227.6 375.9 219.6 298.9' stroke-opacity='0.38'/%3E%3Cpath d='M289.0 414.4Q363.4 454.0 448.5 425.5' stroke-opacity='0.38'/%3E%3Cpath d='M289.0 414.4Q226.9 366.7 218.4 283.8' stroke-opacity='0.38'/%3E%3Cpath d='M292.7 408.6Q377.5 453.7 474.3 421.2' stroke-opacity='0.18'/%3E%3Cpath d='M292.7 408.6Q234.1 363.5 226.0 285.2' stroke-opacity='0.40'/%3E%3Cpath d='M296.5 402.8Q368.8 441.3 451.4 413.6' stroke-opacity='0.25'/%3E%3Cpath d='M296.5 402.8Q242.0 360.9 234.6 288.2' stroke-opacity='0.31'/%3E%3Cpath d='M300.2 396.9Q378.3 438.5 467.6 408.7' stroke-opacity='0.30'/%3E%3Cpath d='M300.2 396.9Q240.1 350.6 231.9 270.4' stroke-opacity='0.18'/%3E%3Cpath d='M304.0 391.1Q376.1 429.5 458.4 401.9' stroke-opacity='0.21'/%3E%3Cpath d='M304.0 391.1Q251.5 350.6 244.3 280.4' stroke-opacity='0.20'/%3E%3Cpath d='M307.8 385.2Q394.1 431.3 492.8 398.2' stroke-opacity='0.39'/%3E%3Cpath d='M307.8 385.2Q255.9 345.2 248.8 275.8' stroke-opacity='0.31'/%3E%3Cpath d='M311.6 379.3Q387.3 419.7 473.8 390.8' stroke-opacity='0.26'/%3E%3Cpath d='M311.6 379.3Q256.9 337.1 249.4 264.0' stroke-opacity='0.34'/%3E%3Cpath d='M315.4 373.4Q395.0 415.9 486.0 385.5' stroke-opacity='0.27'/%3E%3Cpath d='M315.4 373.4Q262.7 332.8 255.6 262.3' stroke-opacity='0.26'/%3E%3Cpath d='M319.3 367.5Q391.2 406.0 473.6 378.5' stroke-opacity='0.32'/%3E%3Cpath d='M319.3 367.5Q260.9 322.5 253.0 244.5' stroke-opacity='0.28'/%3E%3Cpath d='M323.1 361.5Q394.0 399.5 475.2 372.4' stroke-opacity='0.22'/%3E%3Cpath d='M323.1 361.5Q268.9 319.7 261.6 247.3' stroke-opacity='0.33'/%3E%3Cpath d='M326.9 355.6Q408.3 399.1 501.4 368.1' stroke-opacity='0.28'/%3E%3Cpath d='M326.9 355.6Q268.3 310.3 260.4 232.0' stroke-opacity='0.34'/%3E%3Cpath d='M330.8 349.6Q406.3 390.0 492.6 361.2' stroke-opacity='0.27'/%3E%3Cpath d='M330.8 349.6Q275.9 307.2 268.5 233.8' stroke-opacity='0.36'/%3E%3Cpath d='M334.7 343.6Q409.4 383.7 495.0 355.2' stroke-opacity='0.35'/%3E%3Cpath d='M334.7 343.6Q280.6 301.8 273.3 229.5' stroke-opacity='0.24'/%3E%3Cpath d='M338.6 337.6Q414.5 378.3 501.4 349.4' stroke-opacity='0.35'/%3E%3Cpath d='M338.6 337.6Q289.1 299.4 282.4 233.2' stroke-opacity='0.29'/%3E%3Cpath d='M342.5 331.6Q416.1 371.1 500.5 343.1' stroke-opacity='0.40'/%3E%3Cpath d='M342.5 331.6Q284.1 286.5 276.3 208.4' stroke-opacity='0.27'/%3E%3Cpath d='M346.4 325.6Q426.4 368.5 518.0 338.1' stroke-opacity='0.38'/%3E%3Cpath d='M346.4 325.6Q295.7 286.4 288.9 218.6' stroke-opacity='0.30'/%3E%3Cpath d='M350.3 319.6Q418.2 356.0 495.9 330.1' stroke-opacity='0.38'/%3E%3Cpath d='M350.3 319.6Q295.9 277.4 288.6 204.6' stroke-opacity='0.40'/%3E%3Cpath d='M354.2 313.5Q431.2 354.8 519.3 325.5' stroke-opacity='0.35'/%3E%3Cpath d='M354.2 313.5Q299.6 271.2 292.3 198.1' stroke-opacity='0.32'/%3E%3Cpath d='M358.2 307.4Q424.4 343.0 500.2 317.8' stroke-opacity='0.33'/%3E%3Cpath d='M358.2 307.4Q311.7 271.4 305.5 209.1' stroke-opacity='0.22'/%3E%3Cpath d='M362.1 301.3Q437.1 341.6 523.1 313.1' stroke-opacity='0.19'/%3E%3Cpath d='M362.1 301.3Q315.3 265.0 309.0 202.2' stroke-opacity='0.20'/%3E%3Cpath d='M366.1 295.2Q441.7 335.8 528.3 307.1' stroke-opacity='0.22'/%3E%3Cpath d='M366.1 295.2Q320.5 259.8 314.4 198.8' stroke-opacity='0.39'/%3E%3Cpath d='M370.1 289.1Q434.2 323.5 507.7 299.2' stroke-opacity='0.39'/%3E%3Cpath d='M370.1 289.1Q318.6 249.1 311.8 180.2' stroke-opacity='0.39'/%3E%3Cpath d='M374.1 282.9Q448.7 323.0 534.2 294.8' stroke-opacity='0.32'/%3E%3Cpath d='M374.1 282.9Q322.0 242.6 315.2 172.9' stroke-opacity='0.19'/%3E%3Cpath d='M378.1 276.8Q449.1 315.0 530.6 288.1' stroke-opacity='0.31'/%3E%3Cpath d='M378.1 276.8Q327.6 237.6 320.9 170.0' stroke-opacity='0.21'/%3E%3Cpath d='M382.1 270.6Q451.8 308.1 531.8 281.7' stroke-opacity='0.41'/%3E%3Cpath d='M382.1 270.6Q338.6 236.8 332.9 178.6' stroke-opacity='0.26'/%3E%3Cpath d='M386.1 264.4Q452.3 300.0 528.3 275.0' stroke-opacity='0.39'/%3E%3Cpath d='M386.1 264.4Q341.6 229.9 335.8 170.2' stroke-opacity='0.22'/%3E%3Cpath d='M390.2 258.2Q451.2 291.1 521.3 268.0' stroke-opacity='0.33'/%3E%3Cpath d='M390.2 258.2Q341.7 220.6 335.4 155.6' stroke-opacity='0.28'/%3E%3Cpath d='M394.2 252.0Q455.7 285.1 526.2 261.8' stroke-opacity='0.28'/%3E%3Cpath d='M394.2 252.0Q350.3 217.8 344.5 158.9' stroke-opacity='0.28'/%3E%3Cpath d='M398.3 245.7Q455.1 276.3 520.2 254.9' stroke-opacity='0.31'/%3E%3Cpath d='M398.3 245.7Q349.6 207.9 343.3 142.7' stroke-opacity='0.28'/%3E%3Cpath d='M402.4 239.5Q466.1 273.8 539.2 249.7' stroke-opacity='0.22'/%3E%3Cpath d='M402.4 239.5Q357.1 204.3 351.2 143.6' stroke-opacity='0.37'/%3E%3Cpath d='M406.5 233.2Q468.0 266.4 538.6 243.1' stroke-opacity='0.31'/%3E%3Cpath d='M406.5 233.2Q363.9 200.1 358.4 143.1' stroke-opacity='0.34'/%3E%3Cpath d='M410.6 226.9Q473.3 260.8 545.4 237.1' stroke-opacity='0.22'/%3E%3Cpath d='M410.6 226.9Q372.2 197.1 367.2 145.6' stroke-opacity='0.37'/%3E%3Cpath d='M414.7 220.6Q476.2 253.8 546.9 230.6' stroke-opacity='0.31'/%3E%3Cpath d='M414.7 220.6Q374.4 189.2 369.2 135.2' stroke-opacity='0.36'/%3E%3Cpath d='M418.8 214.3Q470.7 242.3 530.4 222.7' stroke-opacity='0.25'/%3E%3Cpath d='M418.8 214.3Q381.5 185.2 376.6 135.1' stroke-opacity='0.33'/%3E%3Cpath d='M422.9 207.9Q474.9 236.0 534.6 216.4' stroke-opacity='0.24'/%3E%3Cpath d='M422.9 207.9Q382.8 176.6 377.6 122.7' stroke-opacity='0.42'/%3E%3Cpath d='M427.1 201.6Q477.4 228.8 535.3 209.8' stroke-opacity='0.36'/%3E%3Cpath d='M427.1 201.6Q390.1 172.8 385.3 123.1' stroke-opacity='0.39'/%3E%3Cpath d='M431.3 195.2Q483.1 223.3 542.6 203.7' stroke-opacity='0.25'/%3E%3Cpath d='M431.3 195.2Q396.8 168.3 392.3 122.0' stroke-opacity='0.19'/%3E%3Cpath d='M435.4 188.8Q484.6 215.5 541.2 196.9' stroke-opacity='0.28'/%3E%3Cpath d='M435.4 188.8Q402.3 163.0 398.1 118.6' stroke-opacity='0.27'/%3E%3Cpath d='M439.6 182.4Q485.7 207.4 538.7 190.0' stroke-opacity='0.37'/%3E%3Cpath d='M439.6 182.4Q407.8 157.6 403.7 114.9' stroke-opacity='0.43'/%3E%3Cpath d='M443.8 176.0Q489.8 200.9 542.5 183.6' stroke-opacity='0.33'/%3E%3Cpath d='M443.8 176.0Q411.0 150.4 406.7 106.2' stroke-opacity='0.39'/%3E%3Cpath d='M448.0 169.6Q495.3 195.2 549.6 177.4' stroke-opacity='0.32'/%3E%3Cpath d='M448.0 169.6Q416.3 144.8 412.3 102.2' stroke-opacity='0.36'/%3E%3Cpath d='M452.3 163.1Q497.9 187.9 550.4 170.7' stroke-opacity='0.28'/%3E%3Cpath d='M452.3 163.1Q420.3 138.1 416.2 95.2' stroke-opacity='0.42'/%3E%3Cpath d='M456.5 156.7Q497.0 178.7 543.7 163.4' stroke-opacity='0.24'/%3E%3Cpath d='M456.5 156.7Q428.8 135.0 425.2 97.8' stroke-opacity='0.36'/%3E%3Cpath d='M460.7 150.2Q501.0 172.1 547.4 156.9' stroke-opacity='0.42'/%3E%3Cpath d='M460.7 150.2Q430.8 126.8 427.0 86.7' stroke-opacity='0.24'/%3E%3Cpath d='M465.0 143.7Q499.7 162.5 539.6 149.5' stroke-opacity='0.24'/%3E%3Cpath d='M465.0 143.7Q440.1 124.3 437.0 90.8' stroke-opacity='0.36'/%3E%3Cpath d='M469.3 137.2Q506.8 157.5 549.9 143.5' stroke-opacity='0.40'/%3E%3Cpath d='M469.3 137.2Q445.4 118.5 442.4 86.4' stroke-opacity='0.40'/%3E%3Cpath d='M473.6 130.6Q505.3 147.9 541.7 136.0' stroke-opacity='0.29'/%3E%3Cpath d='M473.6 130.6Q448.9 111.3 445.7 78.1' stroke-opacity='0.20'/%3E%3Cpath d='M477.9 124.1Q506.1 139.5 538.7 128.9' stroke-opacity='0.39'/%3E%3Cpath d='M477.9 124.1Q456.7 107.5 454.0 79.1' stroke-opacity='0.27'/%3E%3Cpath d='M482.2 117.5Q511.2 133.3 544.6 122.4' stroke-opacity='0.35'/%3E%3Cpath d='M482.2 117.5Q463.7 103.1 461.4 78.3' stroke-opacity='0.26'/%3E%3Cpath d='M486.5 111.0Q512.4 125.1 542.2 115.3' stroke-opacity='0.30'/%3E%3Cpath d='M486.5 111.0Q468.8 97.1 466.5 73.2' stroke-opacity='0.33'/%3E%3Cpath d='M490.8 104.4Q516.8 118.5 546.7 108.8' stroke-opacity='0.28'/%3E%3Cpath d='M490.8 104.4Q473.6 90.9 471.4 67.7' stroke-opacity='0.21'/%3E%3Cpath d='M495.2 97.8Q515.5 108.8 538.9 101.2' stroke-opacity='0.35'/%3E%3Cpath d='M495.2 97.8Q481.1 86.7 479.3 67.8' stroke-opacity='0.40'/%3E%3Cpath d='M499.5 91.1Q519.6 102.1 542.8 94.6' stroke-opacity='0.20'/%3E%3Cpath d='M499.5 91.1Q485.0 79.8 483.2 60.2' stroke-opacity='0.27'/%3E%3C/g%3E %3Cpath d='M70 760Q250 470 520 60' fill='none' stroke='%23fff5d6' stroke-width='3' stroke-linecap='round' stroke-opacity='.9'/%3E %3C/svg%3E") 64% 46%/auto 92vh no-repeat,
+  radial-gradient(60% 40% at 82% 102%,rgba(171,155,142,.85),rgba(171,155,142,0) 72%),
+  radial-gradient(50% 30% at 12% 94%,rgba(224,222,205,.5),rgba(224,222,205,0) 70%),
+  radial-gradient(40% 30% at 90% 30%,rgba(189,209,211,.35),rgba(189,209,211,0) 70%),
+  linear-gradient(172deg,#9da5b5 0%,#8690a2 38%,#918e98 66%,#ab9b8e 100%) #8690a2}
+/* 금빛 햇살이 숨 쉬듯 일렁이고, 빛가루가 천천히 떠올라요 */
+:root[data-theme=demian]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-breathe 9s ease-in-out infinite alternate;
+  background:radial-gradient(30% 22% at 38% 22%,rgba(255,236,190,.42),rgba(255,236,190,0) 70%),radial-gradient(26% 16% at 70% 58%,rgba(255,246,220,.2),rgba(255,246,220,0) 70%)}
+@keyframes pp-breathe{0%{opacity:.5;transform:scale(1)}100%{opacity:1;transform:scale(1.06)}}
+:root[data-theme=demian]:not(.felt) #bg::before{inset:0 0 -240px;opacity:.85;animation:pp-rise 26s linear infinite;
+  background:radial-gradient(2.4px 2.4px at 40px 60px,#fff3cc,rgba(255,243,204,0)),radial-gradient(1.8px 1.8px at 150px 30px,#fff,rgba(255,255,255,0)),
+    radial-gradient(2.8px 2.8px at 210px 150px,#ffeab0,rgba(255,234,176,0)),radial-gradient(1.6px 1.6px at 90px 190px,#fff,rgba(255,255,255,0)),
+    radial-gradient(2px 2px at 20px 130px,#fff3cc,rgba(255,243,204,0));
   background-size:240px 240px}
-@keyframes petal{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,240px,0)}}
+@keyframes pp-rise{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-240px,0)}}
 
-/* ---------- 털 모드: 책마다 펠트 색 ---------- */
-:where(:root[data-theme=prince]){--f-bg:#5d4f8f;--f-cream:#f3eae0;--f-cream-side:#cfbfae;--f-me:#f2b09a;--f-me-side:#cc8872;--f-acc:#e39ab6;--f-acc-side:#bb7290;--f-ink:#4a3a48;--f-page:#f5ecdf;--f-page-sh:0 1px 2px rgba(20,10,40,.45);--f-cast:rgba(30,20,60,.5);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
-:where(:root[data-theme=star]){--f-bg:#1b2650;--f-cream:#efe6da;--f-cream-side:#c7b6a4;--f-me:#aba5ec;--f-me-side:#7c75c6;--f-acc:#e9bf72;--f-acc-side:#bf9448;--f-ink:#4b3c47;--f-page:#f3eadc;--f-page-sh:0 1px 2px rgba(0,0,0,.45);--f-cast:rgba(3,6,24,.6);--f-danger:#c0405e;--f-page-danger:#ffb3c4}
-:where(:root[data-theme=snow]){--f-bg:#40709a;--f-cream:#f4f3f0;--f-cream-side:#c9c4bd;--f-me:#a9c8ee;--f-me-side:#7a9ecb;--f-acc:#b6a6ec;--f-acc-side:#8b79c8;--f-ink:#34404e;--f-page:#f5f7f9;--f-page-sh:0 1px 2px rgba(10,30,60,.45);--f-cast:rgba(10,30,60,.45);--f-danger:#c0405e;--f-page-danger:#ffd0d8}
-:where(:root[data-theme=garden]){--f-bg:#3f6b45;--f-cream:#f6efe2;--f-cream-side:#cfc2aa;--f-me:#f0a3b6;--f-me-side:#c97b8f;--f-acc:#8fbf7a;--f-acc-side:#679a55;--f-ink:#3e4535;--f-page:#f4f0e3;--f-page-sh:0 1px 2px rgba(10,30,15,.45);--f-cast:rgba(10,30,15,.45);--f-danger:#c0405e;--f-page-danger:#ffc8d2}
-.felt .scene-prince{--sb:#5d4f8f;--ss:#ffe2a0;--sv:rgba(20,10,50,.35)}
-.felt .scene-star{--sb:#1b2650;--ss:#f6e7bf;--sv:rgba(0,0,0,.32)}
-.felt .scene-snow{--sb:#40709a;--ss:#ffffff;--sv:rgba(10,30,60,.3)}
-.felt .scene-garden{--sb:#3f6b45;--ss:#ffc2cf;--sv:rgba(10,30,15,.32)}
-.felt :is(.scene-prince,.scene-star,.scene-snow,.scene-sea,.scene-garden){background:
-  radial-gradient(3px 3px at 14% 16%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 46% 9%,var(--ss) 55%,rgba(0,0,0,0) 70%),
-  radial-gradient(3.4px 3.4px at 82% 34%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.4px 2.4px at 8% 47%,var(--ss) 55%,rgba(0,0,0,0) 70%),
-  radial-gradient(3px 3px at 93% 62%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 5% 78%,var(--ss) 55%,rgba(0,0,0,0) 70%),
-  radial-gradient(3px 3px at 90% 88%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.4px 2.4px at 58% 97%,var(--ss) 55%,rgba(0,0,0,0) 70%),
-  radial-gradient(80% 60% at 15% 5%,rgba(255,255,255,.26),rgba(255,255,255,0) 65%),radial-gradient(130% 100% at 50% 45%,rgba(0,0,0,0) 50%,var(--sv) 100%),
-  var(--f-tex-img) 0 0/260px,var(--f-tex-img) 61px 37px/150px,var(--sb);
-  background-blend-mode:normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,soft-light,soft-light,normal}
-.felt[data-theme=star] #moon{display:block}
+/* ---------- 제3권 한여름 밤의 꿈: 요정의 마법이 녹아 흐르는 보랏빛 대리석, 금빛 결 ---------- */
+:where(:root[data-theme=dream]){--glass-tint:rgba(56,24,82,.32);
+  --u-fill:linear-gradient(135deg,rgba(237,171,242,.46),rgba(217,196,148,.38) 55%,rgba(187,237,239,.4)),linear-gradient(var(--glass-tint),var(--glass-tint));
+  --login-glow:0 0 26px rgba(237,171,242,.5),0 0 52px rgba(187,237,239,.28);--edge-glow:0 0 26px rgba(237,171,242,.4),0 0 3px rgba(255,255,255,.55);
+  --p-blue:#bbedef;--p-purple:#edabf2;--p-pink:#fbe3f6;--rl-pos:#f6b8f8;--quote:#f3e2b0}
+.scene-dream{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='m' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0055 .009' numOctaves='3' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='150' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e4785'/%3E%3Cstop offset='.14' stop-color='%237b5293'/%3E%3Cstop offset='.2' stop-color='%23a27ab4'/%3E%3Cstop offset='.255' stop-color='%23e4c98e'/%3E%3Cstop offset='.27' stop-color='%23b08cc0'/%3E%3Cstop offset='.36' stop-color='%23d79fe2'/%3E%3Cstop offset='.42' stop-color='%23fbe3f6'/%3E%3Cstop offset='.46' stop-color='%23bbedef'/%3E%3Cstop offset='.5' stop-color='%23edabf2'/%3E%3Cstop offset='.535' stop-color='%23f2dc9e'/%3E%3Cstop offset='.55' stop-color='%23c590d4'/%3E%3Cstop offset='.66' stop-color='%238a63a3'/%3E%3Cstop offset='.74' stop-color='%23b896c2'/%3E%3Cstop offset='.775' stop-color='%23d9c494'/%3E%3Cstop offset='.8' stop-color='%23916aa6'/%3E%3Cstop offset='1' stop-color='%236a4581'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='-60' y='-60' width='520' height='920' fill='url(%23b)' filter='url(%23m)'/%3E%3C/svg%3E") 50% 50%/cover no-repeat,
+  linear-gradient(150deg,#8b679f 0%,#7b5293 45%,#9a7aa8 70%,#6e4785 100%) #7b5293}
+/* 무지갯빛이 일렁이고 금가루가 반짝여요 */
+:root[data-theme=dream]:not(.felt) #bg::after{inset:-30%;opacity:.55;mix-blend-mode:soft-light;animation:aur 30s ease-in-out infinite alternate;
+  background:radial-gradient(26% 20% at 30% 30%,rgba(187,237,239,.9),rgba(187,237,239,0) 70%),radial-gradient(24% 18% at 70% 60%,rgba(255,240,190,.8),rgba(255,240,190,0) 70%),
+    radial-gradient(30% 22% at 50% 80%,rgba(251,227,246,.8),rgba(251,227,246,0) 70%)}
+:root[data-theme=dream]:not(.felt) #bg::before{animation:spk 2.6s ease-in-out infinite alternate;
+  background:radial-gradient(2.2px 2.2px at 14% 22%,#ffe9a8,rgba(255,233,168,0)),radial-gradient(1.6px 1.6px at 31% 64%,#fff,rgba(255,255,255,0)),
+    radial-gradient(2.4px 2.4px at 52% 18%,#f2dc9e,rgba(242,220,158,0)),radial-gradient(1.8px 1.8px at 68% 48%,#ffe9a8,rgba(255,233,168,0)),
+    radial-gradient(2.6px 2.6px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 9% 82%,#f2dc9e,rgba(242,220,158,0)),
+    radial-gradient(2.2px 2.2px at 44% 88%,#ffe9a8,rgba(255,233,168,0)),radial-gradient(1.8px 1.8px at 78% 74%,#fff,rgba(255,255,255,0)),
+    radial-gradient(2px 2px at 92% 90%,#f2dc9e,rgba(242,220,158,0)),radial-gradient(1.6px 1.6px at 60% 36%,#fff,rgba(255,255,255,0))}
 
-/* ---------- 푸딩: 책마다 젤리 색 ---------- */
-:where(:root[data-theme=prince]){--j-a:#fff1e2;--j-me:#ffc6b2;--j-acc:#d8b8ff;--j-ink:#4a3a48;--j-cast:rgba(40,25,80,.45)}
-:where(:root[data-theme=star]){--j-a:#fde9c8;--j-me:#bdb6ff;--j-acc:#ffd98a;--j-ink:#3f3550;--j-cast:rgba(3,6,24,.55)}
-:where(:root[data-theme=snow]){--j-a:#f0f8ff;--j-me:#c6dcff;--j-acc:#d4c6ff;--j-ink:#2f3c4d;--j-cast:rgba(10,30,60,.45)}
-:where(:root[data-theme=garden]){--j-a:#fbf6e6;--j-me:#ffc9d4;--j-acc:#b8dca0;--j-ink:#3d4534;--j-cast:rgba(20,40,20,.42)}
+/* ---------- 제4권 폭풍의 언덕: 먹빛 들판 위로 춤추는 옥빛 하늘 ---------- */
+:where(:root[data-theme=heights]){--glass-tint:rgba(4,18,18,.12);
+  --u-fill:linear-gradient(135deg,rgba(109,171,140,.44),rgba(5,117,105,.4) 55%,rgba(187,215,200,.34)),linear-gradient(var(--glass-tint),var(--glass-tint));
+  --login-glow:0 0 26px rgba(109,200,160,.5),0 0 52px rgba(5,117,105,.3);--edge-glow:0 0 26px rgba(109,200,160,.36),0 0 3px rgba(255,255,255,.5);
+  --p-blue:#8fd6b8;--p-purple:#6dab8c;--p-pink:#bbd7c8;--rl-pos:#a4e0c2;--quote:#d4f0de}
+.scene-heights{background:
+  radial-gradient(1.4px 1.4px at 9% 7%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 24% 14%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.6px 1.6px at 41% 5%,#e6fff2,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 57% 12%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.4px 1.4px at 74% 6%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 91% 15%,#fff,rgba(255,255,255,0)),
+  radial-gradient(1.2px 1.2px at 16% 27%,#fff,rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 85% 31%,#e6fff2,rgba(255,255,255,0)),
+  radial-gradient(1.1px 1.1px at 66% 24%,#fff,rgba(255,255,255,0)),radial-gradient(1.1px 1.1px at 33% 35%,#fff,rgba(255,255,255,0)),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E %3Cdefs%3E%3CradialGradient id='r' cx='230' cy='620' r='620' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23d6fbe8'/%3E%3Cstop offset='.25' stop-color='%23a6e8c6'/%3E%3Cstop offset='.6' stop-color='%234fb59a'/%3E%3Cstop offset='1' stop-color='%231c434a' stop-opacity='0'/%3E%3C/radialGradient%3E %3Cfilter id='b' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='16'/%3E%3C/filter%3E%3C/defs%3E %3Cg fill='url(%23r)' filter='url(%23b)'%3E%3Cpath d='M230 620L-279 348L-242 288Z' fill-opacity='0.49'/%3E%3Cpath d='M230 620L-263 297L-221 240Z' fill-opacity='0.51'/%3E%3Cpath d='M230 620L-196 265L-137 204Z' fill-opacity='0.29'/%3E%3Cpath d='M230 620L-120 304L-60 248Z' fill-opacity='0.49'/%3E%3Cpath d='M230 620L-53 300L4 258Z' fill-opacity='0.47'/%3E%3Cpath d='M230 620L-148 139L-62 83Z' fill-opacity='0.29'/%3E%3Cpath d='M230 620L42 248L91 227Z' fill-opacity='0.50'/%3E%3Cpath d='M230 620L15 142L97 113Z' fill-opacity='0.41'/%3E%3Cpath d='M230 620L97 215L137 205Z' fill-opacity='0.50'/%3E%3Cpath d='M230 620L120 110L212 99Z' fill-opacity='0.38'/%3E%3Cpath d='M230 620L148 147L241 140Z' fill-opacity='0.26'/%3E%3Cpath d='M230 620L212 176L292 180Z' fill-opacity='0.37'/%3E%3Cpath d='M230 620L257 136L331 146Z' fill-opacity='0.52'/%3E%3Cpath d='M230 620L339 30L398 44Z' fill-opacity='0.34'/%3E%3Cpath d='M230 620L318 220L389 243Z' fill-opacity='0.50'/%3E%3Cpath d='M230 620L376 216L430 240Z' fill-opacity='0.51'/%3E%3Cpath d='M230 620L506 116L583 167Z' fill-opacity='0.30'/%3E%3Cpath d='M230 620L459 256L512 295Z' fill-opacity='0.45'/%3E%3Cpath d='M230 620L491 259L552 313Z' fill-opacity='0.26'/%3E%3Cpath d='M230 620L659 184L738 280Z' fill-opacity='0.38'/%3E%3Cpath d='M230 620L637 277L687 349Z' fill-opacity='0.59'/%3E%3Cpath d='M230 620L608 361L650 438Z' fill-opacity='0.42'/%3E%3C/g%3E %3Cellipse cx='230' cy='600' rx='220' ry='70' fill='%23bff2d8' fill-opacity='.35' filter='url(%23b)'/%3E %3Cpath d='M-20 640 Q60 610 120 628 T230 632 Q300 618 340 640 T420 630 V820 H-20Z' fill='%230e1414'/%3E %3Cpath d='M-20 668 H420 V680 H-20Z' fill='%235fb59a' fill-opacity='.18' filter='url(%23b)'/%3E %3Cpath d='M-20 690 Q100 676 200 694 T420 686 V820 H-20Z' fill='%230a0f0f'/%3E %3Cpath d='M228 610 l2 -14 l2 14 Z' fill='%230a0f0f'/%3E %3C/svg%3E") 50% 100%/cover no-repeat,
+  linear-gradient(180deg,#141a1a 0%,#17292b 30%,#1c434a 62%,#1f5a52 76%,#0e1414 80%) #1b2121}
+/* 하늘의 빛 커튼이 바람에 일렁여요 */
+:root[data-theme=heights]:not(.felt) #bg::after{inset:-10% -20% 20%;opacity:.85;animation:pp-sway 22s ease-in-out infinite alternate;transform-origin:50% 100%;
+  background:radial-gradient(8% 46% at 30% 44%,rgba(140,230,190,.5),rgba(140,230,190,0) 70%),radial-gradient(10% 50% at 44% 40%,rgba(187,235,210,.55),rgba(187,235,210,0) 70%),
+    radial-gradient(9% 44% at 58% 42%,rgba(120,210,175,.45),rgba(120,210,175,0) 70%),radial-gradient(12% 40% at 72% 46%,rgba(90,190,160,.35),rgba(90,190,160,0) 70%),
+    radial-gradient(50% 18% at 50% 66%,rgba(140,220,185,.3),rgba(140,220,185,0) 70%);
+  -webkit-mask-image:linear-gradient(transparent 0%,#000 25%,#000 65%,transparent 88%);mask-image:linear-gradient(transparent 0%,#000 25%,#000 65%,transparent 88%)}
+@keyframes pp-sway{0%{transform:skewX(-8deg) scaleY(.94) translateX(-3%)}50%{transform:skewX(6deg) scaleY(1.06) translateX(2%)}100%{transform:skewX(-3deg) scaleY(1) translateX(4%)}}
+:root[data-theme=heights]:not(.felt) #bg::before{-webkit-mask-image:linear-gradient(#000 30%,transparent 60%);mask-image:linear-gradient(#000 30%,transparent 60%)}
 
-/* ---------- 제6권 피터 팬: 라벤더·분홍 구름 위로 날아가는 새벽 ---------- */
-:root[data-theme=pan]{background:#9a95ea}
-:where(:root[data-theme=pan]){--glass-tint:rgba(52,38,104,.24)}
-.scene-pan{background:
+/* ---------- 제5권 유리알 유희: 라벤더 하늘이 분홍·박하빛으로 마르는 새벽, 은빛 유리알 ---------- */
+:where(:root[data-theme=bead]){--glass-tint:rgba(52,38,104,.24);--p-pink:#ffb6d6;--rl-pos:#ffb0d0;--quote:#e6fff4}
+.scene-bead{background:
   radial-gradient(40% 12% at 20% 70%,rgba(255,236,246,.95),rgba(255,236,246,0) 70%),
   radial-gradient(45% 14% at 72% 78%,rgba(255,240,248,.95),rgba(255,240,248,0) 70%),
   radial-gradient(35% 10% at 45% 62%,rgba(246,220,244,.85),rgba(246,220,244,0) 70%),
   radial-gradient(60% 18% at 50% 97%,#fff,rgba(255,255,255,0) 70%),
   radial-gradient(30% 8% at 75% 30%,rgba(255,200,230,.6),rgba(255,200,230,0) 70%),
   radial-gradient(26% 7% at 22% 40%,rgba(255,215,235,.5),rgba(255,215,235,0) 70%),
+  radial-gradient(30% 10% at 84% 52%,rgba(200,240,222,.45),rgba(200,240,222,0) 70%),
   linear-gradient(180deg,#7b7fe0 0%,#a59af0 34%,#d6b2ec 58%,#f3cfe6 78%,#fbe6f0 100%) #a59af0}
-:root[data-theme=pan]:not(.felt) #bg::after{opacity:.8;background:radial-gradient(34% 26% at 22% 30%,rgba(255,196,224,.8),rgba(255,196,224,0) 70%),radial-gradient(30% 24% at 78% 22%,rgba(255,214,190,.7),rgba(255,214,190,0) 70%),
-  radial-gradient(36% 28% at 62% 74%,rgba(220,190,255,.75),rgba(220,190,255,0) 70%),radial-gradient(26% 20% at 18% 78%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
-:where(:root[data-theme=pan]){--f-bg:#c9b7ee;--f-cream:#f3eae0;--f-cream-side:#cfbfae;--f-me:#f2a8c0;--f-me-side:#cf839d;--f-acc:#d99ab8;--f-acc-side:#b47593;--f-ink:#4d3b46;--f-page:#4d3b46;--f-page-sh:0 1px 0 rgba(255,255,255,.45);--f-cast:rgba(80,50,130,.36);--f-danger:#c0405e;--f-page-danger:#b03556}
-.felt .scene-pan{--sb:#c9b7ee;--ss:#fff7fb;--sv:rgba(70,40,120,.22)}
-.felt .scene-pan{background:
+:root[data-theme=bead]:not(.felt) #bg::after{opacity:.8;background:radial-gradient(34% 26% at 22% 30%,rgba(255,196,224,.8),rgba(255,196,224,0) 70%),radial-gradient(30% 24% at 78% 22%,rgba(255,214,190,.7),rgba(255,214,190,0) 70%),
+  radial-gradient(36% 28% at 62% 74%,rgba(220,190,255,.75),rgba(220,190,255,0) 70%),radial-gradient(24% 18% at 84% 56%,rgba(190,240,215,.5),rgba(190,240,215,0) 70%),radial-gradient(26% 20% at 18% 78%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+/* 은빛·푸른빛 유리알 반짝이 */
+:root[data-theme=bead]:not(.felt) #bg::before{
+  background:radial-gradient(2.4px 2.4px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 31% 64%,#cfe3ff,rgba(207,227,255,0)),
+    radial-gradient(2.6px 2.6px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 68% 48%,#bcd6ff,rgba(188,214,255,0)),
+    radial-gradient(2.8px 2.8px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 9% 82%,#cfe3ff,rgba(207,227,255,0)),
+    radial-gradient(2.4px 2.4px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 78% 74%,#bcd6ff,rgba(188,214,255,0)),
+    radial-gradient(2.2px 2.2px at 92% 90%,#fff,rgba(255,255,255,0))}
+
+/* ---------- 털 모드: 책마다 펠트 색 ---------- */
+:where(:root[data-theme=faust]){--f-bg:#2e4078;--f-cream:#eef0f6;--f-cream-side:#bfc4d6;--f-me:#a79ae0;--f-me-side:#7a6cb8;--f-acc:#88a5e0;--f-acc-side:#5f7cbb;--f-ink:#2b3250;--f-page:#eef0f6;--f-page-sh:0 1px 2px rgba(0,5,30,.5);--f-cast:rgba(4,10,36,.55);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
+:where(:root[data-theme=demian]){--f-bg:#8690a2;--f-cream:#f3efe4;--f-cream-side:#cfc6b4;--f-me:#cdb6a4;--f-me-side:#a68f7d;--f-acc:#d2c296;--f-acc-side:#aa9a6c;--f-ink:#45413c;--f-page:#f6f3ea;--f-page-sh:0 1px 2px rgba(30,30,50,.5);--f-cast:rgba(36,38,58,.42);--f-danger:#c0405e;--f-page-danger:#ffd0d8}
+:where(:root[data-theme=dream]){--f-bg:#8a63a3;--f-cream:#fbf1f4;--f-cream-side:#d8c4cf;--f-me:#e7a6ec;--f-me-side:#c081c6;--f-acc:#d9c494;--f-acc-side:#b29f6c;--f-ink:#4a3550;--f-page:#fbeef8;--f-page-sh:0 1px 2px rgba(40,10,60,.5);--f-cast:rgba(46,18,66,.45);--f-danger:#c0405e;--f-page-danger:#ffc8d4}
+:where(:root[data-theme=heights]){--f-bg:#1c434a;--f-cream:#eef2ea;--f-cream-side:#bfcabd;--f-me:#6dab8c;--f-me-side:#4c8a6c;--f-acc:#4fa597;--f-acc-side:#2f7f72;--f-ink:#243533;--f-page:#eef3ec;--f-page-sh:0 1px 2px rgba(0,10,10,.55);--f-cast:rgba(0,14,14,.55);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
+:where(:root[data-theme=bead]){--f-bg:#c9b7ee;--f-cream:#f3eae0;--f-cream-side:#cfbfae;--f-me:#f2a8c0;--f-me-side:#cf839d;--f-acc:#d99ab8;--f-acc-side:#b47593;--f-ink:#4d3b46;--f-page:#4d3b46;--f-page-sh:0 1px 0 rgba(255,255,255,.45);--f-cast:rgba(80,50,130,.36);--f-danger:#c0405e;--f-page-danger:#b03556}
+.felt .scene-faust{--sb:#2e4078;--ss:#c8ddf5;--sv:rgba(0,4,30,.38)}
+.felt .scene-demian{--sb:#8690a2;--ss:#f3e4b4;--sv:rgba(30,30,50,.28)}
+.felt .scene-dream{--sb:#8a63a3;--ss:#f2dc9e;--sv:rgba(40,10,60,.3)}
+.felt .scene-heights{--sb:#1c434a;--ss:#bbd7c8;--sv:rgba(0,10,10,.4)}
+.felt .scene-bead{--sb:#c9b7ee;--ss:#fff7fb;--sv:rgba(70,40,120,.22)}
+.felt :is(.scene-faust,.scene-demian,.scene-dream,.scene-heights,.scene-bead){background:
   radial-gradient(3px 3px at 14% 16%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 46% 9%,var(--ss) 55%,rgba(0,0,0,0) 70%),
   radial-gradient(3.4px 3.4px at 82% 34%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.4px 2.4px at 8% 47%,var(--ss) 55%,rgba(0,0,0,0) 70%),
   radial-gradient(3px 3px at 93% 62%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.6px 2.6px at 5% 78%,var(--ss) 55%,rgba(0,0,0,0) 70%),
   radial-gradient(3px 3px at 90% 88%,var(--ss) 55%,rgba(0,0,0,0) 70%),radial-gradient(2.4px 2.4px at 58% 97%,var(--ss) 55%,rgba(0,0,0,0) 70%),
-  radial-gradient(80% 60% at 15% 5%,rgba(255,255,255,.3),rgba(255,255,255,0) 65%),radial-gradient(130% 100% at 50% 45%,rgba(0,0,0,0) 50%,var(--sv) 100%),
+  radial-gradient(80% 60% at 15% 5%,rgba(255,255,255,.28),rgba(255,255,255,0) 65%),radial-gradient(130% 100% at 50% 45%,rgba(0,0,0,0) 50%,var(--sv) 100%),
   var(--f-tex-img) 0 0/260px,var(--f-tex-img) 61px 37px/150px,var(--sb);
   background-blend-mode:normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,soft-light,soft-light,normal}
-:where(:root[data-theme=pan]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
+
+/* ---------- 푸딩: 책마다 젤리 색 ---------- */
+:where(:root[data-theme=faust]){--j-a:#eef3ff;--j-me:#c9bdf0;--j-acc:#a9c0f0;--j-ink:#27304d;--j-cast:rgba(4,10,40,.55)}
+:where(:root[data-theme=demian]){--j-a:#f7f3e8;--j-me:#e9d7c4;--j-acc:#ead9a6;--j-ink:#45413c;--j-cast:rgba(40,40,60,.42)}
+:where(:root[data-theme=dream]){--j-a:#fdf0fa;--j-me:#f3c6f6;--j-acc:#cdeff0;--j-ink:#4a3550;--j-cast:rgba(56,22,78,.42)}
+:where(:root[data-theme=heights]){--j-a:#eef7f1;--j-me:#b5dcc6;--j-acc:#8fd0bd;--j-ink:#213a37;--j-cast:rgba(0,22,22,.55)}
+:where(:root[data-theme=bead]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
+
+/* ---------- 책마다 포인트 색 세 가지 ---------- */
+:root[data-theme=faust]{--pt1:#9fbdf2;--pt2:#a99be0;--pt3:#d2e4fa}
+:root[data-theme=demian]{--pt1:#ead6a0;--pt2:#c9b5a5;--pt3:#bfd8db}
+:root[data-theme=dream]{--pt1:#f0b4f5;--pt2:#e3cd98;--pt3:#bdeef0}
+:root[data-theme=heights]{--pt1:#9bdcbc;--pt2:#4fb5a3;--pt3:#c4e2d2}
+:root[data-theme=bead]{--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
 
 /* =====================================================================
    책마다 포인트 색 세 가지 (--pt1 · --pt2 · --pt3)
    유리 · 털 · 푸딩의 강조 조각(보내기 버튼, 버튼, 태그, 스위치, 빈 화면 아이콘 …)이 모두 이 세 색 그라데이션을 써요
    ===================================================================== */
 :where(:root){--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
-:root[data-theme=prince]{--pt1:#ffce96;--pt2:#f0a0c4;--pt3:#b49cf6}
-:root[data-theme=star]{--pt1:#96aaff;--pt2:#beb0ff;--pt3:#ffd496}
-:root[data-theme=snow]{--pt1:#beeeff;--pt2:#a0beff;--pt3:#c8b4ff}
-:root[data-theme=sea]{--pt1:#78f0e6;--pt2:#78beff;--pt3:#ffb0c4}
-:root[data-theme=garden]{--pt1:#ffaabe;--pt2:#f6d6aa;--pt3:#a0d68c}
-:root[data-theme=pan]{--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
 :root{
   --pt:linear-gradient(100deg,var(--pt1),var(--pt2) 50%,var(--pt3));
   --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(100deg,color-mix(in srgb,var(--pt1) 95%,transparent),color-mix(in srgb,var(--pt2) 88%,transparent) 50%,color-mix(in srgb,var(--pt3) 95%,transparent));
