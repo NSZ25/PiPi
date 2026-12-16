@@ -7,6 +7,7 @@
 - `build.py` — 위 파일들을 `dist/index.html` 한 파일로 합친다
 
 ## 규칙
+- **커밋 전에 꼭 `python3 build.py`를 돌린다.** index.html의 `?v=` 버전표를 새로 찍어서, 폰(홈 화면 앱)이 예전 css/js를 붙잡고 있는 걸 막는다. 안 하면 새 JS + 옛 CSS가 섞여서 화면이 깨질 수 있다.
 - 수정은 항상 나눠진 파일(index.html, css/, js/)에서 한다. `dist/`는 결과물이라 직접 고치지 않는다(.gitignore에 있음).
 - 사용자가 "합친 파일 줘" / "파일 하나로" 라고 하면 `python3 build.py`를 돌려 `dist/index.html`을 건넨다. 합친 파일은 원래 단일 파일과 똑같은 보안 정책(CSP: 외부 스크립트 없음)으로 돌아간다.
 - `js/app.js`에 `</script>`, `css/style.css`에 `</style>` 문자열을 넣지 않는다 (합칠 때 깨짐).

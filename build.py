@@ -1,12 +1,22 @@
 #!/usr/bin/env python3
 """나눠진 파일(index.html + css/style.css + js/app.js)을 index.html 한 파일로 합친다.
-사용법: python3 build.py   ->  dist/index.html 생성
+사용법: python3 build.py   ->  index.html의 버전표(?v=)를 새로 찍고, dist/index.html 생성
+
+버전표: css/js 내용이 바뀌면 ?v= 값도 바뀌어서, 폰이 예전 파일을 붙잡고 있지 않고 새 파일을 받아요.
+(CSP는 주소의 ?v= 부분은 안 봐서 허용 목록은 그대로예요)
 """
-import pathlib
+import pathlib, hashlib, re
 root = pathlib.Path(__file__).resolve().parent
-html = (root / 'index.html').read_text(encoding='utf-8')
 css = (root / 'css' / 'style.css').read_text(encoding='utf-8')
 js = (root / 'js' / 'app.js').read_text(encoding='utf-8')
+html = (root / 'index.html').read_text(encoding='utf-8')
+ver = lambda s: hashlib.sha1(s.encode('utf-8')).hexdigest()[:10]
+stamped = re.sub(r'href="css/style\.css(\?v=[0-9a-f]+)?"', f'href="css/style.css?v={ver(css)}"', html)
+stamped = re.sub(r'src="js/app\.js(\?v=[0-9a-f]+)?"', f'src="js/app.js?v={ver(js)}"', stamped)
+if stamped != html:
+    (root / 'index.html').write_text(stamped, encoding='utf-8')
+    print('버전표 갱신: index.html')
+html = re.sub(r'(css/style\.css|js/app\.js)\?v=[0-9a-f]+', r'\1', stamped)
 
 LINK = '<link rel="stylesheet" href="css/style.css">\n'
 SCRIPT = '<script src="js/app.js"></script>'
