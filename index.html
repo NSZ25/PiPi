@@ -227,6 +227,8 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .f input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35)}
 .f input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2),0 0 12px rgba(187,163,255,.7)}
 .alt{display:flex;gap:6px;align-items:flex-start}
+.pygv{white-space:pre-wrap;margin:0;padding:10px 13px;border-radius:14px;background:var(--field);border:1px solid var(--field-line);font-size:15px;line-height:1.6}
+.felt .pygv,.pud .pygv{background:rgba(120,80,90,.07);border-color:transparent}
 .fm{display:flex;gap:8px;align-items:flex-start}
 .fm>b{flex:none;width:22px;height:22px;margin-top:11px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(255,255,255,.16);color:var(--ink-2)}
 .fm textarea{flex:1;min-width:0}
@@ -2154,9 +2156,11 @@ function paneChats(){
 }
 
 function paneChars(){
+  if(view.edit==='pyg')return panePyg();
   if(view.edit){const c=S.chars.find(x=>x.id===view.edit);if(c)return{title:c.name||'캐릭터',body:charEd(c)};view.edit=null}
   return{body:[
     h('div',{class:'tools'},BTN('+ 새 캐릭터',()=>{const c=fixChar({name:'새 캐릭터'});S.chars.unshift(c);save();view.edit=c.id;view.sub=null;renderPane()}),
+      BTN('피그말리온으로 빚기',()=>{view.edit='pyg';view.sub=null;renderPane()}),
       BTN('카드 불러오기',()=>pickFile('.png,.json,image/png,application/json',importCard),1)),
     h('p',{class:'note',text:'실리태번 캐릭터 카드(PNG, JSON)를 불러올 수 있어요. 카드 속 로어북도 같이 불러와서 연결해요.'}),
     S.chars.length?h('div',{class:'list'},S.chars.map(c=>h('div',{class:'it'},
@@ -2167,6 +2171,56 @@ function bookPick(c){
   const sel=h('select',{'aria-label':'연결된 로어북'},h('option',{value:'',text:'연결 안 함'}),S.books.map(b=>h('option',{value:b.id,text:b.name})));
   sel.value=c.book||'';sel.onchange=()=>{c.book=sel.value||null;save()};
   return h('label',{class:'f'},h('span',{text:'연결된 로어북 (이 캐릭터와 대화할 때 써요)'}),sel);
+}
+/* ---------- 피그말리온: 대충 적은 생각으로 AI가 캐릭터 카드를 빚어 줘요 ---------- */
+const pyg={idea:'',n:2,len:'mid',loading:false,res:null};
+const PYG_LEN={short:['간단히',1800,'설명은 3~4문장'],mid:['보통',3500,'설명은 2~3문단'],long:['자세히',6000,'설명은 외모·배경·말투·관계를 나눠 5~6문단']};
+async function pygMake(){
+  if(!pyg.idea.trim())return toast('어떤 캐릭터인지 조금이라도 적어 주세요');
+  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
+  pyg.loading=true;pyg.res=null;renderPane();
+  const L=PYG_LEN[pyg.len];
+  const sys=['너는 롤플레이 캐릭터 카드를 빚는 작가 "피그말리온"이야. 사용자가 대충 적은 생각을 살아 있는 캐릭터로 만들어.',
+    '규칙:',
+    '- 사용자가 적은 설정은 하나도 바꾸지 말고 그대로 살려. 빈 곳만 그럴듯하게 채워.',
+    '- 대화 상대는 {{user}}로 써. 이름을 지어내지 마.',
+    '- '+L[2]+'. 성격은 한두 줄, 상황은 두세 문장.',
+    '- 첫 메시지는 '+pyg.n+'개. 서로 다른 장면·분위기로, 각각 한두 문단. 행동은 *별표*, 대사는 "큰따옴표", 속마음은 \'작은따옴표\'로 써. {{user}}의 말이나 행동은 쓰지 마.',
+    '- 대화 예시는 <START>로 시작해서 {{user}}: 와 {{char}}: 로 두세 번 주고받아. 캐릭터 말투가 잘 드러나게.',
+    '- 사용자가 쓴 언어로 써 (보통 한국어).',
+    '설명 없이 JSON만 답해: {"name":"…","desc":"…","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].join('\n');
+  try{
+    const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'만들고 싶은 캐릭터:\n'+pyg.idea.trim()}],L[1]));
+    const s=x=>typeof x==='string'?x.trim():'';
+    const first=(Array.isArray(r.first)?r.first:[r.first]).map(s).filter(Boolean);
+    if(!s(r.name)&&!s(r.desc))throw fail('AI 답을 읽지 못했어요. 다시 빚어 봐요.');
+    pyg.res={name:s(r.name)||'이름 없음',desc:s(r.desc),personality:s(r.personality),scenario:s(r.scenario),first:first[0]||'',alts:first.slice(1),examples:s(r.examples)};
+  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. "간단히"로 다시 빚어 봐요.':'만들지 못했어요. 잠시 후 다시 해 봐요.'),3500)}
+  pyg.loading=false;if(S&&view.edit==='pyg')renderPane();
+}
+function panePyg(){
+  if(pyg.loading)return{title:'피그말리온',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'캐릭터를 빚고 있어요…'})),
+    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pyg.loading=false;renderPane()},1))]};
+  if(pyg.res){
+    const r=pyg.res,P=(label,t)=>t?h('div',{class:'f'},h('span',{text:label}),h('p',{class:'pygv',text:t})):null;
+    return{title:'피그말리온',body:[NOTE('이렇게 빚었어요! 저장하면 편집 화면이 열려서 마음대로 고칠 수 있어요.'),
+      P('이름',r.name),P('설명',r.desc),P('성격',r.personality),P('상황',r.scenario),
+      ...[r.first,...r.alts].map((t,k)=>P('첫 메시지 '+(k+1),t)),P('대화 예시',r.examples),
+      h('div',{class:'tools'},
+        BTN('저장하고 편집',()=>{const c=fixChar(r);S.chars.unshift(c);pyg.res=null;pyg.idea='';save();view.edit=c.id;view.sub=null;renderPane();toast('「'+c.name+'」을(를) 만들었어요')}),
+        BTN('다시 빚기',pygMake,1),BTN('생각 고치기',()=>{pyg.res=null;renderPane()},1))]};
+  }
+  const ta=h('textarea',{rows:5,class:'ag','aria-label':'만들고 싶은 캐릭터',placeholder:'대충 적어도 돼요.\n예: 연구소를 탈출한 초지능 로봇 피피. {{user}}를 세상에서 제일 사랑함. 다정하고 장난기 많은데 질투도 조금 있음.'});
+  ta.value=pyg.idea;ta.oninput=()=>{pyg.idea=ta.value;grow(ta)};requestAnimationFrame(()=>grow(ta));
+  const seg=(label,opts,key)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},opts.map(([v,t])=>h('button',{type:'button','aria-pressed':String(pyg[key]===v),text:t,onclick:()=>{pyg[key]=v;renderPane()}}))));
+  return{title:'피그말리온',body:[
+    NOTE('만들고 싶은 캐릭터를 대충 적으면, 피그말리온이 이름·설명·성격·상황·첫 메시지·대화 예시까지 빚어 줘요. 적은 설정은 그대로 살리고 빈 곳만 채워요.'),
+    h('label',{class:'f'},h('span',{text:'어떤 캐릭터?'}),ta),
+    seg('첫 메시지 개수',[[1,'1개'],[2,'2개'],[3,'3개']],'n'),
+    seg('분량',Object.entries(PYG_LEN).map(([k,v])=>[k,v[0]]),'len'),
+    h('div',{class:'tools'},BTN('빚기',pygMake)),
+    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요.')]};
 }
 /* 캐릭터 편집: 기본 → 이야기 시작 → 말투 익히기 → 고급(접힘) */
 let charAdv=false;
