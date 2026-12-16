@@ -192,12 +192,15 @@ function blank(){
   const u=uid(),pr=fixPreset({name:'기본'});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+    chars:[],chats:[],books:[],favs:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
   b.cfg=fixCfg(b.cfg);return b;
 }
+/* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
+const fixFav=f=>({id:str(f.id)||uid(),chatId:str(f.chatId),msgId:str(f.msgId),i:Math.max(0,+f.i||0),role:f.role==='user'?'user':'assistant',
+  who:str(f.who),charId:str(f.charId),title:str(f.title),text:str(f.text),at:+f.at||Date.now()});
 const okAv=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a||'')?a:'';
 function fixChar(c){return{id:c.id||uid(),name:str(c.name)||'이름 없음',desc:str(c.desc),personality:str(c.personality),scenario:str(c.scenario),first:str(c.first),
-  alts:Array.isArray(c.alts)?c.alts.filter(x=>typeof x==='string'):[],examples:str(c.examples),system:str(c.system),post:str(c.post),notes:str(c.notes),avatar:okAv(c.avatar),book:str(c.book)||null}}
+  alts:Array.isArray(c.alts)?c.alts.filter(x=>typeof x==='string'):[],examples:str(c.examples),system:str(c.system),post:str(c.post),notes:str(c.notes),avatar:okAv(c.avatar),book:str(c.book)||null,fav:+c.fav||0}}
 const fixPersona=p=>({id:p.id||uid(),name:str(p.name),desc:str(p.desc),avatar:okAv(p.avatar)});
 function fixBlock(b){
   b=b||{};const k=b.kind in BLK?b.kind:'custom';
@@ -220,8 +223,10 @@ function fixPreset(p){
 }
 const fixEntry=e=>({id:str(e.id)||uid(),name:str(e.name),keys:str(e.keys),content:str(e.content),on:e.on!==false,constant:!!e.constant});
 const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,depth:num(b.depth,4,1,50),entries:Array.isArray(b.entries)?b.entries.filter(Boolean).map(fixEntry):[]});
-function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];return{id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1}}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel)}}
+function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];const o={id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1};
+  /* 생각 과정 요약: 답변(sw)마다 하나씩 */
+  if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));return o}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel),fav:+c.fav||0}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -235,6 +240,7 @@ function norm(d){
   o.chats=Array.isArray(d.chats)?d.chats.map(fixChat):[];
   o.books=Array.isArray(d.books)?d.books.filter(Boolean).map(fixBook):[];
   o.aux=fixAux(d.aux);
+  o.favs=Array.isArray(d.favs)?d.favs.filter(Boolean).map(fixFav).filter(f=>f.text.trim()):[];
   if(!o.presets.some(p=>p.id===o.preset))o.preset=o.presets[0].id;
   if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
   if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
@@ -251,8 +257,15 @@ function fixCfg(c){
   const server=servers.some(x=>x.id===c.server)?c.server:servers[0].id;
   const lists={};for(const k in c.lists||{})if(Array.isArray(c.lists[k]))lists[k]=c.lists[k].filter(x=>typeof x==='string').slice(0,400);
   return{provider:c.provider in MODELS?c.provider:'anthropic',keys:{anthropic:str((c.keys||{}).anthropic),openai:str((c.keys||{}).openai)},
-    models,servers,server,lists,cache:c.cache!==false};
+    models,servers,server,lists,cache:c.cache!==false,effort:EFF.some(e=>e[0]===c.effort)?c.effort:'medium',think:!!c.think};
 }
+/* 생각 깊이 (Claude effort): 낮음 → 최대. Opus 5.5 기본은 중간 */
+const EFF=[['low','낮음','빠르고 가볍게'],['medium','중간','기본값 · 대부분 충분해요'],['high','높음','더 꼼꼼하게'],['xhigh','아주 높음','복잡한 설정도 깊게'],['max','최대','가장 깊게 · 느리고 비싸요']];
+/* 생각할 자리: max_tokens는 생각 + 답을 합친 한도라서, 고른 깊이만큼 여유를 더 줘요 */
+const EFF_ROOM={low:4000,medium:8000,high:16000,xhigh:32000,max:64000};
+const isOpus=m=>/opus/i.test(m||'');
+/* Opus 5 이후: 생각은 늘 켜져 있고, temperature·top_p·top_k는 받지 않아요 */
+const isOpus5=m=>/claude-opus-([5-9]|\d{2})/i.test(m||'');
 /* 예전 구조(v2 이하): 대화·캐릭터·프리셋은 비우고 API 설정과 겉모습만 가져와요 */
 function fresh(d){
   const s=blank(),c=d.cfg||{};
@@ -392,10 +405,17 @@ function sub(){
   $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':S.chars.length?'캐릭터를 골라 대화를 시작하거나, 바로 말을 걸어보세요.':'메뉴의 캐릭터 탭에서 캐릭터를 만들거나 카드를 불러올 수 있어요.';
   $('#ob').textContent=K()?'캐릭터 고르기':'API 키 입력';
 }
+const thOpen=new Set();
 function paint(m){
   const d=m.node;if(!d)return;const b=d.querySelector('.b'),t=txt(m);
   if(m.role==='user')b.textContent=t;
   else b.innerHTML=t?md(t):(genMsg===m&&!m.error?'<span class="dots"><i></i><i></i><i></i></span>':'');
+  /* 생각 과정 (요약) — 접어 두고, 누르면 펼쳐요 */
+  const th=m.role==='assistant'&&m.th?m.th[m.i]||'':'';let tb=d.querySelector('.think');
+  if(th){
+    if(!tb){tb=h('details',{class:'think'},h('summary'),h('div',{class:'tt'}));tb.open=thOpen.has(m.id);tb.ontoggle=()=>{tb.open?thOpen.add(m.id):thOpen.delete(m.id)};b.before(tb)}
+    tb.querySelector('summary').textContent=genMsg===m&&!t?'생각하는 중…':'생각 과정';tb.querySelector('.tt').textContent=th.trim();
+  }else if(tb)tb.remove();
   let er=d.querySelector('.err');
   if(m.error){if(!er){er=h('div',{class:'err'});b.after(er)}er.textContent=m.error}else if(er)er.remove();
   let cn=d.querySelector('.cutn');const isCut=m.role==='assistant'&&m.cut===m.i&&genMsg!==m&&!m.error;
@@ -415,6 +435,7 @@ function msgNode(ch,m,last){
   if(!me)wrap.append(h('div',{class:'nm'},avatarEl(c||{name:'AI'},26),h('span',{text:c?c.name:'AI'})));
   wrap.append(h('div',{class:me?'user':'ai'},h('div',{class:'b'})));
   m.node=wrap;paint(m);
+  if(favOf(m)){wrap.classList.add('faved');const r=h('span',{class:'fvm',title:'즐겨찾기한 말풍선'});r.innerHTML=BMK;const nm=wrap.querySelector('.nm');nm?nm.append(r):wrap.append(r)}
   const pick=genMsg!==m&&last&&isGreet(ch,m)&&m.sw.length>1;
   if(pick){
     if(m.gdx){wrap.classList.add('gfade');wrap.style.setProperty('--gdx',(m.gdx>0?24:-24)+'px');delete m.gdx}
@@ -433,6 +454,75 @@ function msgNode(ch,m,last){
   if(genMsg!==m)wrap.append(actions(ch,m,last,pick));
   return wrap;
 }
+/* ---------- 즐겨찾기 ---------- */
+const BMK='<svg viewBox="0 0 24 24"><path d="M7 3.8h10a1.2 1.2 0 0 1 1.2 1.2v15.2L12 16.4l-6.2 3.8V5A1.2 1.2 0 0 1 7 3.8z"/></svg>';
+const favOf=m=>S.favs.find(f=>f.msgId===m.id&&f.i===m.i)||null;
+function toggleFavMsg(ch,m){
+  const f=favOf(m);
+  if(f){S.favs.splice(S.favs.indexOf(f),1);toast('즐겨찾기에서 뺐어요')}
+  else{if(!txt(m).trim())return toast('빈 말풍선은 꽂아 둘 수 없어요');const c=charOf(ch);
+    S.favs.unshift(fixFav({chatId:ch.id,msgId:m.id,i:m.i,role:m.role,who:m.role==='user'?uname():c?c.name:'AI',charId:c?c.id:'',title:ch.title,text:txt(m)}));
+    toast('서재에 꽂아 뒀어요')}
+  actOpen.add(m.id);save();render();
+}
+/* 대화방·캐릭터: 책갈피 버튼 (누르면 서재에 꽂히고, 다시 누르면 빠져요) */
+function favBtn(o,label){
+  const b=h('button',{class:'ab bm'+(o.fav?' on':''),type:'button','aria-pressed':String(!!o.fav),'aria-label':label+(o.fav?' 즐겨찾기 빼기':' 즐겨찾기')});
+  b.innerHTML=BMK;b.onclick=e=>{e.stopPropagation();o.fav=o.fav?0:Date.now();save();renderPane();toast(o.fav?'서재에 꽂아 뒀어요':'즐겨찾기에서 뺐어요')};
+  return b;
+}
+/* 서재에서 말풍선을 누르면 그 대화, 그 자리로 가요 */
+function jumpTo(f){
+  const ch=S.chats.find(c=>c.id===f.chatId);if(!ch)return toast('그 대화는 지워졌어요. 글은 서재에 남아 있어요');
+  const m=ch.msgs.find(x=>x.id===f.msgId);
+  if(m&&f.i<m.sw.length)m.i=f.i;
+  S.cur=ch.id;stick=false;if(dlg.open)dlg.close();else render();
+  if(!m)return toast('원래 말풍선은 지워졌어요');
+  requestAnimationFrame(()=>{if(!m.node)return;m.node.scrollIntoView({block:'center',behavior:'smooth'});m.node.classList.add('flash');setTimeout(()=>m.node&&m.node.classList.remove('flash'),1800)});
+}
+let shelf='all';
+function libIcon(){const e=h('span',{class:'lib-ic','aria-hidden':'true'});
+  e.innerHTML='<svg viewBox="0 0 72 56"><rect x="8" y="10" width="13" height="40" rx="2.5" style="fill:var(--pt1)"/><rect x="23" y="4" width="15" height="46" rx="2.5" style="fill:var(--pt2)"/><rect x="41" y="14" width="12" height="36" rx="2.5" transform="rotate(12 47 50)" style="fill:var(--pt3)"/><path d="M27 4h7v12l-3.5-2.6L27 16z" fill="#fff" opacity=".85"/><rect x="2" y="50" width="68" height="4" rx="2" fill="currentColor" opacity=".3"/></svg>';return e}
+const SHELVES=[['all','전체'],['msgs','말풍선'],['chats','대화방'],['chars','캐릭터']];
+function bookCover(o,kind,i){
+  const sub=kind==='chat'?(()=>{const c=charOf(o);return(c?c.name+' · ':'')+'메시지 '+o.msgs.length})():short(o.desc)||'설명 없음';
+  return h('button',{class:'bk',type:'button',style:'--c:var(--pt'+(i%3+1)+')','aria-label':(kind==='chat'?'대화 ':'캐릭터 ')+(kind==='chat'?o.title:o.name),
+    onclick:()=>{if(kind==='chat'){S.cur=o.id;dlg.close()}else{view={tab:'chars',edit:o.id,sub:null};renderPane()}}},
+    h('span',{class:'bk-sp'}),
+    h('span',{class:'bk-av'},avatarEl(kind==='chat'?(charOf(o)||{name:o.title}):o,46)),
+    h('b',{class:'bk-t',text:kind==='chat'?o.title:o.name}),
+    h('small',{class:'bk-s',text:sub}));
+}
+function quoteCard(f){
+  const ch=S.chats.find(c=>c.id===f.chatId),gone=!ch;
+  const body=h('div',{class:'qc-tx'});body.textContent=f.text;
+  const card=h('article',{class:'qc'+(f.role==='user'?' me':'')},
+    h('div',{class:'qc-hd'},h('span',{class:'qc-rb'}),h('b',{text:f.who||'AI'}),h('small',{text:(gone?'지워진 대화':f.title)+' · '+when(f.at)})),
+    body,
+    h('div',{class:'qc-ft'},
+      AB('펼치기',e=>{const o=card.classList.toggle('open');e.target.textContent=o?'접기':'펼치기'},'qc-more'),
+      AB(gone?'대화 없음':'그 자리로',()=>jumpTo(f)),
+      AB('복사',async()=>{try{await navigator.clipboard.writeText(f.text);toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}),
+      AB('빼기',()=>{if(confirm('이 말풍선을 서재에서 뺄까요?')){S.favs.splice(S.favs.indexOf(f),1);save();renderPane()}},'del')));
+  return card;
+}
+function paneFavs(){
+  const chats=S.chats.filter(c=>c.fav).sort((a,b)=>b.fav-a.fav),chars=S.chars.filter(c=>c.fav).sort((a,b)=>b.fav-a.fav),favs=S.favs;
+  const n={all:favs.length+chats.length+chars.length,msgs:favs.length,chats:chats.length,chars:chars.length};
+  const on=k=>shelf==='all'||shelf===k;
+  const row=(t,cnt,items)=>h('section',{class:'shelf'},h('p',{class:'sec'},t,h('em',{class:'shelf-n',text:String(cnt)})),
+    h('div',{class:'shelf-row'},items),h('div',{class:'shelf-board','aria-hidden':'true'}));
+  return{body:[
+    h('div',{class:'lib-hd'},h('p',{class:'lib-t',text:'피피의 서재'}),h('small',{text:'꽂아 둔 말풍선 '+n.msgs+' · 대화방 '+n.chats+' · 캐릭터 '+n.chars})),
+    h('div',{class:'lib-chips'},h('div',{class:'chips sm'},SHELVES.map(([k,t])=>h('button',{type:'button',class:'chip'+(shelf===k?' on':''),text:t+(n[k]?' '+n[k]:''),onclick:()=>{shelf=k;renderPane()}})))),
+    !n.all?h('div',{class:'lib-empty'},libIcon(),h('b',{text:'아직 서재가 비어 있어요'}),
+      h('small',{text:'말풍선 밑 연필 → 즐겨찾기, 대화·캐릭터 목록의 책갈피를 누르면 여기에 꽂혀요.'})):null,
+    on('chats')&&chats.length?row('대화방 책장',chats.length,chats.map((c,i)=>bookCover(c,'chat',i))):null,
+    on('chars')&&chars.length?row('캐릭터 책장',chars.length,chars.map((c,i)=>bookCover(c,'char',i+1))):null,
+    on('msgs')&&favs.length?h('section',{class:'shelf'},h('p',{class:'sec'},'책갈피 꽂은 말풍선',h('em',{class:'shelf-n',text:String(favs.length)})),
+      h('div',{class:'qlist'},favs.map(quoteCard))):null,
+    n.all&&shelf!=='all'&&!n[shelf]?NOTE('이 칸은 아직 비어 있어요.'):null]};
+}
 /* 말풍선 밑 버튼: 연필 하나만 보이고, 누르면 펼쳐져요 (여러 답변 넘기기 ‹ 1/2 › 는 늘 보여요) */
 const actOpen=new Set();
 const PEN='<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.6 18.8z"/><path d="M13.6 7l3.4 3.4"/><path d="M4 20l4.6-1.2"/></svg>';
@@ -448,6 +538,7 @@ function actions(ch,m,last,pick){
   if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
   A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
   if(!me)A.push(B('분기',()=>branch(ch,m)));
+  const fv=favOf(m);A.push(B(fv?'즐겨찾기 빼기':'즐겨찾기',()=>toggleFavMsg(ch,m),{cls:fv?'fav on':'fav'}));
   A.push(B('삭제',()=>{if(ctrl)return toast('답변이 끝나고 지워 주세요');if(confirm('이 메시지를 지울까요?')){ch.msgs.splice(ch.msgs.indexOf(m),1);ch.updated=Date.now();save();render()}},{cls:'del'}));
   const open=actOpen.has(m.id);
   const pen=h('button',{class:'ab pen',type:'button','aria-label':open?'메뉴 접기':'수정·복사·삭제 메뉴','aria-expanded':String(open)});
@@ -467,7 +558,7 @@ function editMsg(ch,m){
 function branch(ch,m){
   const k=ch.msgs.indexOf(m);
   const nc={id:uid(),charId:ch.charId,title:'↳ '+ch.title,created:Date.now(),updated:Date.now(),
-    msgs:ch.msgs.slice(0,k+1).map(x=>({id:uid(),role:x.role,sw:[...x.sw],i:x.i,error:x.error||''})),
+    msgs:ch.msgs.slice(0,k+1).map(x=>({id:uid(),role:x.role,sw:[...x.sw],i:x.i,error:x.error||'',...(x.th?{th:[...x.th]}:{})})),
     mem:fixMem(JSON.parse(JSON.stringify(M(ch)))),rel:fixRel(JSON.parse(JSON.stringify(R(ch))))};
   S.chats.unshift(nc);S.cur=nc.id;save();render();sub();toast('여기서 갈라진 새 대화로 옮겼어요');
 }
@@ -565,11 +656,18 @@ async function sse(res,on){
 let lastUse=null,lastStop=null;
 const sv=k=>{const x=preset().s[k];return x&&x.on?x.v:null};
 async function callA(ms,on,o={}){
-  const pr=preset(),{system,messages}=forClaude(ms),body={model:MDL(),max_tokens:o.max||pr.max,stream:true,messages};
-  const t=sv('temp'),p=sv('topP'),k=sv('topK');
-  /* 요즘 Claude 모델은 temperature와 top_p를 같이 받지 않아서 하나만 보내요 */
-  if(t!=null)body.temperature=Math.min(t,1);else if(p!=null)body.top_p=p;
-  if(k!=null)body.top_k=Math.round(k);
+  const pr=preset(),{system,messages}=forClaude(ms),mdl=MDL(),body={model:mdl,max_tokens:o.max||pr.max,stream:true,messages};
+  if(isOpus(mdl)){
+    /* 생각 깊이 + 생각할 자리 */
+    const ef=S.cfg.effort||'medium';body.output_config={effort:ef};body.max_tokens=Math.min(128000,body.max_tokens+(EFF_ROOM[ef]||8000));
+    if(isOpus5(mdl)&&S.cfg.think)body.thinking={type:'adaptive',display:'summarized'};
+  }
+  if(!isOpus5(mdl)){
+    const t=sv('temp'),p=sv('topP'),k=sv('topK');
+    /* 요즘 Claude 모델은 temperature와 top_p를 같이 받지 않아서 하나만 보내요 */
+    if(t!=null)body.temperature=Math.min(t,1);else if(p!=null)body.top_p=p;
+    if(k!=null)body.top_k=Math.round(k);
+  }
   if(S.cfg.cache!==false){
     /* 프롬프트 캐싱: 매번 똑같이 보내는 앞부분(시스템 + 지난 대화)을 서버가 기억해 두고 싸게 읽어요 */
     if(system.trim())body.system=[{type:'text',text:system,cache_control:{type:'ephemeral'}}];
@@ -582,6 +680,7 @@ async function callA(ms,on,o={}){
     if(j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage;lastUse={inp:u.input_tokens|0,read:u.cache_read_input_tokens|0,write:u.cache_creation_input_tokens|0}}
     if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)lastStop=j.delta.stop_reason;
     if(j.type==='content_block_delta'&&j.delta&&j.delta.text)on(j.delta.text);
+    else if(j.type==='content_block_delta'&&j.delta&&j.delta.thinking){if(o.think)o.think(j.delta.thinking)}
     else if(j.type==='error')throw fail('서비스에서 오류를 보냈어요. 잠시 후 다시 시도해 주세요.');
   });
 }
@@ -604,14 +703,17 @@ async function gen(ch,a,cont=false){
   const {msgs}=assemble(ch,ch.msgs.indexOf(a),undefined,extra);
   /* 이어 쓸 때 앞이 공백 없이 붙거나 겹치지 않게: 첫 조각만 살짝 다듬어요 */
   let first=cont;const base=a.sw[a.i];lastStop=null;let aborted=false;
+  const thinkOn=t=>{if(!a.th)a.th=a.sw.map(()=>'');while(a.th.length<a.sw.length)a.th.push('');
+    if(cont&&!a.thc&&a.th[a.i])a.th[a.i]+='\n\n— 이어쓰기 —\n\n';a.thc=1;a.th[a.i]+=t;paint(a)};
+  if(a.th&&!cont)a.th[a.i]='';
   try{await(S.cfg.provider==='anthropic'?callA:callO)(msgs,t=>{
     if(first){first=false;if(/\S$/.test(base)&&/^[^\s.,!?…~)"'”’」』]/.test(t)&&/[.!?…"'”’」』)]$/.test(base))t=(base.endsWith('\n')?'':' ')+t}
-    a.sw[a.i]+=t;paint(a)})}
+    a.sw[a.i]+=t;paint(a)},{think:thinkOn})}
   catch(e){if(e.name==='AbortError')aborted=true;else a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
   if(!aborted&&!a.error)a.cut=lastStop==='max_tokens'||lastStop==='length'?a.i:-1;
-  ctrl=null;genMsg=null;busy(false);
+  ctrl=null;genMsg=null;busy(false);delete a.thc;
   if(!S)return;
-  if(!a.sw[a.i]&&!a.error){a.sw.splice(a.i,1);a.i=Math.max(0,a.sw.length-1);if(!a.sw.length){const j=ch.msgs.indexOf(a);if(j>=0)ch.msgs.splice(j,1)}}
+  if(!a.sw[a.i]&&!a.error){if(a.th)a.th.splice(a.i,1);a.sw.splice(a.i,1);a.i=Math.max(0,a.sw.length-1);if(!a.sw.length){const j=ch.msgs.indexOf(a);if(j>=0)ch.msgs.splice(j,1)}}
   ch.updated=Date.now();save();if(ch===chat())render();
 }
 function guard(){
@@ -619,7 +721,7 @@ function guard(){
   if(!apiOk()){openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요');return false}
   return true;
 }
-function regen(ch,m){if(!guard())return;if(txt(m)){m.sw.push('');m.i=m.sw.length-1}gen(ch,m)}
+function regen(ch,m){if(!guard())return;if(txt(m)){m.sw.push('');if(m.th)m.th.push('');m.i=m.sw.length-1}gen(ch,m)}
 function more(ch,m){if(!guard())return;if(!txt(m).trim())return regen(ch,m);gen(ch,m,true)}
 function reply(ch){if(!guard())return;const a={id:uid(),role:'assistant',sw:[''],i:0,error:''};ch.msgs.push(a);gen(ch,a)}
 async function send(){
@@ -1121,14 +1223,14 @@ function paneBackup(){
 
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북']];
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
 const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계'};
 function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel})[view.tab]();
+  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,favs:paneFavs,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
@@ -1179,6 +1281,7 @@ function paneChats(){
       return h('div',{class:'it'+(ch.id===S.cur?' on':'')},
         h('button',{class:'main',type:'button',onclick:()=>{S.cur=ch.id;dlg.close()}},avatarEl(c||{name:ch.title},40),
           h('span',{class:'tx'},h('b',{text:ch.title}),h('small',{text:(c?c.name+' · ':'')+'메시지 '+ch.msgs.length+' · '+when(ch.updated)}))),
+        favBtn(ch,'「'+ch.title+'」'),
         AB('이름',()=>{const n=prompt('대화 이름',ch.title);if(n&&n.trim()){ch.title=n.trim();save();renderPane()}}),
         AB('삭제',()=>{if(ctrl&&ch.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');if(confirm('「'+ch.title+'」 대화를 지울까요? 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(ch),1);if(S.cur===ch.id)S.cur=null;save();renderPane()}},'del'))})):
     h('p',{class:'note',text:'아직 대화가 없어요.'})]};
@@ -1195,7 +1298,7 @@ function paneChars(){
     h('p',{class:'note',text:'실리태번 캐릭터 카드(PNG, JSON)를 불러올 수 있어요. 카드 속 로어북도 같이 불러와서 연결해요.'}),
     S.chars.length?h('div',{class:'list'},S.chars.map(c=>h('div',{class:'it'},
       h('button',{class:'main',type:'button',onclick:()=>{view.edit=c.id;renderPane()}},avatarEl(c,44),h('span',{class:'tx'},h('b',{text:c.name}),h('small',{text:short(c.desc)||'설명 없음'}))),
-      AB('대화',()=>{newChat(c.id);dlg.close()})))):null]};
+      favBtn(c,'「'+c.name+'」'),AB('대화',()=>{newChat(c.id);dlg.close()})))):null]};
 }
 function bookPick(c){
   const sel=h('select',{'aria-label':'연결된 로어북'},h('option',{value:'',text:'연결 안 함'}),S.books.map(b=>h('option',{value:b.id,text:b.name})));
@@ -1938,6 +2041,18 @@ async function checkApi(){
   }catch(e){apiChk={ok:false,t:e.name==='AbortError'?'응답이 너무 늦어요. 주소나 네트워크를 확인해 주세요.':'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}}
   clearTimeout(tm);if(S&&view.tab==='api')renderPane();
 }
+function thinkBox(c){
+  const cur=EFF.findIndex(e=>e[0]===(c.effort||'medium')),o5=isOpus5(MDL());
+  return h('div',{class:'thk'},
+    SEC('생각하기'),
+    h('div',{class:'f'},h('span',{text:'생각 깊이'}),
+      h('div',{class:'eff',role:'radiogroup','aria-label':'생각 깊이'},EFF.map(([k,t],i)=>h('button',{type:'button',role:'radio','aria-checked':String(i===cur),class:'eff-b'+(i<=cur?' lit':''),style:'--n:'+i,
+        onclick:()=>{c.effort=k;save();renderPane()}},h('i',{class:'eff-d'}),h('span',{text:t})))),
+      h('small',{class:'hint',text:EFF[cur][2]})),
+    o5?h('div',{class:'tgs'},UI.Toggle({icon:'spark',tone:'b',label:'생각 과정 보기',desc:'답 위에 접힌 \'생각 과정\' 칸이 생겨요 (요약본)',checked:!!c.think,onChange:v=>{c.think=v;save();renderPane()}})):null,
+    NOTE(o5?'Opus 5.5는 답하기 전에 늘 생각해요. 깊이가 높을수록 설정을 더 잘 지키지만 느려지고 토큰을 더 써요. 생각할 자리를 위해 응답 길이 한도에 여유를 자동으로 더해요. 이 모델은 온도·top_p·top_k를 받지 않아서 프롬프트의 그 값들은 보내지 않아요.':
+      '깊이가 높을수록 더 꼼꼼해지지만 느려지고 토큰을 더 써요.'));
+}
 function paneApi(){
   const c=S.cfg,pv=c.provider,names={anthropic:'Anthropic',openai:'OpenAI',custom:'직접 입력'},sv=srv();
   const setModel=v=>{if(pv==='custom')sv.model=v;else c.models[pv]=v};
@@ -1979,6 +2094,7 @@ function paneApi(){
     st?h('p',{class:'note'+(apiChk.ok===false?' bad':''),role:'status',text:st}):null,
     pv==='anthropic'?h('div',{class:'tgs'},
       UI.Toggle({icon:'spark',tone:'b',label:'프롬프트 캐싱',desc:'캐릭터 설정·지난 대화처럼 매번 똑같은 앞부분을 싸게 다시 읽어요',checked:c.cache!==false,onChange:v=>{c.cache=v;save();renderPane()}})):null,
+    pv==='anthropic'&&isOpus(MDL())?thinkBox(c):null,
     pv==='anthropic'&&c.cache!==false?NOTE(lastUse?'지난 요청: 캐시에서 읽음 '+kfmt(lastUse.read)+' · 새로 저장 '+kfmt(lastUse.write)+' · 일반 '+kfmt(lastUse.inp)+' 토큰':'캐시는 5분 동안 유지돼요. 앞부분이 1,024토큰(모델에 따라 더)보다 짧으면 캐싱되지 않아요.'):null,
     NOTE('키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.')]};
 }
