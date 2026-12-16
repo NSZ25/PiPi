@@ -142,6 +142,7 @@ svg.fill{fill:currentColor;stroke:none}
 .ai pre code{background:none;color:#eef1ff;padding:0;font-size:13.5px;line-height:1.55}
 .qt{color:var(--quote)}
 .err{position:relative;color:var(--danger);font-size:14px;margin-top:6px}
+.cutn{position:relative;font-size:13px;opacity:.72;margin-top:6px}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
 .dots i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);animation:d 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
@@ -1162,7 +1163,7 @@ function fixPreset(p){
 }
 const fixEntry=e=>({id:str(e.id)||uid(),name:str(e.name),keys:str(e.keys),content:str(e.content),on:e.on!==false,constant:!!e.constant});
 const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,depth:num(b.depth,4,1,50),entries:Array.isArray(b.entries)?b.entries.filter(Boolean).map(fixEntry):[]});
-function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];return{id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error)}}
+function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];return{id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1}}
 function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel)}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
@@ -1325,6 +1326,8 @@ function paint(m){
   else b.innerHTML=t?md(t):(genMsg===m&&!m.error?'<span class="dots"><i></i><i></i><i></i></span>':'');
   let er=d.querySelector('.err');
   if(m.error){if(!er){er=h('div',{class:'err'});b.after(er)}er.textContent=m.error}else if(er)er.remove();
+  let cn=d.querySelector('.cutn');const isCut=m.role==='assistant'&&m.cut===m.i&&genMsg!==m&&!m.error;
+  if(isCut){if(!cn){cn=h('div',{class:'cutn'});(d.querySelector('.err')||b).after(cn)}cn.textContent='응답 길이 한도에 걸려서 끊겼어요. 아래 이어쓰기를 누르면 이어서 써요.'}else if(cn)cn.remove();
   scroll();
 }
 function render(){auxDot();if(!$('#auxp').hidden)drawAuxPop();
@@ -1347,7 +1350,7 @@ function actions(ch,m,last){
   if(!me&&last){
     A.push(B('‹',()=>{m.i--;save();render()},{dis:m.i<=0,al:'이전 답변'}),h('span',{class:'cnt',text:(m.i+1)+'/'+n}),
       B('›',()=>{if(m.i<n-1){m.i++;save();render()}else regen(ch,m)},{al:m.i<n-1?'다음 답변':'새 답변 만들기'}),
-      B('다시',()=>regen(ch,m)));
+      B('다시',()=>regen(ch,m)),B('이어쓰기',()=>more(ch,m)));
   }
   if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
   A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
@@ -1414,9 +1417,9 @@ function blockText(b,c,p,hist){
   }
 }
 /* 블록을 위에서부터 쌓고, 남는 자리(맥스 컨텍스트 − 응답 길이 − 고정 블록)만큼 최근 대화부터 채워요 */
-function assemble(ch,k,pr=preset()){
+function assemble(ch,k,pr=preset(),extra=[]){
   const c=charOf(ch),p=persona();
-  const all=(ch?ch.msgs.slice(0,k??ch.msgs.length):[]).map(m=>({role:m.role,content:txt(m)})).filter(m=>m.content.trim());
+  const all=[...(ch?ch.msgs.slice(0,k??ch.msgs.length):[]).map(m=>({role:m.role,content:txt(m)})),...extra].filter(m=>m.content.trim());
   const before=[],after=[],per={};let pastH=false,fixed=0;
   for(const b of pr.blocks){
     if(b.kind==='history'){pastH=true;for(const m of auxMsgs(ch)){const k='aux'+before.length;per[k]=tokM(m);fixed+=per[k];before.push(m)}continue}
@@ -1460,7 +1463,7 @@ async function sse(res,on){
     }
   }
 }
-let lastUse=null;
+let lastUse=null,lastStop=null;
 const sv=k=>{const x=preset().s[k];return x&&x.on?x.v:null};
 async function callA(ms,on,o={}){
   const pr=preset(),{system,messages}=forClaude(ms),body={model:S.cfg.model,max_tokens:o.max||pr.max,stream:true,messages};
@@ -1478,6 +1481,7 @@ async function callA(ms,on,o={}){
     headers:{'content-type':'application/json','x-api-key':K(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
   await sse(r,j=>{
     if(j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage;lastUse={inp:u.input_tokens|0,read:u.cache_read_input_tokens|0,write:u.cache_creation_input_tokens|0}}
+    if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)lastStop=j.delta.stop_reason;
     if(j.type==='content_block_delta'&&j.delta&&j.delta.text)on(j.delta.text);
     else if(j.type==='error')throw fail('서비스에서 오류를 보냈어요. 잠시 후 다시 시도해 주세요.');
   });
@@ -1491,14 +1495,21 @@ async function callO(ms,on,o={}){
   for(const k in map){const v=sv(k);if(v!=null)body[map[k]]=k==='topK'?Math.round(v):v}
   const r=await fetch(base+'/chat/completions',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
     headers:{'content-type':'application/json','authorization':'Bearer '+K()},body:JSON.stringify(body)});
-  await sse(r,j=>{const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t)on(t)});
+  await sse(r,j=>{const c0=j.choices&&j.choices[0];if(c0&&c0.finish_reason)lastStop=c0.finish_reason;const t=c0&&c0.delta&&c0.delta.content;if(t)on(t)});
 }
 function busy(b){$('#go').innerHTML=b?ICON.stop:ICON.send;$('#go').setAttribute('aria-label',b?'멈추기':'보내기')}
-async function gen(ch,a){
+const CONT='(방금 네 답이 중간에 끊겼어. 끊긴 바로 그 지점부터 자연스럽게 이어서 써 줘. 앞 내용을 반복하거나 요약하지 말고, 이 안내에 대해서도 말하지 마.)';
+async function gen(ch,a,cont=false){
   ctrl=new AbortController();genMsg=a;a.error='';busy(true);stick=true;render();
-  const {msgs}=assemble(ch,ch.msgs.indexOf(a));
-  try{await(S.cfg.provider==='anthropic'?callA:callO)(msgs,t=>{a.sw[a.i]+=t;paint(a)})}
-  catch(e){if(e.name!=='AbortError')a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
+  const extra=cont?[{role:'assistant',content:a.sw[a.i]},{role:'user',content:CONT}]:[];
+  const {msgs}=assemble(ch,ch.msgs.indexOf(a),undefined,extra);
+  /* 이어 쓸 때 앞이 공백 없이 붙거나 겹치지 않게: 첫 조각만 살짝 다듬어요 */
+  let first=cont;const base=a.sw[a.i];lastStop=null;let aborted=false;
+  try{await(S.cfg.provider==='anthropic'?callA:callO)(msgs,t=>{
+    if(first){first=false;if(/\S$/.test(base)&&/^[^\s.,!?…~)"'”’」』]/.test(t)&&/[.!?…"'”’」』)]$/.test(base))t=(base.endsWith('\n')?'':' ')+t}
+    a.sw[a.i]+=t;paint(a)})}
+  catch(e){if(e.name==='AbortError')aborted=true;else a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
+  if(!aborted&&!a.error)a.cut=lastStop==='max_tokens'||lastStop==='length'?a.i:-1;
   ctrl=null;genMsg=null;busy(false);
   if(!S)return;
   if(!a.sw[a.i]&&!a.error){a.sw.splice(a.i,1);a.i=Math.max(0,a.sw.length-1);if(!a.sw.length){const j=ch.msgs.indexOf(a);if(j>=0)ch.msgs.splice(j,1)}}
@@ -1510,6 +1521,7 @@ function guard(){
   return true;
 }
 function regen(ch,m){if(!guard())return;if(txt(m)){m.sw.push('');m.i=m.sw.length-1}gen(ch,m)}
+function more(ch,m){if(!guard())return;if(!txt(m).trim())return regen(ch,m);gen(ch,m,true)}
 function reply(ch){if(!guard())return;const a={id:uid(),role:'assistant',sw:[''],i:0,error:''};ch.msgs.push(a);gen(ch,a)}
 async function send(){
   if(!vk||!S)return;
