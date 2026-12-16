@@ -112,6 +112,8 @@ svg.fill{fill:currentColor;stroke:none}
 /* ===== ④ Floating Navigation Bar ===== */
 .gnav{position:relative;display:flex;align-items:center;gap:2px;padding:var(--nav-pad);max-width:100%;border-radius:var(--nav-radius);background:var(--nav-fill);-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--nav-line);box-shadow:var(--sheen),var(--edge-glow),var(--lift)}
 .gnav-it{position:relative;z-index:1;display:grid;place-items:center;width:var(--nav-item-w);height:var(--nav-item-h);padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ink-2);cursor:pointer;transition:color .3s,transform .18s}
+.note.bad{color:var(--danger)}
+@media(max-width:400px){:root{--nav-item-w:43px}}
 .gnav-it svg{width:var(--nav-icon);height:var(--nav-icon);filter:drop-shadow(0 1px 2px rgba(10,16,40,.22))}
 .gnav-it[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
 .gnav-it:hover{color:#fff}
@@ -947,7 +949,9 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 
 <script>
 const $=s=>document.querySelector(s);
-const MODELS={anthropic:'claude-sonnet-5-5',openai:'gpt-4o',custom:''};
+const MODELS={anthropic:'claude-sonnet-5-5',openai:'gpt-5.6-sol',custom:''};
+/* 자주 쓰는 Claude 모델 (버튼으로 골라요). 다른 모델은 '목록 불러오기'로 서비스에서 받아와요 */
+const PICKS={anthropic:['claude-fable-5-2','claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],openai:[],custom:[]};
 const THEMES=[
   {id:'prince',name:'어린 왕자',au:'생텍쥐페리',desc:'가장 중요한 것은 눈에 보이지 않아.',meta:'#1f2662',fmeta:'#5d4f8f'},
   {id:'star',name:'별',au:'알퐁스 도데',desc:'별 하나가 길을 잃고, 내 어깨에 내려와 잠들었다.',meta:'#060c2a',fmeta:'#1b2650'},
@@ -979,6 +983,7 @@ const ICON={send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></sv
   sliders:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>',
   palette:'<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.6-1.9-.4-1.2.4-2.3 1.7-2.3h1.6a3.6 3.6 0 0 0 3.6-3.6c0-5.1-3.8-9.2-8.5-9.2z"/><circle cx="7.6" cy="11.2" r="1.2" fill="currentColor"/><circle cx="10.4" cy="7.4" r="1.2" fill="currentColor"/><circle cx="15" cy="7.6" r="1.2" fill="currentColor"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>',
   image:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8"/></svg>'};
 const AUTOLOCK=5*60*1000;
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -1134,9 +1139,10 @@ const RESP=[128,256,384,512,768,1024,1536,2048,3072,4096,6144,8192,12288,16384,3
 const num=(x,d,lo,hi)=>{x=x===''||x==null?NaN:+x;return Number.isFinite(x)?Math.min(Math.max(x,lo),hi):d};
 function blank(){
   const u=uid(),pr=fixPreset({name:'기본'});
-  return{v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
+  const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
     chars:[],chats:[],books:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+  b.cfg=fixCfg(b.cfg);return b;
 }
 const okAv=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a||'')?a:'';
 function fixChar(c){return{id:c.id||uid(),name:str(c.name)||'이름 없음',desc:str(c.desc),personality:str(c.personality),scenario:str(c.scenario),first:str(c.first),
@@ -1171,8 +1177,7 @@ function keepLook(o,d){
 }
 function norm(d){
   const s=blank(),o={...s,...d};
-  o.cfg={...s.cfg,...(d.cfg||{})};o.cfg.keys={...s.cfg.keys,...((d.cfg||{}).keys||{})};
-  if(!(o.cfg.provider in MODELS))o.cfg.provider='anthropic';
+  o.cfg=fixCfg({...(d.cfg||{}),keys:{...s.cfg.keys,...((d.cfg||{}).keys||{})}});
   o.presets=Array.isArray(d.presets)&&d.presets.length?d.presets.map(fixPreset):s.presets;
   o.personas=Array.isArray(d.personas)&&d.personas.length?d.personas.map(fixPersona):s.personas;
   o.chars=Array.isArray(d.chars)?d.chars.map(fixChar):[];
@@ -1186,14 +1191,28 @@ function norm(d){
   keepLook(o,d);o.v=3;delete o.bg;
   return o;
 }
+/* API 설정: 서비스마다 모델을 따로 기억하고, 직접 입력 서버는 여러 개 저장해요 */
+function fixCfg(c){
+  const models={anthropic:MODELS.anthropic,openai:MODELS.openai,...(c.models||{})};
+  if(!c.models&&c.model&&c.provider in models&&c.provider!=='custom')models[c.provider]=c.model;
+  let servers=Array.isArray(c.servers)?c.servers.filter(Boolean).map(x=>({id:x.id||uid(),name:str(x.name)||'서버',base:str(x.base),key:str(x.key),model:str(x.model)})):[];
+  if(!servers.length)servers=[{id:uid(),name:'서버 1',base:str(c.base),key:str((c.keys||{}).custom),model:c.provider==='custom'?str(c.model):''}];
+  const server=servers.some(x=>x.id===c.server)?c.server:servers[0].id;
+  const lists={};for(const k in c.lists||{})if(Array.isArray(c.lists[k]))lists[k]=c.lists[k].filter(x=>typeof x==='string').slice(0,400);
+  return{provider:c.provider in MODELS?c.provider:'anthropic',keys:{anthropic:str((c.keys||{}).anthropic),openai:str((c.keys||{}).openai)},
+    models,servers,server,lists,cache:c.cache!==false};
+}
 /* 예전 구조(v2 이하): 대화·캐릭터·프리셋은 비우고 API 설정과 겉모습만 가져와요 */
 function fresh(d){
   const s=blank(),c=d.cfg||{};
   if(c.provider in MODELS)s.cfg.provider=c.provider;
-  Object.assign(s.cfg.keys,c.keys||{});s.cfg.base=str(c.base);s.cfg.model=str(c.model)||s.cfg.model;
+  s.cfg=fixCfg({provider:c.provider,keys:{...(c.keys||{})},base:str(c.base),model:str(c.model)});
   keepLook(s,d);return s;
 }
-const K=()=>S.cfg.keys[S.cfg.provider]||'';
+const srv=()=>S.cfg.servers.find(x=>x.id===S.cfg.server)||S.cfg.servers[0];
+const K=()=>S.cfg.provider==='custom'?srv().key:S.cfg.keys[S.cfg.provider]||'';
+const MDL=()=>(S.cfg.provider==='custom'?srv().model:S.cfg.models[S.cfg.provider]||'').trim();
+const BASE=()=>S.cfg.provider==='openai'?'https://api.openai.com/v1':srv().base.trim().replace(/\/$/,'');
 const chat=()=>S&&S.chats.find(c=>c.id===S.cur)||null;
 const charOf=ch=>ch&&ch.charId&&S.chars.find(c=>c.id===ch.charId)||null;
 const preset=()=>S.presets.find(p=>p.id===S.preset)||S.presets[0];
@@ -1201,7 +1220,7 @@ const persona=()=>S.personas.find(p=>p.id===S.persona)||S.personas[0];
 const txt=m=>m.sw[m.i]??'';
 const uname=()=>persona().name.trim()||'나';
 const mac=(t,c)=>t.replace(/\{\{char\}\}|<BOT>/gi,c?c.name:'AI').replace(/\{\{user\}\}|<USER>/gi,uname());
-const apiOk=()=>K()&&S.cfg.model&&(S.cfg.provider!=='custom'||S.cfg.base.trim());
+const apiOk=()=>K()&&MDL()&&(S.cfg.provider!=='custom'||BASE());
 
 /* ---------- 저장소 (IndexedDB, 안 되면 localStorage) ---------- */
 let dbp;
@@ -1466,7 +1485,7 @@ async function sse(res,on){
 let lastUse=null,lastStop=null;
 const sv=k=>{const x=preset().s[k];return x&&x.on?x.v:null};
 async function callA(ms,on,o={}){
-  const pr=preset(),{system,messages}=forClaude(ms),body={model:S.cfg.model,max_tokens:o.max||pr.max,stream:true,messages};
+  const pr=preset(),{system,messages}=forClaude(ms),body={model:MDL(),max_tokens:o.max||pr.max,stream:true,messages};
   const t=sv('temp'),p=sv('topP'),k=sv('topK');
   /* 요즘 Claude 모델은 temperature와 top_p를 같이 받지 않아서 하나만 보내요 */
   if(t!=null)body.temperature=Math.min(t,1);else if(p!=null)body.top_p=p;
@@ -1487,9 +1506,9 @@ async function callA(ms,on,o={}){
   });
 }
 async function callO(ms,on,o={}){
-  const oa=S.cfg.provider==='openai',base=(oa?'https://api.openai.com/v1':S.cfg.base.trim()).replace(/\/$/,'');
+  const oa=S.cfg.provider==='openai',base=BASE();
   if(!/^https:\/\//.test(base))throw fail('API 주소는 https로 시작해야 해요.');
-  const body={model:S.cfg.model,messages:forOpenAI(ms),stream:true};
+  const body={model:MDL(),messages:forOpenAI(ms),stream:true};
   body[oa?'max_completion_tokens':'max_tokens']=o.max||preset().max;
   const map={temp:'temperature',topP:'top_p',freq:'frequency_penalty',pres:'presence_penalty'};if(!oa)map.topK='top_k';
   for(const k in map){const v=sv(k);if(v!=null)body[map[k]]=k==='topK'?Math.round(v):v}
@@ -1979,7 +1998,7 @@ async function makeBackup(){
   bk.busy=true;renderPane();
   try{
     const d=JSON.parse(JSON.stringify(S,(k,v)=>k==='node'?undefined:v));
-    if(!bk.keys)d.cfg.keys={anthropic:'',openai:'',custom:''};
+    if(!bk.keys){d.cfg.keys={anthropic:'',openai:''};for(const x of d.cfg.servers||[])x.key=''}
     const sl=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(bk.pw,sl);
     const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TE.encode(JSON.stringify(d))));
     const day=new Date().toISOString().slice(0,10);
@@ -1997,11 +2016,12 @@ async function restoreBackup(){
   bk.busy=false;
   const n=(d.chats||[]).length,c=(d.chars||[]).length;
   if(!confirm('백업으로 바꿀까요? 지금 있는 대화·캐릭터·설정이 전부 백업 내용(대화 '+n+'개, 캐릭터 '+c+'명)으로 바뀌어요.')){renderPane();return}
-  const keep=S.cfg.keys;
+  const keep=S.cfg.keys,keepS=S.cfg.servers;
   S=d&&d.v===3?norm(d):fresh(d||{});
   for(const p in keep)if(!S.cfg.keys[p])S.cfg.keys[p]=keep[p];
+  for(const x of S.cfg.servers){const o=keepS.find(y=>y.id===x.id||(y.base&&y.base===x.base));if(!x.key&&o)x.key=o.key}
   bk.file=null;bk.ipw='';pend=null;save();applyTheme();sub();render();
-  view={tab:'chats',edit:null,sub:null};renderPane();toast('백업에서 되살렸어요',3000);
+  view={tab:'settings',edit:null,sub:null};renderPane();toast('백업에서 되살렸어요',3000);
 }
 function paneBackup(){
   const pw=(label,key,ph)=>{const i=h('input',{type:'password',autocomplete:'new-password',placeholder:ph||null});i.value=bk[key];i.oninput=()=>{bk[key]=i.value};return h('label',{class:'f'},h('span',{text:label}),i)};
@@ -2020,14 +2040,14 @@ function paneBackup(){
 
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['backup','백업']];
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
-const SOLO={api:'API',presets:'프롬프트',theme:'테마',mem:'메모리',rel:'관계'};
-function openMenu(tab){if(!S)return;view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
+const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계'};
+function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,theme:paneTheme,api:paneApi,mem:paneMem,rel:paneRel,backup:paneBackup})[view.tab]();
+  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
@@ -2312,34 +2332,100 @@ function paneTheme(){
     h('div',{class:'texs',role:'group','aria-label':'질감'},TEX.map(x=>h('button',{type:'button',class:'texb','aria-pressed':String(S.ui.tex===x.id),
       onclick:()=>{if(S.ui.tex===x.id)return;S.ui.tex=x.id;applyTheme(true);save();renderPane()}},(()=>{const s=h('span',{class:'txs '+x.id,'aria-hidden':'true'});s.innerHTML=TEXI[x.id];return s})(),x.name,h('small',{text:x.desc})))),
     h('p',{class:'note',text:'빛은 테마마다 따로 들어 있어요. 아이폰 설정의 "동작 줄이기"를 켜 두면 빛이 움직이지 않아요.'}),
-    h('p',{class:'sec',text:'잠금'}),
-    h('div',{class:'tgs'},
-      UI.Toggle({icon:'lock',tone:'c',label:'자동 잠금',desc:'5분 넘게 자리를 비우면 잠가요',checked:autoLock(),onChange:v=>ls.set('autolock',v?'1':'0')})),
     h('p',{class:'sec',text:'글자 · 고급'}),
     h('label',{class:'f'},h('span',{},'글자 크기 · ',fv),fs),
     h('label',{class:'f'},h('span',{text:'내 CSS (고급)'}),css),
     h('p',{class:'note',text:'색·투명도·블러·곡률·빛 세기는 디자인 토큰(--glass-tint, --blur, --r-lg, --aurora-op 등)으로 나뉘어 있어서 :root { } 안에 한 줄만 써도 바뀌어요. 화면이 이상해지면 이 칸을 비우면 원래대로 돌아와요.'})]};
 }
 
+/* 연결 확인 = 서비스에서 모델 목록 받아오기 (돈 안 드는 요청이라 키가 맞는지 바로 알 수 있어요) */
+let apiChk=null,mfilter='';
+const listKey=()=>S.cfg.provider==='custom'?'s:'+srv().id:S.cfg.provider;
+const junk=/(embed|whisper|tts|dall-e|image|audio|realtime|transcribe|moderation|search|babbage|davinci|sora|computer-use|live)/i;
+async function checkApi(){
+  const pv=S.cfg.provider,key=K();
+  if(!key){apiChk={ok:false,t:'API 키를 먼저 넣어 주세요.'};return renderPane()}
+  if(pv==='custom'&&!/^https:\/\//.test(BASE())){apiChk={ok:false,t:'API 주소는 https로 시작해야 해요.'};return renderPane()}
+  apiChk={busy:true};renderPane();
+  const lk=listKey(),c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
+  try{
+    const r=pv==='anthropic'
+      ?await fetch('https://api.anthropic.com/v1/models?limit=100',{signal:c.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}})
+      :await fetch(BASE()+'/models',{signal:c.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',headers:{authorization:'Bearer '+key}});
+    if(!r.ok){apiChk={ok:false,t:r.status==404&&pv==='custom'?'이 서버는 모델 목록을 주지 않아요. 채팅은 될 수도 있으니 한 번 보내 봐요.':errMsg(r.status)}}
+    else{
+      const j=await r.json();let ids=(Array.isArray(j.data)?j.data:[]).map(x=>x&&x.id).filter(x=>typeof x==='string');
+      if(pv==='openai')ids=ids.filter(x=>/^(gpt|o\d|chat)/.test(x)&&!junk.test(x)).sort((x,y)=>y.localeCompare(x));
+      else if(pv==='custom')ids.sort((x,y)=>x.localeCompare(y));
+      ids=[...new Set(ids)];
+      S.cfg.lists[lk]=ids.slice(0,400);save();
+      const m=MDL();
+      apiChk={ok:true,t:'연결됐어요! 모델 '+ids.length+'개를 불러왔어요.'+(m&&ids.length&&!ids.includes(m)?' 그런데 지금 모델 「'+m+'」은 목록에 없어요. 이름을 확인해 주세요.':'')};
+    }
+  }catch(e){apiChk={ok:false,t:e.name==='AbortError'?'응답이 너무 늦어요. 주소나 네트워크를 확인해 주세요.':'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}}
+  clearTimeout(tm);if(S&&view.tab==='api')renderPane();
+}
 function paneApi(){
-  const c=S.cfg,names={anthropic:'Anthropic',openai:'OpenAI',custom:'직접 입력'};
-  const key=h('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:'sk-...','aria-label':'API 키'});key.value=K();
-  key.oninput=()=>{c.keys[c.provider]=key.value;saveSoon();sub()};
+  const c=S.cfg,pv=c.provider,names={anthropic:'Anthropic',openai:'OpenAI',custom:'직접 입력'},sv=srv();
+  const setModel=v=>{if(pv==='custom')sv.model=v;else c.models[pv]=v};
+  const key=h('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:pv==='anthropic'?'sk-ant-...':'sk-...','aria-label':'API 키'});key.value=K();
+  key.oninput=()=>{if(pv==='custom')sv.key=key.value;else c.keys[pv]=key.value;apiChk=null;saveSoon();sub()};
   const eye=h('button',{type:'button',text:'보기',onclick:()=>{const s=key.type==='password';key.type=s?'text':'password';eye.textContent=s?'숨기기':'보기'}});
-  const np=h('input',{type:'password',autocomplete:'off',placeholder:'6자 이상'});
+  const mi=h('input',{type:'text',spellcheck:'false',autocapitalize:'off',autocomplete:'off',placeholder:'모델 이름','aria-label':'모델 이름'});mi.value=MDL();
+  mi.oninput=()=>{setModel(mi.value);saveSoon();sub();drawChips()};
+  /* 모델 버튼: 자주 쓰는 것 + 불러온 목록 (많으면 검색해서 골라요) */
+  const got=c.lists[listKey()]||[],all=[...new Set([...PICKS[pv],...got])];
+  const fi=all.length>12?h('input',{type:'search',placeholder:'모델 찾기 ('+all.length+'개)','aria-label':'모델 찾기',spellcheck:'false',autocapitalize:'off'}):null;
+  if(fi){fi.value=mfilter;fi.oninput=()=>{mfilter=fi.value;drawChips()}}
+  const chips=h('div',{class:'chips sm'});
+  function drawChips(){
+    const f=mfilter.trim().toLowerCase(),cur=MDL();
+    const show=(f?all.filter(x=>x.toLowerCase().includes(f)):all).slice(0,f?40:12);
+    chips.replaceChildren(...show.map(x=>h('button',{type:'button',class:'chip'+(x===cur?' on':''),text:x,onclick:()=>{setModel(x);mi.value=x;save();sub();drawChips()}})));
+    if(!show.length&&all.length)chips.append(h('i',{class:'chip',text:'찾는 모델이 없어요'}));
+  }
+  drawChips();
+  const srvBox=pv!=='custom'?null:[
+    h('div',{class:'f'},h('span',{text:'서버'}),h('div',{class:'chips sm'},
+      ...c.servers.map(x=>h('button',{type:'button',class:'chip'+(x.id===sv.id?' on':''),text:x.name||'서버',onclick:()=>{c.server=x.id;apiChk=null;mfilter='';save();sub();renderPane()}})),
+      h('button',{type:'button',class:'chip add',text:'+ 서버 추가',onclick:()=>{const n={id:uid(),name:'서버 '+(c.servers.length+1),base:'',key:'',model:''};c.servers.push(n);c.server=n.id;apiChk=null;mfilter='';save();sub();renderPane()}}))),
+    fld('서버 이름',sv,'name',{ph:'예: OpenRouter'}),
+    fld('API 주소 (OpenAI 호환)',sv,'base',{ph:'https://.../v1',after:()=>{apiChk=null;sub()}}),
+  ];
+  const st=apiChk&&(apiChk.busy?'확인하는 중…':apiChk.t);
   return{body:[
-    h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},Object.keys(MODELS).map(p=>h('button',{type:'button','aria-pressed':String(c.provider===p),text:names[p],
-      onclick:()=>{const old=Object.values(MODELS);c.provider=p;if(!c.model||old.includes(c.model))c.model=MODELS[p];save();sub();renderPane()}})))),
+    h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},Object.keys(MODELS).map(p=>h('button',{type:'button','aria-pressed':String(pv===p),text:names[p],
+      onclick:()=>{c.provider=p;apiChk=null;mfilter='';save();sub();renderPane()}})))),
+    srvBox,
     h('div',{class:'f'},h('span',{text:'API 키'}),h('div',{class:'kr'},key,eye)),
-    c.provider==='custom'?fld('API 주소 (OpenAI 호환)',c,'base',{ph:'https://.../v1'}):null,
-    fld('모델',c,'model',{after:sub}),
-    c.provider==='anthropic'?h('div',{class:'tgs'},
+    h('div',{class:'f'},h('span',{text:'모델'}),mi,fi,chips),
+    h('div',{class:'tools'},
+      BTN(apiChk&&apiChk.busy?'확인하는 중…':'연결 확인 · 모델 불러오기',()=>{if(!(apiChk&&apiChk.busy))checkApi()}),
+      pv==='custom'&&c.servers.length>1?BTN('이 서버 지우기',()=>{if(!confirm('「'+(sv.name||'서버')+'」를 지울까요? 저장된 주소와 키도 같이 지워져요.'))return;
+        c.servers=c.servers.filter(x=>x.id!==sv.id);delete c.lists['s:'+sv.id];c.server=c.servers[0].id;apiChk=null;save();sub();renderPane()},1):null),
+    st?h('p',{class:'note'+(apiChk.ok===false?' bad':''),role:'status',text:st}):null,
+    pv==='anthropic'?h('div',{class:'tgs'},
       UI.Toggle({icon:'spark',tone:'b',label:'프롬프트 캐싱',desc:'캐릭터 설정·지난 대화처럼 매번 똑같은 앞부분을 싸게 다시 읽어요',checked:c.cache!==false,onChange:v=>{c.cache=v;save();renderPane()}})):null,
-    c.provider==='anthropic'&&c.cache!==false?h('p',{class:'note',text:lastUse?'지난 요청: 캐시에서 읽음 '+kfmt(lastUse.read)+' · 새로 저장 '+kfmt(lastUse.write)+' · 일반 '+kfmt(lastUse.inp)+' 토큰':'캐시는 5분 동안 유지돼요. 앞부분이 1,024토큰(모델에 따라 더)보다 짧으면 캐싱되지 않아요.'}):null,
-    h('label',{class:'f'},h('span',{text:'새 잠금 비밀번호'}),np),
-    h('div',{class:'tools'},BTN('비밀번호 바꾸기',async()=>{const n=np.value;if(n.length<6)return toast('6자 이상으로 정해 주세요');
-      salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);save();await q;np.value='';toast('비밀번호를 바꿨어요')},1)),
-    h('p',{class:'note',text:'키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.'})]};
+    pv==='anthropic'&&c.cache!==false?NOTE(lastUse?'지난 요청: 캐시에서 읽음 '+kfmt(lastUse.read)+' · 새로 저장 '+kfmt(lastUse.write)+' · 일반 '+kfmt(lastUse.inp)+' 토큰':'캐시는 5분 동안 유지돼요. 앞부분이 1,024토큰(모델에 따라 더)보다 짧으면 캐싱되지 않아요.'):null,
+    NOTE('키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.')]};
+}
+
+/* ---------- 설정: 잠금 · 비밀번호 · 백업 ---------- */
+function paneSettings(){
+  const np=h('input',{type:'password',autocomplete:'new-password',placeholder:'6자 이상'}),np2=h('input',{type:'password',autocomplete:'new-password'});
+  return{body:[
+    SEC('잠금'),
+    h('div',{class:'tgs'},
+      UI.Toggle({icon:'lock',tone:'c',label:'자동 잠금',desc:'5분 넘게 자리를 비우면 잠가요',checked:autoLock(),onChange:v=>ls.set('autolock',v?'1':'0')})),
+    h('div',{class:'tools'},BTN('지금 잠그기',lock,1)),
+    SEC('잠금 비밀번호 바꾸기'),
+    h('label',{class:'f'},h('span',{text:'새 비밀번호'}),np),
+    h('label',{class:'f'},h('span',{text:'새 비밀번호 확인'}),np2),
+    h('div',{class:'tools'},BTN('비밀번호 바꾸기',async()=>{const n=np.value;if(n.length<6)return toast('6자 이상으로 정해 주세요');if(n!==np2.value)return toast('비밀번호 확인이 달라요');
+      salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);save();await q;np.value=np2.value='';toast('비밀번호를 바꿨어요')},1)),
+    NOTE('잊으면 복구할 수 없어요. 바꾸기 전에 백업을 하나 만들어 두면 안전해요.'),
+    SEC('백업'),
+    ...paneBackup().body]};
 }
 
 $('#aux').innerHTML=AUXI.aux;$('#aux').onclick=()=>auxPop();
@@ -2360,6 +2446,7 @@ const nav=UI.Nav({label:'주 메뉴',active:'home',items:[
   {id:'presets',label:'프롬프트',icon:'sliders',onClick:()=>openMenu('presets')},
   {id:'theme',label:'테마',icon:'palette',onClick:()=>openMenu('theme')},
   {id:'menu',label:'메뉴',icon:'grid',onClick:()=>openMenu()},
+  {id:'settings',label:'설정',icon:'gear',onClick:()=>openMenu('settings')},
   {sep:true},
   {id:'lock',label:'잠금',icon:'lock',onClick:lock}]});
 $('#top').prepend(nav.el);
