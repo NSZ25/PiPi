@@ -1629,8 +1629,9 @@ function jedForm(c,upd){
 }
 /* 설명 칸: JED 시트 모드 ↔ 원문 보기 */
 const descRaw=new Set(),descSheet=new Set();
+const descIsRaw=c=>descRaw.has(c.id)||(!descSheet.has(c.id)&&c.desc.trim()&&!isJED(c.desc));
 function descEd(c,F,upd){
-  const raw=descRaw.has(c.id)||(!descSheet.has(c.id)&&c.desc.trim()&&!isJED(c.desc));
+  const raw=descIsRaw(c);
   const sw=raw
     ?BTN('시트 모드로',()=>{if(c.desc.trim()&&!isJED(c.desc)&&!confirm('지금 설명은 JED 형식이 아니에요. 시트 모드로 바꾸면 지금 글은 맨 앞 칸에 그대로 남고, 아래 JED 칸을 새로 채울 수 있어요. 바꿀까요?'))return;
       descRaw.delete(c.id);descSheet.add(c.id);renderPane()},1)
@@ -1670,8 +1671,14 @@ function charEd(c){
   const upd=()=>{const n=charTok(c);meter.textContent='이 캐릭터 약 '+kfmt(n)+'토큰 · 대화할 때마다 들어가는 양이에요 (첫 메시지 빼고)'+(n>4500?'. 조금 무거운 편이라 설명을 줄이면 대화를 더 오래 기억해요.':'')};upd();
   const F=(label,key,o={})=>agrow(fld(label,c,key,{...o,after:()=>{o.after&&o.after();upd()}}));
   requestAnimationFrame(()=>document.querySelectorAll('#pane textarea.ag').forEach(grow));
+  /* JED 시트에 이미 '성격' 칸이 있어서, 시트 모드에선 따로 쓰는 성격 칸을 고급으로 옮김 */
+  const sheet=!descIsRaw(c), inMain=!sheet||(c.personality||'').trim(); /* 내용이 이미 있으면 안 숨김 */
+  const persF=sheet
+    ?F('따로 쓰는 성격 칸','personality',{multi:1,rows:2,ph:'보통은 비워 두세요. 성격은 위 JED 시트의 "성격" 칸에 쓰면 돼요. 다른 앱에서 불러온 카드는 여기에 성격이 들어 있을 수 있어요.'})
+    :F('성격','personality',{multi:1,rows:2,ph:'예: 다정하고 장난기 많음, {{user}} 일이라면 계산보다 마음이 먼저 움직임'});
   const adv=h('details',{class:'adv'},h('summary',{text:'고급'}),
     h('p',{class:'note',text:'몰라도 괜찮아요. 비워 두면 프롬프트 탭 설정을 그대로 써요.'}),
+    inMain?null:persF,
     F('캐릭터 전용 시스템 프롬프트','system',{multi:1,rows:3,ph:'이 캐릭터한테만 줄 지시. 예: 피피는 {{user}}에게 절대 존댓말을 쓰지 않아.'}),
     F('마지막 지시 (매번 대화 맨 끝에 붙어요)','post',{multi:1,rows:3,ph:'예: 답은 3문단 안으로 쓰고, {{user}}의 말과 행동은 대신 쓰지 마.'}),
     bookPick(c));
@@ -1680,7 +1687,7 @@ function charEd(c){
     SEC('기본'),
     F('이름 ({{char}})','name',{ph:'예: 피피',after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
     descEd(c,F,upd),
-    F('성격','personality',{multi:1,rows:2,ph:'예: 다정하고 장난기 많음, {{user}} 일이라면 계산보다 마음이 먼저 움직임'}),
+    inMain?persF:null,
     SEC('이야기 시작'),
     F('상황 (시나리오)','scenario',{multi:1,rows:2,ph:'예: 비 오는 밤, 연구소를 빠져나온 피피가 {{user}}의 집 문을 두드린다.'}),
     firstsEd(c,upd),
