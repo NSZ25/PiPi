@@ -10,7 +10,7 @@ js = (root / 'js' / 'app.js').read_text(encoding='utf-8')
 
 LINK = '<link rel="stylesheet" href="css/style.css">\n'
 SCRIPT = '<script src="js/app.js"></script>'
-CSP_SPLIT = "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';"
+CSP_SPLIT = "script-src https://nsz25.github.io/PiPi/js/app.js 'unsafe-inline'; style-src https://nsz25.github.io/PiPi/css/style.css 'unsafe-inline';"
 CSP_SINGLE = "script-src 'unsafe-inline'; style-src 'unsafe-inline';"
 for need in (LINK, SCRIPT, CSP_SPLIT):
     if html.count(need) != 1:
