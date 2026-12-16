@@ -34,6 +34,8 @@ html,body{height:100%}
   --blur:22px;--sat:165%;
   --sheen:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1);
   --lift:0 10px 30px rgba(10,16,40,.16);
+  --edge-glow:0 0 26px rgba(187,163,255,.42),0 0 3px rgba(255,255,255,.55);  /* 빛 효과: 유리 가장자리 빛 */
+  --aurora-op:.85;--aurora-speed:14s;   /* 빛 효과: 오로라 세기 · 속도 */
 
   /* 곡률 */
   --r-xl:32px;--r-lg:22px;--r-md:16px;--r-sm:12px;--r-pill:999px;
@@ -55,7 +57,8 @@ html,body{height:100%}
 
   /* ④ 상단 내비게이션 */
   --nav-fill:var(--glass-fill);--nav-blur:26px;--nav-radius:var(--r-pill);--nav-line:var(--glass-line);
-  --nav-active:rgba(255,255,255,.24);--nav-bar:#fff;
+  --nav-active:rgba(255,255,255,.26);--nav-bar:#fff;
+  --nav-item-w:50px;--nav-item-h:40px;--nav-icon:22px;--nav-pad:5px;
 
   /* 말풍선 · 입력창 · 메뉴 시트 */
   --u-fill:linear-gradient(135deg,rgba(156,200,255,.42),rgba(187,163,255,.38) 55%,rgba(255,170,214,.38)),linear-gradient(var(--glass-tint),var(--glass-tint));
@@ -67,22 +70,18 @@ html,body{height:100%}
   --tf:var(--font);   /* 제목 글꼴 */
 }
 /* 테마별: 배경 밝기에 맞춰 유리 속 어둠만 조절 */
-:where(:root[data-theme=meadow]){--glass-tint:rgba(20,44,80,.26)}
 :where(:root[data-theme=cloud]){--glass-tint:rgba(52,38,104,.24)}
-:where(:root[data-theme=sunset]){--glass-tint:rgba(40,30,80,.2)}
 :where(:root[data-theme=night]){--glass-tint:rgba(10,14,40,.06)}
-:where(:root[data-theme=city]){--glass-tint:rgba(10,14,36,.06)}
-:where(:root[data-theme=photo]){--glass-tint:rgba(16,20,40,.32)}
 /* 블러를 못 쓰는 브라우저: 유리를 조금 더 진하게 */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:where(:root){--glass-tint:rgba(24,30,60,.52)}}
 /* 설정 › 유리 블러 끔 */
 :where(:root.no-blur){--blur:0px;--login-blur:0px;--tg-blur:0px;--tc-btn-blur:0px;--nav-blur:0px;--bubble-blur:0px;--bar-blur:0px;--sheet-blur:0px;--glass-tint:rgba(24,30,60,.52);
   --sheet-fill:linear-gradient(rgba(34,40,78,.86),rgba(34,40,78,.86))}
 /* 설정 › 빛 효과 끔 */
-:where(:root.no-light){--login-glow:0 0 0 transparent}
+:where(:root.no-light){--login-glow:0 0 0 transparent;--edge-glow:0 0 0 transparent}
 
 /* ---------- 기본 ---------- */
-html{background:#5f86c4;color-scheme:dark}
+html{background:#9a95ea;color-scheme:dark}
 body{position:relative;font:var(--fs,16px)/1.65 var(--font);color:var(--ink);display:flex;flex-direction:column;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 ::selection{background:rgba(187,163,255,.55)}
@@ -94,19 +93,15 @@ svg.fill{fill:currentColor;stroke:none}
 
 /* ---------- 배경 장면 (UI와 분리: #bg 한 겹에만 그려져요) ---------- */
 #bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-#bg::after{content:"";position:absolute;inset:-25%;pointer-events:none;opacity:.55;will-change:transform;animation:aur 26s ease-in-out infinite alternate;
-  background:radial-gradient(28% 24% at 22% 28%,rgba(156,200,255,.6),rgba(156,200,255,0) 70%),radial-gradient(26% 22% at 78% 22%,rgba(187,163,255,.55),rgba(187,163,255,0) 70%),radial-gradient(30% 26% at 62% 78%,rgba(255,170,214,.5),rgba(255,170,214,0) 70%),radial-gradient(24% 20% at 18% 82%,rgba(168,239,200,.4),rgba(168,239,200,0) 70%)}
-@keyframes aur{0%{transform:translate3d(-4%,-2%,0) rotate(0) scale(1)}50%{transform:translate3d(3%,3%,0) rotate(8deg) scale(1.08)}100%{transform:translate3d(-2%,4%,0) rotate(-6deg) scale(1.02)}}
-.no-light #bg::after{display:none}
+#bg::after{content:"";position:absolute;inset:-30%;pointer-events:none;opacity:var(--aurora-op);will-change:transform;animation:aur var(--aurora-speed) ease-in-out infinite alternate;
+  background:radial-gradient(34% 28% at 20% 26%,rgba(120,178,255,.85),rgba(120,178,255,0) 70%),radial-gradient(32% 26% at 80% 20%,rgba(176,140,255,.85),rgba(176,140,255,0) 70%),radial-gradient(36% 30% at 64% 76%,rgba(255,140,200,.8),rgba(255,140,200,0) 70%),radial-gradient(30% 24% at 16% 80%,rgba(120,232,180,.7),rgba(120,232,180,0) 70%),radial-gradient(24% 20% at 46% 48%,rgba(130,214,255,.5),rgba(130,214,255,0) 70%)}
+@keyframes aur{0%{transform:translate3d(-8%,-4%,0) rotate(0) scale(1)}33%{transform:translate3d(6%,2%,0) rotate(12deg) scale(1.14)}66%{transform:translate3d(-2%,7%,0) rotate(-8deg) scale(1.06)}100%{transform:translate3d(7%,-5%,0) rotate(16deg) scale(1.18)}}
+/* 반짝이 가루 */
+#bg::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;animation:spk 3.2s ease-in-out infinite alternate;
+  background:radial-gradient(2.4px 2.4px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 31% 64%,#fff,rgba(255,255,255,0)),radial-gradient(2.6px 2.6px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 68% 48%,#fff,rgba(255,255,255,0)),radial-gradient(2.8px 2.8px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 9% 82%,#fff,rgba(255,255,255,0)),radial-gradient(2.4px 2.4px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 78% 74%,#fff,rgba(255,255,255,0)),radial-gradient(2.2px 2.2px at 92% 90%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 24% 40%,#fff,rgba(255,255,255,0));filter:drop-shadow(0 0 4px #fff)}
+@keyframes spk{0%{opacity:.25;transform:translateY(0)}100%{opacity:1;transform:translateY(-6px)}}
+.no-light #bg::after,.no-light #bg::before{display:none}
 
-.scene-meadow{background:
-  radial-gradient(34% 9% at 24% 24%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),
-  radial-gradient(22% 7% at 36% 19%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),
-  radial-gradient(30% 8% at 74% 15%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%),
-  radial-gradient(18% 6% at 85% 31%,rgba(255,255,255,.7),rgba(255,255,255,0) 70%),
-  radial-gradient(90% 40% at 20% 100%,#4c9445 0,#5ea852 45%,rgba(94,168,82,0) 72%),
-  radial-gradient(110% 45% at 85% 104%,#5aa64e 0,#77bd62 48%,rgba(119,189,98,0) 74%),
-  linear-gradient(180deg,#4f9fe6 0%,#8cc6f3 38%,#cfe9f7 56%,#a9dc95 62%,#69b35c 78%,#4c9445 100%) #6aaee8}
 .scene-cloud{background:
   radial-gradient(40% 12% at 20% 70%,rgba(255,236,246,.95),rgba(255,236,246,0) 70%),
   radial-gradient(45% 14% at 72% 78%,rgba(255,240,248,.95),rgba(255,240,248,0) 70%),
@@ -115,13 +110,6 @@ svg.fill{fill:currentColor;stroke:none}
   radial-gradient(30% 8% at 75% 30%,rgba(255,200,230,.6),rgba(255,200,230,0) 70%),
   radial-gradient(26% 7% at 22% 40%,rgba(255,215,235,.5),rgba(255,215,235,0) 70%),
   linear-gradient(180deg,#7b7fe0 0%,#a59af0 34%,#d6b2ec 58%,#f3cfe6 78%,#fbe6f0 100%) #a59af0}
-.scene-sunset{background:
-  radial-gradient(7% 5% at 50% 55%,#fff6d0,#ffd08a 50%,rgba(255,176,110,0) 100%),
-  radial-gradient(60% 16% at 50% 55%,rgba(255,190,140,.8),rgba(255,190,140,0) 70%),
-  linear-gradient(90deg,rgba(255,214,160,0) 45%,rgba(255,220,170,.6) 50%,rgba(255,214,160,0) 55%) 0 76%/100% 40% no-repeat,
-  radial-gradient(40% 7% at 30% 22%,rgba(255,170,190,.6),rgba(255,170,190,0) 70%),
-  radial-gradient(35% 6% at 72% 34%,rgba(255,190,170,.55),rgba(255,190,170,0) 70%),
-  linear-gradient(180deg,#3c4c98 0%,#8a76bd 24%,#e59bb0 42%,#ffbf8a 54%,#f19c8a 56%,#7a73ad 56.6%,#3f5a92 74%,#22355f 100%) #8a76bd}
 .scene-night{background:
   radial-gradient(1.4px 1.4px at 12% 14%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 27% 8%,#fff,rgba(255,255,255,0)),
   radial-gradient(1.6px 1.6px at 41% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.2px 1.2px at 58% 11%,#fff,rgba(255,255,255,0)),
@@ -134,49 +122,28 @@ svg.fill{fill:currentColor;stroke:none}
   radial-gradient(80% 26% at 80% 102%,#17224a 0,#17224a 55%,rgba(23,34,74,0) 73%),
   radial-gradient(60% 30% at 70% 72%,rgba(120,140,230,.38),rgba(120,140,230,0) 70%),
   linear-gradient(180deg,#060b22 0%,#0f1b45 45%,#26387a 78%,#34478a 100%) #0f1b45}
-.scene-city{background:
-  radial-gradient(40% 14% at 28% 84%,rgba(255,196,120,.6),rgba(255,196,120,0) 70%),
-  radial-gradient(34% 12% at 72% 86%,rgba(130,180,255,.55),rgba(130,180,255,0) 70%),
-  radial-gradient(22% 8% at 52% 76%,rgba(255,150,200,.45),rgba(255,150,200,0) 70%),
-  repeating-linear-gradient(90deg,rgba(7,10,24,.92) 0 6%,rgba(7,10,24,0) 6% 8%,rgba(7,10,24,.92) 8% 11%,rgba(7,10,24,0) 11% 15%) 0 100%/100% 30% no-repeat,
-  repeating-linear-gradient(90deg,rgba(14,18,38,0) 0 3%,rgba(14,18,38,.85) 3% 7%,rgba(14,18,38,0) 7% 12%,rgba(14,18,38,.85) 12% 14%) 0 100%/100% 44% no-repeat,
-  linear-gradient(180deg,#0a1226 0%,#1a2950 46%,#3a3a72 72%,#24214a 100%) #1a2950}
-.scene-photo{background:var(--photo,none) center/cover no-repeat,linear-gradient(135deg,#454d70,#7a6a9e) #555c7c}
 
 /* ---------- 상단 (④ 내비 + 대화 제목) ---------- */
-#top{position:absolute;z-index:5;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 10px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#top{position:absolute;z-index:5;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 10px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #top>*{pointer-events:auto}
 #top::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(20,26,56,.14),rgba(20,26,56,0));
   -webkit-backdrop-filter:blur(calc(var(--blur) * .45));backdrop-filter:blur(calc(var(--blur) * .45));
   -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
-@media(min-width:820px){
-  #top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:18px;padding-right:18px}
-  #top .gnav{grid-column:2;grid-row:1}
-  #top .chip{grid-column:1;grid-row:1;justify-self:start;max-width:100%}
-}
-.chip{display:flex;align-items:center;gap:8px;max-width:min(92vw,440px);min-width:0;padding:5px 14px 5px 6px;border-radius:var(--r-pill);border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);background:var(--nav-fill);-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sheen),var(--lift);transition:transform .2s}
-.chip:active{transform:scale(.97)}
-#hav{display:grid;place-items:center}
-.chip-tx{min-width:0;display:flex;flex-direction:column;padding-left:4px}
-#hav[hidden]+.chip-tx{padding-left:10px}
-.chip b{font:700 14.5px/1.25 var(--tf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(10,16,40,.25)}
-.chip small{font-size:11.5px;line-height:1.3;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip>.ic svg{width:18px;height:18px;opacity:.8}
 
 /* ===== ④ Floating Navigation Bar ===== */
-.gnav{position:relative;display:flex;align-items:center;gap:2px;padding:6px;max-width:100%;border-radius:var(--nav-radius);background:var(--nav-fill);-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--nav-line);box-shadow:var(--sheen),var(--lift)}
-.gnav-it{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:62px;padding:8px 10px 9px;border:0;border-radius:20px;background:none;color:var(--ink-2);font:600 11.5px/1.1 var(--font);cursor:pointer;transition:color .3s,transform .18s;text-shadow:0 1px 3px rgba(10,16,40,.22)}
-.gnav-it svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px rgba(10,16,40,.2))}
+.gnav{position:relative;display:flex;align-items:center;gap:2px;padding:var(--nav-pad);max-width:100%;border-radius:var(--nav-radius);background:var(--nav-fill);-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));backdrop-filter:blur(var(--nav-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--nav-line);box-shadow:var(--sheen),var(--edge-glow),var(--lift)}
+.gnav-it{position:relative;z-index:1;display:grid;place-items:center;width:var(--nav-item-w);height:var(--nav-item-h);padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ink-2);cursor:pointer;transition:color .3s,transform .18s}
+.gnav-it svg{width:var(--nav-icon);height:var(--nav-icon);filter:drop-shadow(0 1px 2px rgba(10,16,40,.22))}
+.gnav-it[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
 .gnav-it:hover{color:#fff}
 .gnav-it:active{transform:scale(.9)}
 .gnav-it[aria-current=page]{color:#fff}
-.gnav-sep{width:1px;align-self:stretch;margin:10px 4px;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
-.gnav-pill{position:absolute;z-index:0;left:0;top:6px;bottom:6px;width:0;border-radius:20px;background:var(--nav-active);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 4px 14px rgba(10,16,40,.1);opacity:0;
+.gnav-sep{width:1px;align-self:stretch;margin:9px 3px;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.gnav-pill{position:absolute;z-index:0;left:0;top:var(--nav-pad);bottom:var(--nav-pad);width:0;border-radius:var(--r-pill);background:var(--nav-active);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 4px 14px rgba(10,16,40,.1);opacity:0;
   transition:transform .55s cubic-bezier(.34,1.36,.5,1),width .55s cubic-bezier(.34,1.36,.5,1),opacity .3s}
 .gnav-pill.on{opacity:1}
-.gnav-pill::after{content:"";position:absolute;left:20%;right:20%;bottom:-5px;height:3px;border-radius:3px;background:var(--nav-bar);box-shadow:0 0 8px rgba(255,255,255,.95),0 0 16px rgba(187,163,255,.8)}
+.gnav-pill::after{content:"";position:absolute;left:28%;right:28%;bottom:-4px;height:2.5px;border-radius:3px;background:var(--nav-bar);box-shadow:0 0 8px rgba(255,255,255,.95),0 0 16px rgba(187,163,255,.8)}
 .gnav:not(.ready) .gnav-pill{transition:none}
-@media(max-width:380px){.gnav-it{min-width:52px;padding:8px 4px 9px;font-size:11px}.gnav-sep{margin:10px 2px}}
 
 /* ---------- 대화 ---------- */
 #log{flex:1;overflow-y:auto;padding:calc(var(--top,126px) + 14px) 14px calc(var(--bot,78px) + 14px);overscroll-behavior:contain}
@@ -185,8 +152,8 @@ svg.fill{fill:currentColor;stroke:none}
 .m.u{align-items:flex-end}.m.a{align-items:flex-start}
 .nm{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;padding-left:2px;text-shadow:0 1px 3px rgba(10,16,40,.35)}
 .user,.ai{position:relative;word-break:break-word;-webkit-backdrop-filter:blur(var(--bubble-blur)) saturate(var(--sat));backdrop-filter:blur(var(--bubble-blur)) saturate(var(--sat));text-shadow:0 1px 2px rgba(10,16,40,.22)}
-.user{max-width:85%;background:var(--u-fill);padding:10px 16px;border:1px solid rgba(255,255,255,.58);border-radius:22px 22px 8px 22px;white-space:pre-wrap;box-shadow:var(--sheen),0 8px 22px rgba(120,110,220,.2)}
-.ai{max-width:100%;background:var(--a-fill);padding:13px 17px 11px;border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);border-radius:8px 22px 22px 22px;box-shadow:var(--sheen),var(--lift)}
+.user{max-width:85%;background:var(--u-fill);padding:10px 16px;border:1px solid rgba(255,255,255,.58);border-radius:22px 22px 8px 22px;white-space:pre-wrap;box-shadow:var(--sheen),var(--edge-glow),0 8px 22px rgba(120,110,220,.2)}
+.ai{max-width:100%;background:var(--a-fill);padding:13px 17px 11px;border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);border-radius:8px 22px 22px 22px;box-shadow:var(--sheen),var(--edge-glow),var(--lift)}
 .user.editing,.ai.editing{width:100%;max-width:100%}
 .ai .b>*+*{margin-top:.75em}
 .ai h3{font-size:1.12em}.ai h4{font-size:1em}
@@ -209,7 +176,7 @@ svg.fill{fill:currentColor;stroke:none}
 .ed{display:block;width:100%;font:inherit;background:var(--field);color:#fff;border:1px solid var(--field-line);border-radius:14px;padding:10px 12px;resize:vertical;text-shadow:none}
 .edb{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}.edb .ab{color:#fff}.edb .pri{font-weight:700}
 
-#empty{max-width:420px;margin:6vh auto 0;padding:30px 24px 28px;text-align:center;border-radius:var(--r-xl);background:var(--glass-fill);-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);box-shadow:var(--sheen),var(--lift)}
+#empty{max-width:420px;margin:6vh auto 0;padding:30px 24px 28px;text-align:center;border-radius:var(--r-xl);background:var(--glass-fill);-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);box-shadow:var(--sheen),var(--edge-glow),var(--lift)}
 #empty .em{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:20px;background:var(--login-btn);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),var(--login-glow)}
 #empty .em svg{width:30px;height:30px}
 #empty h1{margin-top:14px;font:700 25px/1.3 var(--tf);text-shadow:0 1px 4px rgba(10,16,40,.25)}
@@ -224,7 +191,7 @@ footer{position:relative;z-index:4;margin-top:calc(-1 * var(--bot,78px));padding
 footer::before{content:"";position:absolute;inset:-26px 0 0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(20,26,56,0),rgba(20,26,56,.14));
   -webkit-backdrop-filter:blur(calc(var(--blur) * .45));backdrop-filter:blur(calc(var(--blur) * .45));
   -webkit-mask-image:linear-gradient(transparent,#000 45%);mask-image:linear-gradient(transparent,#000 45%)}
-.bar{pointer-events:auto;max-width:740px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--bar-fill);-webkit-backdrop-filter:blur(var(--bar-blur)) saturate(var(--sat));backdrop-filter:blur(var(--bar-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);border-radius:28px;padding:6px 6px 6px 18px;box-shadow:var(--sheen),var(--lift);transition:box-shadow .3s,border-color .3s}
+.bar{pointer-events:auto;max-width:740px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--bar-fill);-webkit-backdrop-filter:blur(var(--bar-blur)) saturate(var(--sat));backdrop-filter:blur(var(--bar-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--glass-line);border-radius:28px;padding:6px 6px 6px 18px;box-shadow:var(--sheen),var(--edge-glow),var(--lift);transition:box-shadow .3s,border-color .3s}
 .bar:focus-within{border-color:rgba(255,255,255,.9);box-shadow:var(--sheen),var(--lift),0 0 0 4px rgba(255,255,255,.12),0 0 22px rgba(187,163,255,.35)}
 #in{flex:1;border:0;outline:0;background:none;color:#fff;font:inherit;resize:none;max-height:160px;padding:7px 0;text-shadow:0 1px 2px rgba(10,16,40,.2)}
 #in::placeholder{color:rgba(255,255,255,.65)}
@@ -287,7 +254,7 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .locked #top,.locked footer,.locked #log{visibility:hidden}
 
 /* ===== ① Login ===== */
-.glogin{margin:auto;width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px;padding:36px 26px 24px;border-radius:var(--login-radius);background:var(--login-fill);-webkit-backdrop-filter:blur(var(--login-blur)) saturate(var(--sat));backdrop-filter:blur(var(--login-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--login-line);box-shadow:var(--sheen),0 24px 60px rgba(10,16,40,.22);color:#fff;text-shadow:0 1px 3px rgba(10,16,40,.22)}
+.glogin{margin:auto;width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px;padding:36px 26px 24px;border-radius:var(--login-radius);background:var(--login-fill);-webkit-backdrop-filter:blur(var(--login-blur)) saturate(var(--sat));backdrop-filter:blur(var(--login-blur)) saturate(var(--sat));border:1px solid var(--glass-line-2);border-top-color:var(--login-line);box-shadow:var(--sheen),var(--edge-glow),0 24px 60px rgba(10,16,40,.22);color:#fff;text-shadow:0 1px 3px rgba(10,16,40,.22)}
 .glogin-t{font:800 clamp(30px,9vw,42px)/1.12 var(--tf);letter-spacing:-.02em}
 .glogin-d{color:var(--ink-2);font-size:14px;margin:-4px 0 6px}
 .gfield{display:flex;align-items:center;gap:10px;height:58px;padding:0 6px 0 16px;border-radius:var(--login-field-radius);border:1px solid var(--login-field-line);background:var(--login-field);transition:border-color .25s,box-shadow .25s}
@@ -360,13 +327,11 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .gtc-dots button::before{content:"";width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.45);transition:all .35s}
 .gtc-dots button[aria-current=true]::before{width:12px;height:12px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px #fff,0 0 8px rgba(255,255,255,.7)}
 
-@media(prefers-reduced-motion:reduce){#bg::after,.dots i,.gtg-ic .tw{animation:none!important}dialog[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){#bg::after,#bg::before,.dots i,.gtg-ic .tw{animation:none!important}dialog[open]{animation:none}}
 </style><style id="ucss"></style></head>
 <body>
-<div id="bg" class="scene scene-meadow" aria-hidden="true"></div>
-<header id="top">
-  <button class="chip" id="tt" type="button" aria-label="대화 목록"><span id="hav" hidden></span><span class="chip-tx"><b id="ttl">내 채팅</b><small id="sub"></small></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></span></button>
-</header>
+<div id="bg" class="scene scene-cloud" aria-hidden="true"></div>
+<header id="top"></header>
 <main id="log">
   <div id="empty"><span class="em" aria-hidden="true"><svg viewBox="0 0 24 24" class="fill"><path d="M11 3c.7 4.6 2.6 6.6 7 7.3-4.4.7-6.3 2.7-7 7.3-.7-4.6-2.6-6.6-7-7.3 4.4-.7 6.3-2.7 7-7.3z"/><path d="M19 2.5c.3 1.5.9 2.1 2.4 2.4-1.5.3-2.1.9-2.4 2.4-.3-1.5-.9-2.1-2.4-2.4 1.5-.3 2.1-.9 2.4-2.4z"/></svg></span><h1>자, 말을 걸어보세요</h1><p id="ep"></p><button class="btn" id="ob"></button></div>
   <div class="w" id="msgs"></div>
@@ -389,15 +354,12 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 const $=s=>document.querySelector(s);
 const MODELS={anthropic:'claude-sonnet-5-5',openai:'gpt-4o',custom:''};
 const THEMES=[
-  {id:'meadow',name:'기본',desc:'맑고 차분한 하늘과 초원',meta:'#6aaee8'},
   {id:'cloud',name:'구름 위',desc:'라벤더빛 구름 바다',meta:'#8d8ae2'},
-  {id:'sunset',name:'노을 바다',desc:'해 질 녘 따뜻한 수평선',meta:'#6a64a8'},
-  {id:'night',name:'별밤',desc:'고요한 밤하늘과 산 능선',meta:'#0c1430'},
-  {id:'city',name:'도시의 밤',desc:'반짝이는 도시 불빛',meta:'#0f1a2e'},
-  {id:'photo',name:'내 사진',desc:'내가 고른 사진을 배경으로',meta:'#2a2f45'}];
-/* 예전 테마를 쓰던 데이터는 비슷한 새 테마로 옮겨요 */
-const OLD_THEME={circus:'meadow',midnight:'night',paper:'cloud',cherry:'sunset'};
-const normTheme=id=>{id=OLD_THEME[id]||id;return THEMES.some(t=>t.id===id)?id:'meadow'};
+  {id:'night',name:'별밤',desc:'고요한 밤하늘과 산 능선',meta:'#0c1430'}];
+/* 테마 추가: 위 목록에 한 줄 + CSS에 .scene-아이디 { background: ... } 하나 */
+/* 없어진 테마를 쓰던 데이터는 비슷한 테마로 옮겨요 */
+const OLD_THEME={circus:'cloud',midnight:'night',paper:'cloud',cherry:'cloud',meadow:'cloud',sunset:'cloud',city:'night',photo:'cloud'};
+const normTheme=id=>{id=OLD_THEME[id]||id;return THEMES.some(t=>t.id===id)?id:THEMES[0].id};
 const autoLock=()=>ls.get('autolock')!=='0';
 const ICON={send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>',
   home:'<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>',
@@ -494,7 +456,7 @@ const UI={
     const X=[0,.56,.94,1.2],SC=[1,.82,.68,.6];
     function lay(){
       cards.forEach((c,i)=>{
-        let d=i-idx;if(d>n/2)d-=n;else if(d<=-n/2)d+=n;
+        let d=i-idx;if(n>2){if(d>n/2)d-=n;else if(d<=-n/2)d+=n}  /* 카드 3장 이상일 때만 빙글 돌아요 */
         const a=Math.min(Math.abs(d),3),s=Math.sign(d);
         if(was[i]!=null&&Math.abs(was[i]-d)>1.5){c.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition=''}))}
         was[i]=d;
@@ -516,13 +478,13 @@ const UI={
     return{el,go,get index(){return idx}};
   },
 
-  /* ④ 떠 있는 상단 내비: 활성 항목 뒤로 유리 알약이 출렁이며 따라가요 */
+  /* ④ 떠 있는 상단 내비: 활성 항목 뒤로 유리 알약이 출렁이며 따라가요 (labels:true면 아이콘 밑에 글자도) */
   Nav(o={}){
     const el=h('nav',{class:'gnav','aria-label':o.label||'메뉴'}),pill=h('span',{class:'gnav-pill','aria-hidden':'true'});
     el.append(pill);const btns={};let cur=null;
     for(const it of o.items||[]){
       if(it.sep){el.append(h('span',{class:'gnav-sep','aria-hidden':'true'}));continue}
-      const b=h('button',{class:'gnav-it',type:'button',title:it.label,onclick:()=>it.onClick&&it.onClick(it.id)},ico(it.icon),h('span',{text:it.label}));
+      const b=h('button',{class:'gnav-it',type:'button',title:it.label,'aria-label':it.label,onclick:()=>it.onClick&&it.onClick(it.id)},ico(it.icon),o.labels?h('span',{text:it.label}):null);
       btns[it.id]=b;el.append(b);
     }
     function place(){const b=btns[cur];pill.classList.toggle('on',!!b);if(!b||!b.offsetWidth)return;
@@ -541,10 +503,9 @@ function blank(){
   return{v:2,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic},
     presets:[{id:p,name:'기본',system:'',post:'',temp:'',max:4096}],preset:p,
     personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{light:true,blur:true},bg:''};
+    chars:[],chats:[],cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{light:true,blur:true}};
 }
 const okAv=a=>/^data:image\/(jpeg|png|webp);base64,/.test(a||'')?a:'';
-const okBg=a=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a||'')?a:'';
 function fixChar(c){return{id:c.id||uid(),name:str(c.name)||'이름 없음',desc:str(c.desc),personality:str(c.personality),scenario:str(c.scenario),first:str(c.first),
   alts:Array.isArray(c.alts)?c.alts.filter(x=>typeof x==='string'):[],examples:str(c.examples),system:str(c.system),post:str(c.post),notes:str(c.notes),avatar:okAv(c.avatar)}}
 const fixPersona=p=>({id:p.id||uid(),name:str(p.name),desc:str(p.desc),avatar:okAv(p.avatar)});
@@ -562,7 +523,7 @@ function norm(d){
   if(!o.presets.some(p=>p.id===o.preset))o.preset=o.presets[0].id;
   if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
   if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
-  o.theme=normTheme(o.theme);const u=d.ui||{};o.ui={light:u.light!==false,blur:u.blur!==false};o.bg=okBg(d.bg);
+  o.theme=normTheme(o.theme);const u=d.ui||{};o.ui={light:u.light!==false,blur:u.blur!==false};delete o.bg;
   o.font=Math.min(Math.max(+o.font||16,13),20);o.css=str(o.css);o.v=2;
   return o;
 }
@@ -668,11 +629,10 @@ document.addEventListener('visibilitychange',()=>{
 function readUi(){try{const u=JSON.parse(ls.get('ui')||'{}');return{light:u.light!==false,blur:u.blur!==false}}catch(e){return{light:true,blur:true}}}
 function applyTheme(){
   let t=THEMES.find(x=>x.id===(S?S.theme:normTheme(ls.get('theme'))))||THEMES[0];
-  if(t.id==='photo'&&!(S&&S.bg))t=THEMES[0];  /* 잠겨 있을 땐 사진을 보여주지 않아요 */
   const R=document.documentElement,ui=S?S.ui:readUi();
   R.dataset.theme=t.id;R.classList.toggle('no-light',!ui.light);R.classList.toggle('no-blur',!ui.blur);
   document.body.style.setProperty('--fs',(S?S.font:16)+'px');
-  const bg=$('#bg');bg.className='scene scene-'+t.id;bg.style.setProperty('--photo',t.id==='photo'?'url("'+S.bg+'")':'none');
+  const bg=$('#bg');bg.className='scene scene-'+t.id;
   $('#ucss').textContent=S?S.css:'';
   document.querySelector('meta[name=theme-color]').content=t.meta;
   if(S){ls.set('theme',S.theme);ls.set('ui',JSON.stringify(S.ui))}
@@ -702,9 +662,6 @@ function avatarEl(o,size){
 }
 function sub(){
   if(!S)return;const ch=chat(),c=charOf(ch);
-  $('#ttl').textContent=c?c.name:(ch?ch.title:'내 채팅');
-  $('#sub').textContent=(S.cfg.model||'모델 미지정')+' · '+preset().name;
-  const hv=$('#hav');hv.replaceChildren();hv.hidden=!c;if(c)hv.append(avatarEl(c,34));
   $('#in').placeholder=c?c.name+'에게 메시지':'메시지 입력';
   $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':S.chars.length?'캐릭터를 골라 대화를 시작하거나, 바로 말을 걸어보세요.':'메뉴의 캐릭터 탭에서 캐릭터를 만들거나 카드를 불러올 수 있어요.';
   $('#ob').textContent=K()?'캐릭터 고르기':'API 키 입력';
@@ -917,7 +874,7 @@ function renderPane(){
   $('#tabs').hidden=!!view.edit;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||'메뉴';
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
   pane.dataset.v=view.tab+'|'+view.edit;pane.scrollTop=keep;
-  nav.set(view.tab==='chars'?'chars':'menu');
+  nav.set('menu');
 }
 const BTN=(t,f,ghost)=>h('button',{class:'btn sm'+(ghost?' ghost':''),type:'button',text:t,onclick:f});
 const AB=(t,f,cls)=>h('button',{class:'ab'+(cls?' '+cls:''),type:'button',text:t,onclick:f});
@@ -1019,18 +976,10 @@ function panePresets(){
       AB('편집',()=>{view.edit=p.id;renderPane()}))))]};
 }
 
-function fitImg(url,max=1920){return new Promise((res,rej)=>{
-  const im=new Image();
-  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),ht=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=ht;
-    const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,ht);x.drawImage(im,0,0,w,ht);res(c.toDataURL('image/jpeg',.82))};
-  im.onerror=()=>rej(new Error('img'));im.src=url;})}
-function pickPhoto(){pickFile('image/*',async f=>{try{S.bg=await fitImg(await readURL(f));S.theme='photo';applyTheme();save();renderPane();toast('배경 사진을 바꿨어요')}catch(e){toast('사진을 읽지 못했어요')}})}
 function paneTheme(){
-  const items=THEMES.map(t=>{const ph=t.id==='photo',none=ph&&!S.bg;
-    return{id:t.id,name:t.name,desc:none?'눌러서 사진을 골라요':t.desc,cls:'scene-'+t.id,empty:none,vars:ph&&S.bg?{'--photo':'url("'+S.bg+'")'}:null}});
-  const car=UI.Carousel({label:'배경 테마',items,index:Math.max(0,THEMES.findIndex(t=>t.id===S.theme)),
-    onChange:(i,it)=>{if(it.id==='photo'&&!S.bg)return;S.theme=it.id;applyTheme();saveSoon()},
-    onPick:it=>{if(it.id==='photo')pickPhoto()}});
+  const car=UI.Carousel({label:'배경 테마',items:THEMES.map(t=>({id:t.id,name:t.name,desc:t.desc,cls:'scene-'+t.id})),
+    index:Math.max(0,THEMES.findIndex(t=>t.id===S.theme)),
+    onChange:(i,it)=>{S.theme=it.id;applyTheme();saveSoon()}});
   const fs=h('input',{type:'range',min:13,max:20,step:1,'aria-label':'글자 크기'});fs.value=S.font;
   const fv=h('b',{text:S.font+'px'});
   fs.oninput=()=>{S.font=+fs.value;fv.textContent=S.font+'px';applyTheme();saveSoon()};
@@ -1038,16 +987,15 @@ function paneTheme(){
   css.oninput=()=>{S.css=css.value;applyTheme();saveSoon()};
   return{body:[
     h('p',{class:'sec',text:'배경 테마'}),car.el,
-    S.bg?h('div',{class:'tools c'},BTN('사진 바꾸기',pickPhoto,1),BTN('사진 지우기',()=>{S.bg='';if(S.theme==='photo')S.theme='meadow';applyTheme();save();renderPane()},1)):null,
     h('p',{class:'sec',text:'효과'}),
     h('div',{class:'tgs'},
-      UI.Toggle({icon:'spark',label:'빛 효과',desc:'배경에 은은한 오로라가 흘러요',checked:S.ui.light,onChange:v=>{S.ui.light=v;applyTheme();save()}}),
+      UI.Toggle({icon:'spark',label:'빛 효과',desc:'오로라·반짝이·유리 테두리 빛',checked:S.ui.light,onChange:v=>{S.ui.light=v;applyTheme();save()}}),
       UI.Toggle({icon:'drop',tone:'b',label:'유리 블러',desc:'끄면 느린 기기에서 더 가벼워요',checked:S.ui.blur,onChange:v=>{S.ui.blur=v;applyTheme();save()}}),
       UI.Toggle({icon:'lock',tone:'c',label:'자동 잠금',desc:'5분 넘게 자리를 비우면 잠가요',checked:autoLock(),onChange:v=>ls.set('autolock',v?'1':'0')})),
     h('p',{class:'sec',text:'글자 · 고급'}),
     h('label',{class:'f'},h('span',{},'글자 크기 · ',fv),fs),
     h('label',{class:'f'},h('span',{text:'내 CSS (고급)'}),css),
-    h('p',{class:'note',text:'색·투명도·블러·곡률은 디자인 토큰(--glass-tint, --blur, --r-lg, --nav-blur 등)으로 나뉘어 있어서 :root { } 안에 한 줄만 써도 바뀌어요. 화면이 이상해지면 이 칸을 비우면 원래대로 돌아와요.'})]};
+    h('p',{class:'note',text:'색·투명도·블러·곡률·빛 세기는 디자인 토큰(--glass-tint, --blur, --r-lg, --aurora-op 등)으로 나뉘어 있어서 :root { } 안에 한 줄만 써도 바뀌어요. 화면이 이상해지면 이 칸을 비우면 원래대로 돌아와요.'})]};
 }
 
 function paneApi(){
@@ -1068,7 +1016,6 @@ function paneApi(){
     h('p',{class:'note',text:'키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.'})]};
 }
 
-$('#tt').onclick=()=>openMenu('chats');
 $('#ob').onclick=()=>openMenu(S&&K()?'chars':'api');
 $('#x').onclick=()=>dlg.close();
 $('#back').onclick=()=>{view.edit=null;renderPane()};
@@ -1081,8 +1028,7 @@ function startNew(){if(!S)return;if(ctrl)ctrl.abort();const ch=chat();newChat(ch
 const nav=UI.Nav({label:'주 메뉴',active:'home',items:[
   {id:'home',label:'홈',icon:'home',onClick:goHome},
   {id:'new',label:'새 대화',icon:'new',onClick:startNew},
-  {id:'chars',label:'캐릭터',icon:'user',onClick:()=>openMenu('chars')},
-  {id:'menu',label:'메뉴',icon:'grid',onClick:()=>openMenu(view.tab==='chars'?'chats':view.tab)},
+  {id:'menu',label:'메뉴',icon:'grid',onClick:()=>openMenu()},
   {sep:true},
   {id:'lock',label:'잠금',icon:'lock',onClick:lock}]});
 $('#top').prepend(nav.el);
