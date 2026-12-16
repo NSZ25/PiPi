@@ -2177,6 +2177,7 @@ function paneChats(){
 
 function paneChars(){
   if(view.edit==='pyg')return panePyg();
+  if(view.edit==='tr')return paneTr();
   if(view.edit){const c=S.chars.find(x=>x.id===view.edit);if(c)return{title:c.name||'캐릭터',body:charEd(c)};view.edit=null}
   return{body:[
     h('div',{class:'tools'},BTN('+ 새 캐릭터',()=>{const c=fixChar({name:'새 캐릭터'});S.chars.unshift(c);save();view.edit=c.id;view.sub=null;renderPane()}),
@@ -2451,7 +2452,7 @@ function panePyg(){
       ...[r.first,...r.alts].map((t,k)=>P('첫 메시지 '+(k+1),t)),P('대화 예시',r.examples),
       h('div',{class:'tools'},
         BTN('저장하고 편집',()=>{const c=fixChar(r);S.chars.unshift(c);pyg.res=null;pyg.idea='';pyg.genres=[];pyg.step=1;save();view.edit=c.id;view.sub=null;renderPane();toast('「'+c.name+'」을(를) 만들었어요')}),
-        BTN('다시 빚기',pygMake,1),BTN('생각 고치기',()=>{pyg.res=null;renderPane()},1))]};
+        BTN('영어로 번역',()=>openTr('pyg'),1),BTN('다시 빚기',pygMake,1),BTN('생각 고치기',()=>{pyg.res=null;renderPane()},1))]};
   }
   if(pyg.step===1)return{title:'피그말리온',body:genreStep()};
   const ta=h('textarea',{rows:5,class:'ag','aria-label':'만들고 싶은 캐릭터',placeholder:'대충 적어도 돼요.\n예: 연구소를 탈출한 초지능 로봇 피피. {{user}}를 세상에서 제일 사랑함. 다정하고 장난기 많은데 질투도 조금 있음.'});
@@ -2467,6 +2468,78 @@ function panePyg(){
     seg('분량',Object.entries(PYG_LEN).map(([k,v])=>[k,v[0]]),'len'),
     h('div',{class:'tools'},BTN('빚기',pygMake)),
     NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요.')]};
+}
+/* ---------- 영어로 번역: 직역투 없이, 영어로 처음 쓴 것처럼 (미국 / 영국) ---------- */
+const tr={src:null,variant:'us',loading:false,res:null};
+const TR_V={
+  us:['미국 영어','American English',`Use American spelling (color, realize, center, gray), American vocabulary (apartment, sidewalk, cookie, mom, fall, trash) and American idioms and rhythm.`],
+  uk:['영국 영어','British English',`Use British spelling (colour, realise, centre, grey, travelling), British vocabulary (flat, pavement, biscuit, mum, autumn, rubbish, queue) and British idioms and rhythm. Lean into British understatement and dry wit only where it fits the character's voice — never force slang.`]};
+const TR_FIELDS=['name','desc','personality','scenario','first','alts','examples','system','post'];
+function trSrc(){return tr.src==='pyg'?pyg.res:S.chars.find(x=>x.id===tr.src)}
+function openTr(src){tr.src=src;tr.res=null;tr.loading=false;view.edit='tr';view.sub=null;renderPane()}
+async function trRun(){
+  const c=trSrc();if(!c)return;
+  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
+  const V=TR_V[tr.variant],inp={};for(const k of TR_FIELDS)inp[k]=c[k]??(k==='alts'?[]:'');
+  tr.loading=true;tr.res=null;renderPane();
+  const sys=['You are a native '+V[1]+' novelist and localization writer. Rewrite the Korean roleplay character card below in '+V[1]+', as if it had been written in English from the very start. This is transcreation, not word-for-word translation.',
+    '## PRIORITY (when they conflict)',
+    '1) The original meaning, nuance, subtext and emotional tone. 2) Natural, idiomatic '+V[1]+'. 3) Closeness to the original wording — this matters least.',
+    '## ENGLISH VARIANT',
+    V[2],
+    '## ABSOLUTELY NO TRANSLATIONESE',
+    '- Never mirror Korean sentence structure, word order or sentence length. Restructure freely: merge, split or reorder sentences so they flow the way a native writer would write them.',
+    '- Drop subjects, particles and connectors that are needed in Korean but sound stiff in English.',
+    '- When an English word or idiom captures the same nuance, use it instead of a literal rendering. Bad: "has a different grain" (결이 다르다). Good: "has a different feel" / "isn\'t quite the same".',
+    '- Turn Korean onomatopoeia and mimetic words into vivid English verbs or adjectives. Bad: "bounces tong-tong" (통통 튄다). Good: "bubbly, full of bounce".',
+    '- Convey Korean sentence-ending tone (~거든, ~잖아, ~네, ~지) through rhythm, contractions and word choice — never with literal filler.',
+    '- Express Korean honorific or casual speech levels through register and word choice (formal vs. relaxed), not by explaining them.',
+    '## DIALOGUE',
+    'Every spoken line (opening messages, Speech Examples, example dialogue) must sound like something a native English-speaking actor would actually say. Adapt verbal quirks and catchphrases so they still land in English rather than translating them literally.',
+    '## KEEP EXACTLY AS IS',
+    '- JED markdown headers (#), field labels ("- Label:"), <{{char}}> / </{{char}}> tags, <START> lines, and the {{char}} / {{user}} placeholders.',
+    '- Formatting markers: *actions* in asterisks and "dialogue" in straight double quotes (even in British English). Write inner thoughts in curly single quotes ‘like this’, and use straight apostrophes (\') for contractions such as don\'t.',
+    '- Names: romanize Korean names once and use that spelling consistently (e.g. 한서린 → Han Seo-rin). Korean cultural terms with no English equivalent (e.g. 갓, 한복) stay romanized (gat, hanbok); add a few words of context only if a reader would be lost.',
+    '- Empty fields stay empty. Keep the same number of opening messages in "first" and "alts".',
+    '## FINAL CHECK',
+    'Before answering, reread everything as a demanding native English editor. Rewrite any phrase that sounds translated, stiff or unnatural, while keeping the nuance intact.',
+    'Reply with JSON only, no explanation, using exactly the same keys as the input. Escape line breaks as \\n.'].join('\n');
+  try{
+    const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:JSON.stringify(inp)}],Math.min(32000,Math.max(6000,Math.round(tok(JSON.stringify(inp))*2.2)+1500))));
+    const s=x=>typeof x==='string'?x:'';
+    tr.res={};for(const k of TR_FIELDS)tr.res[k]=k==='alts'?(Array.isArray(r.alts)?r.alts.map(s):[]):s(r[k]);
+    if(!tr.res.desc&&!tr.res.name)throw fail('AI 답을 읽지 못했어요. 다시 번역해 봐요.');
+    if(!tr.res.name)tr.res.name=c.name;
+  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 번역해 봐요.':'번역하지 못했어요. 잠시 후 다시 해 봐요.'),3500)}
+  tr.loading=false;if(S&&view.edit==='tr')renderPane();
+}
+function paneTr(){
+  const c=trSrc(),back=()=>{view.edit=tr.src==='pyg'?'pyg':tr.src;tr.res=null;renderPane()};
+  if(!c){view.edit=null;return paneChars()}
+  if(tr.loading)return{title:'영어로 번역',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:TR_V[tr.variant][0]+'로 다시 쓰고 있어요…'})),
+    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();tr.loading=false;renderPane()},1))]};
+  if(tr.res){
+    const r=tr.res,P=(label,t)=>t&&t.trim()?h('div',{class:'f'},h('span',{text:label}),h('p',{class:'pygv',text:t})):null;
+    const tag=tr.variant==='uk'?'UK':'US';
+    const apply=()=>{for(const k of TR_FIELDS)c[k]=r[k]};
+    return{title:'영어로 번역',body:[NOTE(TR_V[tr.variant][0]+'로 다시 썼어요. 마음에 들면 골라 주세요.'),
+      P('Name',r.name),P('Description',r.desc),P('Personality',r.personality),P('Scenario',r.scenario),
+      ...[r.first,...r.alts].map((t,k)=>P('First Message '+(k+1),t)),P('Example Dialogue',r.examples),P('System Prompt',r.system),P('Post-History Instructions',r.post),
+      h('div',{class:'tools'},
+        tr.src==='pyg'?BTN('이걸로 바꾸기',()=>{apply();tr.res=null;view.edit='pyg';renderPane();toast('영어로 바꿨어요')})
+          :BTN('이걸로 바꾸기',()=>{if(!confirm('원래 한국어 내용이 영어로 바뀌어요. 바꿀까요? (원본을 남기려면 "복사본으로 저장"을 눌러요)'))return;apply();save();tr.res=null;view.edit=c.id;renderPane();toast('영어로 바꿨어요')}),
+        tr.src==='pyg'?null:BTN('복사본으로 저장',()=>{const d=fixChar({...JSON.parse(JSON.stringify(c)),...JSON.parse(JSON.stringify(r)),id:uid(),name:(r.name||c.name)+' ('+tag+')'});
+          S.chars.splice(S.chars.indexOf(c)+1,0,d);save();tr.res=null;view.edit=d.id;renderPane();toast('영어 복사본을 만들었어요')},1),
+        BTN('다시 번역',trRun,1),BTN('취소',back,1))]};
+  }
+  return{title:'영어로 번역',body:[
+    h('div',{class:'pyghd'},h('h3',{text:'어떤 영어로 바꿀까요?'}),h('p',{text:'「'+(c.name||'캐릭터')+'」 시트를 영어로 처음 쓴 것처럼 다시 써요'})),
+    h('div',{class:'f'},h('span',{text:'영어 종류'}),h('div',{class:'seg'},Object.entries(TR_V).map(([k,v])=>h('button',{type:'button','aria-pressed':String(tr.variant===k),text:v[0],onclick:()=>{tr.variant=k;renderPane()}})))),
+    NOTE(tr.variant==='uk'?'영국식 철자(colour, realise)와 표현(flat, mum, rubbish)을 써요.':'미국식 철자(color, realize)와 표현(apartment, mom, trash)을 써요.'),
+    NOTE('직역투 없이, 원문의 뉘앙스는 그대로 살려서 자연스러운 영어로 써요. 칸 이름, {{char}}·{{user}}, *행동*·"대사" 표시는 그대로 둬요.'),
+    h('div',{class:'tools'},BTN('번역하기',trRun),BTN('돌아가기',back,1)),
+    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 결과는 먼저 보여 주고, 바꿀지 복사본으로 남길지 골라요.')]};
 }
 /* 캐릭터 편집: 기본 → 이야기 시작 → 말투 익히기 → 고급(접힘) */
 let charAdv=false;
@@ -2522,7 +2595,8 @@ function charEd(c){
     c.notes?h('p',{class:'note',text:'제작자 메모: '+c.notes}):null,
     h('div',{class:'tools'},BTN('이 캐릭터와 새 대화',()=>{newChat(c.id);dlg.close()}),
       BTN('복제',()=>{const d=fixChar({...JSON.parse(JSON.stringify(c)),id:uid(),name:c.name+' (복사본)'});S.chars.splice(S.chars.indexOf(c)+1,0,d);save();view.edit=d.id;renderPane();toast('복사본을 만들었어요')},1),
-      BTN('카드로 내보내기',()=>exportCard(c),1)),
+      BTN('카드로 내보내기',()=>exportCard(c),1),
+      BTN('영어로 번역',()=>openTr(c.id),1)),
     h('div',{class:'tools danger'},h('button',{class:'ab del',type:'button',text:'캐릭터 삭제',
       onclick:()=>{if(confirm('「'+c.name+'」 캐릭터를 지울까요? 이 캐릭터와 나눈 대화는 남아요.')){S.chars.splice(S.chars.indexOf(c),1);save();view.edit=null;renderPane();sub()}}}))];
 }
