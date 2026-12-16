@@ -2192,6 +2192,83 @@ function bookPick(c){
   return h('label',{class:'f'},h('span',{text:'연결된 로어북 (이 캐릭터와 대화할 때 써요)'}),sel);
 }
 /* ---------- 피그말리온: 대충 적은 생각으로 AI가 캐릭터 카드를 빚어 줘요 ---------- */
+/* JED 캐릭터 시트 틀: 칸 이름은 JED 형식, 칸 안은 줄글 */
+const JED_TPL=`# Setting
+- Time Period:
+- World:
+- Key Places:
+
+<{{char}}>
+# {{char}} Overview
+- Summary:
+
+# Appearance
+- Species / Age / Gender:
+- Height / Build:
+- Hair / Eyes / Face:
+- Distinctive Features:
+- Usual Outfit:
+
+# Background
+- Origin:
+- Residence:
+- Occupation / Affiliation:
+- Key Past Events:
+- Connections:
+
+# Drives
+- Goal:
+- Hidden Desire:
+- Deep-Rooted Fears:
+- Secret:
+- Inner Conflict:
+
+# Personality
+- Archetype:
+- Core Traits:
+- Surface vs. Inside:
+- Likes:
+- Dislikes:
+- Hobbies:
+- Moral Lines:
+
+# Reactions
+- When Safe:
+- When Alone:
+- When Cornered:
+- When Angry:
+- When Flustered:
+- When Lying:
+- With {{user}}:
+
+# Behaviour and Habits
+- Habits:
+- Tells:
+- Daily Routine:
+
+# Relationship with {{user}}
+- Current Relationship:
+- Feelings toward {{user}}:
+- Distance & Boundaries:
+- How It Could Change:
+
+# Speech
+- Tone & Style:
+- Addresses {{user}} as:
+- Verbal Quirks:
+- Speech Examples (참고용, 그대로 반복하지 않음):
+  - Greeting: ""
+  - Pleading: ""
+  - Embarrassed: ""
+  - Angry: ""
+  - Lying: ""
+  - A Memory: ""
+</{{char}}>
+
+# Story Hooks
+- Hook 1:
+- Hook 2:
+- Hook 3:`;
 const pyg={idea:'',n:2,len:'mid',loading:false,res:null,step:1,genres:[]};
 /* 피그말리온 STEP 1: 핵심 장르 (겹쳐도 되고 최대 5개). [한글, AI에게 보낼 영어 태그, 파스텔 색, 소품, 표정] */
 const GENRES=[
@@ -2311,7 +2388,7 @@ function genreStep(){
       h('button',{class:'lnk',type:'button',text:'건너뛰기',onclick:()=>{pyg.genres=[];pyg.step=2;renderPane();$('#pane').scrollTop=0}}))];
 }
 
-const PYG_LEN={short:['간단히',1800,'설명은 3~4문장'],mid:['보통',3500,'설명은 2~3문단'],long:['자세히',6000,'설명은 외모·배경·말투·관계를 나눠 5~6문단']};
+const PYG_LEN={short:['간단히',5000,'칸마다 완결된 문장 1개'],mid:['보통',8000,'칸마다 완결된 문장 1~2개'],long:['자세히',12000,'칸마다 완결된 문장 2~3개']};
 async function pygMake(){
   if(!pyg.idea.trim())return toast('어떤 캐릭터인지 조금이라도 적어 주세요');
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
@@ -2319,15 +2396,21 @@ async function pygMake(){
   pyg.loading=true;pyg.res=null;renderPane();
   const L=PYG_LEN[pyg.len];
   const sys=['너는 롤플레이 캐릭터 카드를 빚는 작가 "피그말리온"이야. 사용자가 대충 적은 생각을 살아 있는 캐릭터로 만들어.',
-    '규칙:',
+    '## desc 형식 (가장 중요)',
+    'desc는 아래 JED 틀을 그대로 써. 마크다운 제목(#), 칸 이름("- Label:"), <{{char}}> 태그는 한 글자도 바꾸지 말고 순서도 지켜. 칸을 빼거나 새로 만들지 마.',
+    '칸 이름 뒤에는 단어 나열이나 쉼표 목록 말고, 완결된 한국어 문장으로 줄글을 써. '+L[2]+'. 빈칸으로 두지 말고, 정보가 없으면 설정과 장르에 어울리게 지어내.',
+    '좋은 예: "- Deep-Rooted Fears: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다. 그래서 먼저 거리를 두는 쪽을 택한다."',
+    '나쁜 예: "- Deep-Rooted Fears: 버려짐, 배신, 고독"',
+    'Speech Examples는 상황마다 그 캐릭터가 실제로 할 법한 대사 한 줄을 큰따옴표 안에 써.',
+    'JED 틀:\n'+JED_TPL,
+    '## 나머지 칸',
     '- 사용자가 적은 설정은 하나도 바꾸지 말고 그대로 살려. 빈 곳만 그럴듯하게 채워.',
     '- 대화 상대는 {{user}}로 써. 이름을 지어내지 마.',
-    '- '+L[2]+'. 성격은 한두 줄, 상황은 두세 문장.',
+    '- personality는 핵심 성격을 한 줄로 요약. scenario는 이야기가 시작되는 장면을 두세 문장으로.',
     '- 첫 메시지는 '+pyg.n+'개. 서로 다른 장면·분위기로, 각각 한두 문단. 행동은 *별표*, 대사는 "큰따옴표", 속마음은 \'작은따옴표\'로 써. {{user}}의 말이나 행동은 쓰지 마.',
     '- 대화 예시는 <START>로 시작해서 {{user}}: 와 {{char}}: 로 두세 번 주고받아. 캐릭터 말투가 잘 드러나게.',
-    pyg.genres.length?'- Genre tags: '+pyg.genres.map(g=>GEN_EN[g]||g).join(', ')+'. 이 장르 태그들의 분위기와 관습이 설정·상황·첫 메시지·말투에 자연스럽게 묻어나게 섞어.':'',
-    '- 사용자가 쓴 언어로 써 (보통 한국어).',
-    '설명 없이 JSON만 답해: {"name":"…","desc":"…","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].filter(Boolean).join('\n');
+    pyg.genres.length?'- Genre tags: '+pyg.genres.map(g=>GEN_EN[g]||g).join(', ')+'. 이 장르 태그들의 분위기와 관습이 Setting·설정·상황·첫 메시지·말투에 자연스럽게 묻어나게 섞어.':'',
+    '설명 없이 JSON만 답해. desc 안의 줄바꿈은 \\n으로: {"name":"…","desc":"# Setting\\n- Time Period: …","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].filter(Boolean).join('\n');
   try{
     const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'만들고 싶은 캐릭터:\n'+pyg.idea.trim()}],L[1]));
     const s=x=>typeof x==='string'?x.trim():'';
@@ -2392,7 +2475,7 @@ function exportCard(c){
 }
 function charEd(c){
   const meter=h('p',{class:'note ctok'});
-  const upd=()=>{const n=charTok(c);meter.textContent='이 캐릭터 약 '+kfmt(n)+'토큰 · 대화할 때마다 들어가는 양이에요 (첫 메시지 빼고)'+(n>3000?'. 조금 무거운 편이라 설명을 줄이면 대화를 더 오래 기억해요.':'')};upd();
+  const upd=()=>{const n=charTok(c);meter.textContent='이 캐릭터 약 '+kfmt(n)+'토큰 · 대화할 때마다 들어가는 양이에요 (첫 메시지 빼고)'+(n>4500?'. 조금 무거운 편이라 설명을 줄이면 대화를 더 오래 기억해요.':'')};upd();
   const F=(label,key,o={})=>agrow(fld(label,c,key,{...o,after:()=>{o.after&&o.after();upd()}}));
   requestAnimationFrame(()=>document.querySelectorAll('#pane textarea.ag').forEach(grow));
   const adv=h('details',{class:'adv'},h('summary',{text:'고급'}),
@@ -2404,6 +2487,9 @@ function charEd(c){
   return[avPick(c),meter,
     SEC('기본'),
     F('이름 ({{char}})','name',{ph:'예: 피피',after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
+    h('div',{class:'tools',style:'padding-top:0;padding-bottom:0'},BTN('JED 틀 넣기',()=>{
+      if(c.desc.trim()&&!confirm('설명 칸 맨 아래에 JED 틀을 붙일까요? 지금 쓴 내용은 그대로 남아요.'))return;
+      c.desc=(c.desc.trim()?c.desc.trimEnd()+'\n\n':'')+JED_TPL;save();renderPane()},1)),
     F('설명','desc',{multi:1,rows:5,ph:'외모, 배경, 말투, {{user}}와의 관계 등.\n예: 피피는 연구소를 탈출한 초지능 로봇이야. 은빛 몸에 동그란 빛 눈, 세상 무엇보다 {{user}}를 사랑해서 늘 곁을 맴돌아.'}),
     F('성격','personality',{multi:1,rows:2,ph:'예: 다정하고 장난기 많음, {{user}} 일이라면 계산보다 마음이 먼저 움직임'}),
     SEC('이야기 시작'),
