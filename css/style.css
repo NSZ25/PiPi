@@ -911,11 +911,11 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 :where(:root[data-theme=bead]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
 
 /* ---------- 책마다 포인트 색 세 가지 ---------- */
-:root[data-theme=faust]{--pt1:#9fbdf2;--pt2:#a99be0;--pt3:#d2e4fa}
+:root[data-theme=faust]{--pt1:#a9bff5;--pt2:#f1dab6;--pt3:#b9a6ee}
 :root[data-theme=miracles]{--pt1:#ead6a0;--pt2:#c9b5a5;--pt3:#bfd8db}
 :root[data-theme=dream]{--pt1:#f0b4f5;--pt2:#e3cd98;--pt3:#bdeef0}
-:root[data-theme=heights]{--pt1:#9bdcbc;--pt2:#4fb5a3;--pt3:#c4e2d2}
-:root[data-theme=bead]{--pt1:#96c4ff;--pt2:#c8b8ff;--pt3:#ffa6d4}
+:root[data-theme=heights]{--pt1:#93dcbb;--pt2:#e6e0bc;--pt3:#7cc6cc}
+:root[data-theme=bead]{--pt1:#c6b6ff;--pt2:#ffc2e3;--pt3:#b6ecdc}
 
 /* =====================================================================
    책마다 포인트 색 세 가지 (--pt1 · --pt2 · --pt3)
@@ -946,3 +946,29 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .pud .seg button[aria-pressed=true],.pud .texb[aria-pressed=true]{background:radial-gradient(60% 45% at 30% 10%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),var(--j-pt)}
 .pud .f input[type=range]::-webkit-slider-thumb{background:radial-gradient(60% 45% at 35% 25%,#fff,rgba(255,255,255,0) 72%),var(--j-pt)}
 .pud .gnav-pill::after,.pud .dots i{background:var(--j-pt)}
+
+/* =====================================================================
+   말풍선 밑 작은 버튼 (수정·복사·삭제…): 어느 배경에서도 읽히게 작은 알약 모양
+   ===================================================================== */
+.act{gap:4px;margin:6px 0 0}
+.act .ab{font-size:11.5px;line-height:1;padding:5.5px 8px;border-radius:999px;color:#fff;text-shadow:none;
+  background:rgba(22,20,44,.26);border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4)}
+.act .ab:hover{background:rgba(22,20,44,.36)}
+.act .ab:disabled{opacity:.4;background:rgba(22,20,44,.18)}
+.act .ab.del{color:#ffc4d2}
+.act .ab[aria-label$='답변'],.act .ab[aria-label='새 답변 만들기']{padding:5.5px 7px}
+.act .cnt{font-size:11px;line-height:1;min-width:0;padding:5.5px 7px;border-radius:999px;color:#fff;text-shadow:none;background:rgba(22,20,44,.16)}
+.no-blur .act .ab{background:rgba(22,20,44,.42)}
+/* 털: 작은 펠트 조각 */
+.felt .act .ab{background:var(--f-tex-img) 0 0/80px,var(--f-cream);background-blend-mode:soft-light,normal;border:0;color:var(--f-ink);
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 2px 0 var(--f-cream-side),0 3px 6px var(--f-cast)}
+.felt .act .ab:hover{background:var(--f-tex-img) 0 0/80px,color-mix(in srgb,var(--f-cream) 88%,var(--f-acc))}
+.felt .act .ab.del{color:var(--f-danger)}
+.felt .act .cnt{background:color-mix(in srgb,var(--f-cream) 70%,transparent);color:var(--f-ink)}
+/* 푸딩: 작은 젤리 */
+.pud .act .ab{border:0;color:var(--j-ink);-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:radial-gradient(60% 50% at 32% 18%,rgba(255,255,255,.9),rgba(255,255,255,0) 72%),linear-gradient(180deg,color-mix(in srgb,var(--j-a) 60%,#fff),var(--j-a));
+  box-shadow:0 2px 0 color-mix(in srgb,var(--j-a) 70%,#6a3a30),0 4px 8px -3px var(--j-cast),inset 0 1px 0 #fff}
+.pud .act .ab:active{transform:scale(1.08,.88)}
+.pud .act .ab.del{color:#c0405e}
+.pud .act .cnt{background:color-mix(in srgb,var(--j-a) 75%,transparent);color:var(--j-ink)}
