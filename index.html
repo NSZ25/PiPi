@@ -227,6 +227,25 @@ dialog::backdrop{background:rgba(12,16,38,.26);-webkit-backdrop-filter:blur(3px)
 .f input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35)}
 .f input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2),0 0 12px rgba(187,163,255,.7)}
 .alt{display:flex;gap:6px;align-items:flex-start}
+.pyghd{text-align:center;padding:6px 20px 8px}
+.pyghd small{display:block;font-size:13px;letter-spacing:.08em;color:var(--ink-3);font-weight:600}
+.pyghd h3{margin:6px 0 4px;font-size:22px;line-height:1.3}
+.pyghd p{margin:0;font-size:13px;color:var(--ink-2)}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 16px 6px}
+.gcard{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;min-height:84px;padding:10px 10px 8px;border-radius:18px;border:1.5px solid var(--field-line);background:var(--field);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
+.gcard b{font-size:13.5px;font-weight:700;line-height:1.25;word-break:keep-all}
+.gcard .gb{align-self:flex-end;width:40px;height:37px;transition:transform .25s}
+.gcard .gb svg{width:100%;height:100%;display:block;stroke:none}
+.gcard:active{transform:scale(.96)}
+.gcard.on{border-color:#fff;background:color-mix(in srgb,var(--quote) 22%,var(--field));box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+.gcard.on .gb{transform:scale(1.12) rotate(-6deg)}
+.gcard.on::after{content:"";position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23574a8c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.felt .gcard,.pud .gcard{background:rgba(120,80,90,.07);border-color:transparent}
+.felt .gcard.on,.pud .gcard.on{border-color:color-mix(in srgb,var(--f-acc,#e39ab6) 80%,#fff);background:rgba(255,255,255,.35)}
+.pygnext{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 20px 10px;background:linear-gradient(transparent,rgba(40,30,80,.5) 40%)}
+.felt .pygnext,.pud .pygnext{background:linear-gradient(transparent,rgba(250,240,230,.8) 40%)}
+.pygnext .btn{width:100%;max-width:340px}
+.pygnext .lnk{align-self:center}
 .pygv{white-space:pre-wrap;margin:0;padding:10px 13px;border-radius:14px;background:var(--field);border:1px solid var(--field-line);font-size:15px;line-height:1.6}
 .felt .pygv,.pud .pygv{background:rgba(120,80,90,.07);border-color:transparent}
 .fm{display:flex;gap:8px;align-items:flex-start}
@@ -2160,7 +2179,7 @@ function paneChars(){
   if(view.edit){const c=S.chars.find(x=>x.id===view.edit);if(c)return{title:c.name||'캐릭터',body:charEd(c)};view.edit=null}
   return{body:[
     h('div',{class:'tools'},BTN('+ 새 캐릭터',()=>{const c=fixChar({name:'새 캐릭터'});S.chars.unshift(c);save();view.edit=c.id;view.sub=null;renderPane()}),
-      BTN('피그말리온으로 빚기',()=>{view.edit='pyg';view.sub=null;renderPane()}),
+      BTN('피그말리온',()=>{view.edit='pyg';view.sub=null;renderPane()}),
       BTN('카드 불러오기',()=>pickFile('.png,.json,image/png,application/json',importCard),1)),
     h('p',{class:'note',text:'실리태번 캐릭터 카드(PNG, JSON)를 불러올 수 있어요. 카드 속 로어북도 같이 불러와서 연결해요.'}),
     S.chars.length?h('div',{class:'list'},S.chars.map(c=>h('div',{class:'it'},
@@ -2173,7 +2192,49 @@ function bookPick(c){
   return h('label',{class:'f'},h('span',{text:'연결된 로어북 (이 캐릭터와 대화할 때 써요)'}),sel);
 }
 /* ---------- 피그말리온: 대충 적은 생각으로 AI가 캐릭터 카드를 빚어 줘요 ---------- */
-const pyg={idea:'',n:2,len:'mid',loading:false,res:null};
+const pyg={idea:'',n:2,len:'mid',loading:false,res:null,step:1,genres:[]};
+/* 피그말리온 STEP 1: 핵심 장르 (겹쳐도 되고 최대 3개) */
+const GENRES=[
+  ['판타지',['하이 판타지','다크 판타지','로맨스 판타지','현대 판타지','동양풍 판타지','무협','이세계·환생','회귀·빙의','마법학교','신화·전설']],
+  ['SF',['사이버펑크','스페이스 오페라','AI·로봇','포스트 아포칼립스','디스토피아','시간여행','우주 탐사','바이오펑크','메카']],
+  ['로맨스',['달달 로맨스','혐관 로맨스','계약 연애','소꿉친구','짝사랑','집착 로맨스','오피스 로맨스','재회 로맨스','신분 차이','금단의 사랑']],
+  ['일상 · 학원',['캠퍼스','학원물','일상·힐링','동거','시트콤·코미디','직장물','카페·가게','가족물']],
+  ['스릴 · 액션',['느와르','첩보','범죄·조직','추리·미스터리','서스펜스','액션','생존·서바이벌','복수극','법정·수사','하이스트']],
+  ['어둠',['호러','오컬트·괴담','코즈믹 호러','좀비','뱀파이어','심리 스릴러']],
+  ['시대극',['조선 사극','궁중','경성·근대','빅토리아 시대','중세 기사','스팀펑크','서부극']],
+  ['그 밖에',['아이돌·연예계','스포츠','동화·우화','군대·전쟁','해적·모험','게임 속 세계','음악·밴드']]];
+const GHUE={'판타지':[268,300],'SF':[190,215],'로맨스':[335,355],'일상 · 학원':[95,140],'스릴 · 액션':[18,40],'어둠':[245,285],'시대극':[30,48],'그 밖에':[160,200]};
+const GFACES=['smile','happy','calm','wow','blush','cool','wavy','wink','star','grr','sad'];
+/* 말랑한 얼굴 그림: 모양 3가지 × 표정 여러 개, 장르마다 색이 달라요 */
+function blob(seed,hue,dark){
+  const shape=seed%3,face=GFACES[(seed*7+3)%GFACES.length],fill='hsl('+hue+' '+(dark?'45%':'78%')+' '+(dark?'42%':'64%')+')';
+  const body=shape===0?'<circle cx="13.5" cy="23" r="10"/><circle cx="34.5" cy="23" r="10"/><circle cx="24" cy="13" r="10"/><circle cx="24" cy="32" r="10"/><circle cx="24" cy="23" r="12"/>'
+    :shape===1?'<circle cx="12" cy="13" r="7"/><circle cx="36" cy="13" r="7"/><ellipse cx="24" cy="27" rx="18" ry="14"/>'
+    :'<rect x="5" y="9" width="38" height="30" rx="14"/>';
+  const k='fill="none" stroke="#1d1a24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"',D=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="2.1" fill="#1d1a24"/>';
+  const F={smile:D(19,22)+D(29,22)+'<path '+k+' d="M18 27q6 6 12 0"/>',happy:'<path '+k+' d="M16.5 23q2.5-3 5 0M26.5 23q2.5-3 5 0M18 27q6 6 12 0"/>',
+    calm:D(19,23)+D(29,23)+'<path '+k+' d="M21 28q3 2 6 0"/>',wow:D(19,21)+D(29,21)+'<ellipse cx="24" cy="29" rx="3.6" ry="4" fill="#8a1f2b"/>',
+    blush:'<path '+k+' d="M16.5 23q2.5-3 5 0M26.5 23q2.5-3 5 0M21 28q3 2.5 6 0"/><ellipse cx="14.5" cy="27" rx="2.6" ry="1.6" fill="#ff7fa6" opacity=".8"/><ellipse cx="33.5" cy="27" rx="2.6" ry="1.6" fill="#ff7fa6" opacity=".8"/>',
+    cool:'<path d="M14 20h20v3.5a3 3 0 0 1-3 3h-4.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1-2.5 2.5H17a3 3 0 0 1-3-3z" fill="#1d1a24"/><path '+k+' d="M21 30q3 1.6 6-.5"/>',
+    wavy:'<path '+k+' d="M17 22q2-2 4 0M27 22q2-2 4 0M17 29q1.75-2 3.5 0t3.5 0 3.5 0 3.5 0"/>',
+    wink:D(19,22)+'<path '+k+' d="M26.5 22.5h5M18 27q6 6 12 0"/>',
+    star:'<path fill="#fff6b0" stroke="#1d1a24" stroke-width="1.2" d="M19 18.5l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3zM29 18.5l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z"/><path '+k+' d="M20 29q4 4 8 0"/>',
+    grr:'<path '+k+' d="M16.5 19.5l5 2.5M31.5 19.5l-5 2.5M19 30q5-4 10 0"/>'+D(19.5,24)+D(28.5,24),
+    sad:D(19,23)+D(29,23)+'<path '+k+' d="M19 31q5-5 10 0"/><path d="M15 26q-1.5 2.5 0 3.5t1.5-1.5z" fill="#9fd4ff"/>'};
+  return '<svg viewBox="0 0 48 44" aria-hidden="true"><g fill="'+fill+'">'+body+'</g>'+F[face]+'</svg>';
+}
+function genreStep(){
+  const dark=document.documentElement.classList.contains('felt')||document.documentElement.classList.contains('pud');
+  const pick=g=>{const i=pyg.genres.indexOf(g);if(i>=0)pyg.genres.splice(i,1);else if(pyg.genres.length>=3)return toast('장르는 3개까지 고를 수 있어요');else pyg.genres.push(g);renderPane()};
+  let n=0;
+  return[h('div',{class:'pyghd'},h('small',{text:'STEP 1'}),h('h3',{text:'핵심 장르를 골라주세요'}),h('p',{text:'겹쳐도 돼요 · 최대 3개 ('+pyg.genres.length+'/3)'})),
+    ...GENRES.map(([cat,list])=>{const [h0,h1]=GHUE[cat];return[SEC(cat),h('div',{class:'ggrid'},list.map((g,j)=>{
+      const on=pyg.genres.includes(g),b=h('button',{type:'button',class:'gcard'+(on?' on':''),'aria-pressed':String(on),onclick:()=>pick(g)},h('b',{text:g}),h('span',{class:'gb'}));
+      b.lastChild.innerHTML=blob(n++,Math.round(h0+(h1-h0)*j/Math.max(1,list.length-1)),dark);return b}))]}),
+    h('div',{class:'pygnext'},BTN(pyg.genres.length?'다음 ('+pyg.genres.join(', ')+')':'다음',()=>{pyg.step=2;renderPane();$('#pane').scrollTop=0}),
+      h('button',{class:'lnk',type:'button',text:'건너뛰기',onclick:()=>{pyg.genres=[];pyg.step=2;renderPane();$('#pane').scrollTop=0}}))];
+}
+
 const PYG_LEN={short:['간단히',1800,'설명은 3~4문장'],mid:['보통',3500,'설명은 2~3문단'],long:['자세히',6000,'설명은 외모·배경·말투·관계를 나눠 5~6문단']};
 async function pygMake(){
   if(!pyg.idea.trim())return toast('어떤 캐릭터인지 조금이라도 적어 주세요');
@@ -2188,8 +2249,9 @@ async function pygMake(){
     '- '+L[2]+'. 성격은 한두 줄, 상황은 두세 문장.',
     '- 첫 메시지는 '+pyg.n+'개. 서로 다른 장면·분위기로, 각각 한두 문단. 행동은 *별표*, 대사는 "큰따옴표", 속마음은 \'작은따옴표\'로 써. {{user}}의 말이나 행동은 쓰지 마.',
     '- 대화 예시는 <START>로 시작해서 {{user}}: 와 {{char}}: 로 두세 번 주고받아. 캐릭터 말투가 잘 드러나게.',
+    pyg.genres.length?'- 핵심 장르: '+pyg.genres.join(', ')+'. 이 장르들의 분위기와 관습이 설정·상황·첫 메시지·말투에 자연스럽게 묻어나게 섞어.':'',
     '- 사용자가 쓴 언어로 써 (보통 한국어).',
-    '설명 없이 JSON만 답해: {"name":"…","desc":"…","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].join('\n');
+    '설명 없이 JSON만 답해: {"name":"…","desc":"…","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].filter(Boolean).join('\n');
   try{
     const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'만들고 싶은 캐릭터:\n'+pyg.idea.trim()}],L[1]));
     const s=x=>typeof x==='string'?x.trim():'';
@@ -2208,13 +2270,17 @@ function panePyg(){
       P('이름',r.name),P('설명',r.desc),P('성격',r.personality),P('상황',r.scenario),
       ...[r.first,...r.alts].map((t,k)=>P('첫 메시지 '+(k+1),t)),P('대화 예시',r.examples),
       h('div',{class:'tools'},
-        BTN('저장하고 편집',()=>{const c=fixChar(r);S.chars.unshift(c);pyg.res=null;pyg.idea='';save();view.edit=c.id;view.sub=null;renderPane();toast('「'+c.name+'」을(를) 만들었어요')}),
+        BTN('저장하고 편집',()=>{const c=fixChar(r);S.chars.unshift(c);pyg.res=null;pyg.idea='';pyg.genres=[];pyg.step=1;save();view.edit=c.id;view.sub=null;renderPane();toast('「'+c.name+'」을(를) 만들었어요')}),
         BTN('다시 빚기',pygMake,1),BTN('생각 고치기',()=>{pyg.res=null;renderPane()},1))]};
   }
+  if(pyg.step===1)return{title:'피그말리온',body:genreStep()};
   const ta=h('textarea',{rows:5,class:'ag','aria-label':'만들고 싶은 캐릭터',placeholder:'대충 적어도 돼요.\n예: 연구소를 탈출한 초지능 로봇 피피. {{user}}를 세상에서 제일 사랑함. 다정하고 장난기 많은데 질투도 조금 있음.'});
   ta.value=pyg.idea;ta.oninput=()=>{pyg.idea=ta.value;grow(ta)};requestAnimationFrame(()=>grow(ta));
   const seg=(label,opts,key)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},opts.map(([v,t])=>h('button',{type:'button','aria-pressed':String(pyg[key]===v),text:t,onclick:()=>{pyg[key]=v;renderPane()}}))));
   return{title:'피그말리온',body:[
+    h('div',{class:'pyghd'},h('small',{text:'STEP 2'}),h('h3',{text:'어떤 캐릭터를 빚을까요?'})),
+    h('div',{class:'f'},h('span',{text:'고른 장르'}),h('div',{class:'chips sm'},...(pyg.genres.length?pyg.genres.map(g=>h('i',{class:'chip',text:g})):[h('i',{class:'chip',text:'장르 없이'})]),
+      h('button',{type:'button',class:'chip add',text:'장르 바꾸기',onclick:()=>{pyg.step=1;renderPane()}}))),
     NOTE('만들고 싶은 캐릭터를 대충 적으면, 피그말리온이 이름·설명·성격·상황·첫 메시지·대화 예시까지 빚어 줘요. 적은 설정은 그대로 살리고 빈 곳만 채워요.'),
     h('label',{class:'f'},h('span',{text:'어떤 캐릭터?'}),ta),
     seg('첫 메시지 개수',[[1,'1개'],[2,'2개'],[3,'3개']],'n'),
