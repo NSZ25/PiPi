@@ -1554,16 +1554,63 @@ function updPane(kind){
       BTN('취소',()=>{pend=null;view.edit=null;renderPane()},1))]};
 }
 
+/* ---------- 백업 · 복원: 비밀번호로 잠근 파일 하나에 전부 담아요 ---------- */
+const bk={pw:'',pw2:'',keys:false,file:null,ipw:'',busy:false};
+async function makeBackup(){
+  if(bk.pw.length<4){toast('백업 비밀번호를 4자 이상 써 주세요');return}
+  if(bk.pw!==bk.pw2){toast('비밀번호 확인이 달라요');return}
+  bk.busy=true;renderPane();
+  try{
+    const d=JSON.parse(JSON.stringify(S,(k,v)=>k==='node'?undefined:v));
+    if(!bk.keys)d.cfg.keys={anthropic:'',openai:'',custom:''};
+    const sl=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(bk.pw,sl);
+    const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TE.encode(JSON.stringify(d))));
+    const day=new Date().toISOString().slice(0,10);
+    download('PiPi 백업 '+day+'.json',{type:'pipi-backup',v:1,at:Date.now(),keys:bk.keys,s:toB(sl),i:toB(iv),c:toB(c)});
+    bk.pw=bk.pw2='';toast('백업 파일을 만들었어요. 비밀번호는 꼭 기억해 둬요!',3500);
+  }catch(e){toast('백업을 만들지 못했어요')}
+  bk.busy=false;renderPane();
+}
+async function restoreBackup(){
+  if(!bk.file){toast('백업 파일을 먼저 골라 주세요');return}
+  bk.busy=true;renderPane();let d;
+  try{const j=await readJSON(bk.file);if(!j||j.type!=='pipi-backup')throw 1;
+    const k=await derive(bk.ipw,fromB(j.s));d=JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB(j.i)},k,fromB(j.c))));
+  }catch(e){bk.busy=false;renderPane();toast(e===1?'PiPi 백업 파일이 아니에요':'비밀번호가 틀렸거나 파일이 망가졌어요',3000);return}
+  bk.busy=false;
+  const n=(d.chats||[]).length,c=(d.chars||[]).length;
+  if(!confirm('백업으로 바꿀까요? 지금 있는 대화·캐릭터·설정이 전부 백업 내용(대화 '+n+'개, 캐릭터 '+c+'명)으로 바뀌어요.')){renderPane();return}
+  const keep=S.cfg.keys;
+  S=d&&d.v===3?norm(d):fresh(d||{});
+  for(const p in keep)if(!S.cfg.keys[p])S.cfg.keys[p]=keep[p];
+  bk.file=null;bk.ipw='';pend=null;save();applyTheme();sub();render();
+  view={tab:'chats',edit:null,sub:null};renderPane();toast('백업에서 되살렸어요',3000);
+}
+function paneBackup(){
+  const pw=(label,key,ph)=>{const i=h('input',{type:'password',autocomplete:'new-password',placeholder:ph||null});i.value=bk[key];i.oninput=()=>{bk[key]=i.value};return h('label',{class:'f'},h('span',{text:label}),i)};
+  return{body:[
+    NOTE('대화·캐릭터·페르소나·로어북·프리셋·메모리·관계도·테마를 파일 하나로 저장해요. 파일은 백업 비밀번호로 잠겨서, 비밀번호 없이는 아무도 못 열어요. 폰을 바꾸거나 데이터가 지워졌을 때 되살릴 수 있어요.'),
+    SEC('백업 만들기'),
+    pw('백업 비밀번호','pw','4자 이상'),pw('비밀번호 확인','pw2'),
+    SWROW('API 키도 넣기',bk.keys?'파일에 API 키도 같이 담아요':'API 키는 빼고 담아요 (더 안전해요)',bk.keys,v=>{bk.keys=v;renderPane()}),
+    h('div',{class:'tools'},BTN(bk.busy?'잠그는 중…':'백업 파일 만들기',()=>{if(!bk.busy)makeBackup()})),
+    SEC('백업에서 되살리기'),
+    h('div',{class:'tools'},BTN(bk.file?'📄 '+bk.file.name.slice(0,24):'백업 파일 고르기',()=>pickFile('.json,application/json',f=>{bk.file=f;renderPane()}),1)),
+    pw('그 백업의 비밀번호','ipw'),
+    h('div',{class:'tools'},BTN(bk.busy?'여는 중…':'되살리기',()=>{if(!bk.busy)restoreBackup()})),
+    NOTE('되살리면 지금 데이터는 백업 내용으로 바뀌어요. 백업에 API 키가 없으면 지금 쓰는 키는 그대로 둬요. 앱 잠금 비밀번호는 바뀌지 않아요.')]};
+}
+
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북']];
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['backup','백업']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
 const SOLO={api:'API',presets:'프롬프트',theme:'테마',mem:'메모리',rel:'관계'};
 function openMenu(tab){if(!S)return;view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,theme:paneTheme,api:paneApi,mem:paneMem,rel:paneRel})[view.tab]();
+  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,theme:paneTheme,api:paneApi,mem:paneMem,rel:paneRel,backup:paneBackup})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
