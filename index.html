@@ -2201,6 +2201,7 @@ const JED_TPL=`# Setting
 <{{char}}>
 # {{char}} Overview
 - Summary:
+- Core Truths:
 
 # Appearance
 - Species / Age / Gender:
@@ -2208,6 +2209,7 @@ const JED_TPL=`# Setting
 - Hair / Eyes / Face:
 - Distinctive Features:
 - Usual Outfit:
+- Sensory Details:
 
 # Background
 - Origin:
@@ -2215,6 +2217,12 @@ const JED_TPL=`# Setting
 - Occupation / Affiliation:
 - Key Past Events:
 - Connections:
+
+# Abilities & Limits
+- Abilities:
+- Limits & Costs:
+- Knows Well:
+- Doesn't Know:
 
 # Drives
 - Goal:
@@ -2251,11 +2259,14 @@ const JED_TPL=`# Setting
 - Feelings toward {{user}}:
 - Distance & Boundaries:
 - How It Could Change:
+- Pacing:
 
 # Speech
 - Tone & Style:
 - Addresses {{user}} as:
 - Verbal Quirks:
+- Speech Do:
+- Speech Don't:
 - Speech Examples (참고용, 그대로 반복하지 않음):
   - Greeting: ""
   - Pleading: ""
@@ -2399,9 +2410,16 @@ async function pygMake(){
     '## desc 형식 (가장 중요)',
     'desc는 아래 JED 틀을 그대로 써. 마크다운 제목(#), 칸 이름("- Label:"), <{{char}}> 태그는 한 글자도 바꾸지 말고 순서도 지켜. 칸을 빼거나 새로 만들지 마.',
     '칸 이름 뒤에는 단어 나열이나 쉼표 목록 말고, 완결된 한국어 문장으로 줄글을 써. '+L[2]+'. 빈칸으로 두지 말고, 정보가 없으면 설정과 장르에 어울리게 지어내.',
-    '좋은 예: "- Deep-Rooted Fears: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다. 그래서 먼저 거리를 두는 쪽을 택한다."',
+    '좋은 예: "- Deep-Rooted Fears: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다. 그래서 먼저 거리를 두는 쪽을 택한다." / "- Verbal Quirks: 감정이 아주 클 때만 가끔 확률로 말한다."',
     '나쁜 예: "- Deep-Rooted Fears: 버려짐, 배신, 고독"',
     'Speech Examples는 상황마다 그 캐릭터가 실제로 할 법한 대사 한 줄을 큰따옴표 안에 써.',
+    '칸별 규칙:',
+    '- Core Truths: 무슨 일이 있어도 변하지 않는 이 캐릭터의 핵심을 짧은 문장 3~5개로.',
+    '- Sensory Details: 묘사에 쓸 소리·냄새·움직임·빛 같은 감각 재료를 2~3개.',
+    '- Abilities와 Limits & Costs: 능력마다 짝이 되는 한계나 대가를 꼭 붙여. 만능 캐릭터로 만들지 마. Knows Well / Doesn\'t Know에는 잘 아는 것과 서툰 것을 구체적으로.',
+    '- Habits, Tells, Verbal Quirks처럼 반복되는 버릇에는 반드시 빈도를 붙여 ("가끔", "감정이 클 때만", "긴장하면" 등). "항상", "매번", "모든 문장에서" 같은 절대 표현은 쓰지 마.',
+    '- Speech Do / Speech Don\'t: 말투에서 하는 것과 절대 안 하는 것을 구체적으로.',
+    '- Pacing: 비밀과 감정이 어떤 조건에서, 얼마나 천천히 드러나는지 써. 처음부터 다 털어놓지 않게.',
     'JED 틀:\n'+JED_TPL,
     '## 나머지 칸',
     '- 사용자가 적은 설정은 하나도 바꾸지 말고 그대로 살려. 빈 곳만 그럴듯하게 채워.',
