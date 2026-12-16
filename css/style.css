@@ -911,11 +911,11 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 :where(:root[data-theme=bead]){--j-a:#fff1e2;--j-me:#ffc0d6;--j-acc:#cbb6ff;--j-ink:#4b3a48;--j-cast:rgba(70,40,110,.35)}
 
 /* ---------- 책마다 포인트 색 세 가지 ---------- */
-:root[data-theme=faust]{--pt1:#a9bff5;--pt2:#f1dab6;--pt3:#b9a6ee}
+:root[data-theme=faust]{--pt1:#88a5e0;--pt2:#9a8bd2;--pt3:#c8ddf5}
 :root[data-theme=miracles]{--pt1:#ead6a0;--pt2:#c9b5a5;--pt3:#bfd8db}
 :root[data-theme=dream]{--pt1:#f0b4f5;--pt2:#e3cd98;--pt3:#bdeef0}
-:root[data-theme=heights]{--pt1:#93dcbb;--pt2:#e6e0bc;--pt3:#7cc6cc}
-:root[data-theme=bead]{--pt1:#c6b6ff;--pt2:#ffc2e3;--pt3:#b6ecdc}
+:root[data-theme=heights]{--pt1:#6dab8c;--pt2:#2f9486;--pt3:#bbd7c8}
+:root[data-theme=bead]{--pt1:#c3b2f4;--pt2:#f4c2ea;--pt3:#bfe2f4}
 
 /* =====================================================================
    책마다 포인트 색 세 가지 (--pt1 · --pt2 · --pt3)
@@ -972,3 +972,19 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .pud .act .ab:active{transform:scale(1.08,.88)}
 .pud .act .ab.del{color:#c0405e}
 .pud .act .cnt{background:color-mix(in srgb,var(--j-a) 75%,transparent);color:var(--j-ink)}
+/* 연필 하나 → 누르면 펼쳐져요 */
+.act{flex-wrap:nowrap;align-items:flex-start}
+.act.me{flex-direction:row-reverse}
+.act .more{display:flex;flex-wrap:wrap;gap:4px}
+.act.me .more{justify-content:flex-end}
+.act:not(.open) .more{display:none}
+.act.open .more .ab{animation:abin .3s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i,0)*28ms)}
+.act.me.open .more .ab{animation-name:abin-r}
+@keyframes abin{from{opacity:0;transform:translateX(-8px) scale(.8)}}
+@keyframes abin-r{from{opacity:0;transform:translateX(8px) scale(.8)}}
+@media(prefers-reduced-motion:reduce){.act.open .more .ab{animation:none}}
+.act .ab.pen{flex:none;display:grid;place-items:center;width:27px;height:23px;padding:0;transition:background .2s,transform .2s}
+.act .ab.pen svg{width:13px;height:13px;stroke-width:2}
+.act.open .ab.pen{background:var(--pt);border-color:transparent;transform:rotate(-12deg)}
+.felt .act.open .ab.pen{background:var(--f-tex-img) 0 0/80px,var(--f-pt);color:#fff;box-shadow:0 2px 0 var(--f-acc-side),0 3px 6px var(--f-cast)}
+.pud .act.open .ab.pen{background:radial-gradient(60% 50% at 32% 18%,rgba(255,255,255,.85),rgba(255,255,255,0) 72%),var(--j-pt)}

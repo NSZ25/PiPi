@@ -433,20 +433,29 @@ function msgNode(ch,m,last){
   if(genMsg!==m)wrap.append(actions(ch,m,last,pick));
   return wrap;
 }
+/* 말풍선 밑 버튼: 연필 하나만 보이고, 누르면 펼쳐져요 (여러 답변 넘기기 ‹ 1/2 › 는 늘 보여요) */
+const actOpen=new Set();
+const PEN='<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.6 18.8z"/><path d="M13.6 7l3.4 3.4"/><path d="M4 20l4.6-1.2"/></svg>';
 function actions(ch,m,last,pick){
-  const A=[],me=m.role==='user',n=m.sw.length;
+  const A=[],NAV=[],me=m.role==='user',n=m.sw.length;
   const B=(t,f,o={})=>h('button',{class:'ab'+(o.cls?' '+o.cls:''),type:'button',text:t,disabled:!!o.dis,'aria-label':o.al||null,onclick:f});
   if(!me&&last&&pick)A.push(B('다시',()=>regen(ch,m),{al:'AI에게 새 첫 메시지 받기'}));
   else if(!me&&last){
-    A.push(B('‹',()=>{m.i--;save();render()},{dis:m.i<=0,al:'이전 답변'}),h('span',{class:'cnt',text:(m.i+1)+'/'+n}),
-      B('›',()=>{if(m.i<n-1){m.i++;save();render()}else regen(ch,m)},{al:m.i<n-1?'다음 답변':'새 답변 만들기'}),
-      B('다시',()=>regen(ch,m)),B('이어쓰기',()=>more(ch,m)));
+    if(n>1)NAV.push(B('‹',()=>{m.i--;save();render()},{dis:m.i<=0,al:'이전 답변'}),h('span',{class:'cnt',text:(m.i+1)+'/'+n}),
+      B('›',()=>{if(m.i<n-1){m.i++;save();render()}else regen(ch,m)},{al:m.i<n-1?'다음 답변':'새 답변 만들기'}));
+    A.push(B('다시',()=>regen(ch,m)),B('이어쓰기',()=>more(ch,m)));
   }
   if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
   A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
   if(!me)A.push(B('분기',()=>branch(ch,m)));
   A.push(B('삭제',()=>{if(ctrl)return toast('답변이 끝나고 지워 주세요');if(confirm('이 메시지를 지울까요?')){ch.msgs.splice(ch.msgs.indexOf(m),1);ch.updated=Date.now();save();render()}},{cls:'del'}));
-  return h('div',{class:'act'},A);
+  const open=actOpen.has(m.id);
+  const pen=h('button',{class:'ab pen',type:'button','aria-label':open?'메뉴 접기':'수정·복사·삭제 메뉴','aria-expanded':String(open)});
+  pen.innerHTML=PEN;
+  const row=h('div',{class:'act'+(open?' open':'')+(me?' me':'')},pen,NAV,h('div',{class:'more'},A.map((b,i)=>{b.style.setProperty('--i',i);return b})));
+  pen.onclick=()=>{const o=!actOpen.has(m.id);o?actOpen.add(m.id):actOpen.delete(m.id);row.classList.toggle('open',o);
+    pen.setAttribute('aria-expanded',String(o));pen.setAttribute('aria-label',o?'메뉴 접기':'수정·복사·삭제 메뉴')};
+  return row;
 }
 function editMsg(ch,m){
   const bub=m.node.querySelector('.user,.ai'),b=bub.querySelector('.b');bub.classList.add('editing');
