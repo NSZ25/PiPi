@@ -143,6 +143,25 @@ svg.fill{fill:currentColor;stroke:none}
 .ai pre{background:rgba(8,12,30,.45);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;overflow-x:auto;text-shadow:none}
 .ai pre code{background:none;color:#eef1ff;padding:0;font-size:13.5px;line-height:1.55}
 .qt{color:var(--quote)}
+/* 롤플 글: "대사"는 테마 강조색, *행동*은 살짝 흐린 기울임, '속마음'은 테마 보라빛 기울임 + 옅은 띠 */
+.ai .b .qt{font-weight:500}
+.ai .b em{font-style:italic;color:color-mix(in srgb,currentColor 76%,transparent)}
+.ai .b em .qt{font-style:normal}
+.th{--think:color-mix(in srgb,var(--p-purple,#c5b3ff) 62%,#fff);font-style:italic;color:var(--think);background:color-mix(in srgb,var(--think) 15%,transparent);border-radius:7px;padding:0 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.felt .th,.pud .th{--think:#7a62a8;background:color-mix(in srgb,#9b84c9 18%,transparent)}
+.felt .ai .b em,.pud .ai .b em{color:color-mix(in srgb,currentColor 72%,transparent)}
+/* 첫 메시지 고르기 */
+.gpick{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 2px;color:var(--ink-2);text-shadow:0 1px 3px rgba(10,16,40,.3)}
+.gpick .ga{border:0;background:rgba(255,255,255,.12);color:inherit;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font:inherit;font-size:18px;line-height:1}
+.gpick .ga:active{transform:scale(.9)}
+.gpick .gd{display:flex;gap:5px;align-items:center;padding:0 4px}
+.gpick .gd button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:currentColor;opacity:.4;cursor:pointer;transition:width .25s,opacity .25s,background .25s}
+.gpick .gd button[aria-current=true]{width:20px;opacity:1;background:var(--quote)}
+.gpick small{font-size:12px;margin-left:4px}
+.felt .gpick .gd button[aria-current=true],.pud .gpick .gd button[aria-current=true]{background:#b4567a}
+@keyframes gfade{from{opacity:0;transform:translateX(var(--gdx,0))}to{opacity:1;transform:none}}
+.gfade .b{animation:gfade .28s ease-out}
+@media(prefers-reduced-motion:reduce){.gfade .b{animation:none}}
 .err{position:relative;color:var(--danger);font-size:14px;margin-top:6px}
 .cutn{position:relative;font-size:13px;opacity:.72;margin-top:6px}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
@@ -1316,6 +1335,8 @@ function md(t){
   return t.split('```').map((p,i)=>{
     if(i%2){const n=p.indexOf('\n');return '<pre><code>'+esc((n>=0?p.slice(n+1):p).replace(/\n$/,''))+'</code></pre>'}
     let h=esc(p).replace(/"[^"\n]+"|“[^”\n]+”/g,m=>'<span class=qt>'+m+'</span>')
+      /* 작은따옴표는 속마음 (낱말 안의 아포스트로피 don't 같은 건 건드리지 않아요) */
+      .replace(/‘[^’\n]+’|(^|[\s(\[>…—~])('[^'\n]{1,120}?')(?=[\s.,!?…~)\]<—]|$)/gm,(m,pre,q)=>q?pre+'<span class=th>'+q+'</span>':'<span class=th>'+m+'</span>')
       .replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*\n]*)\*/g,'$1<em>$2</em>');
     h=h.replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^#{1,2} (.+)$/gm,'<h3>$1</h3>');
     h=h.replace(/(?:^[-*] .+(?:\n|$))+/gm,m=>'<ul>'+m.trim().split('\n').map(l=>'<li>'+l.slice(2)+'</li>').join('')+'</ul>\n\n');
@@ -1354,19 +1375,37 @@ function render(){auxDot();if(!$('#auxp').hidden)drawAuxPop();
   const ch=chat(),ms=ch?ch.msgs:[];$('#empty').hidden=ms.length>0;
   ms.forEach((m,k)=>box.append(msgNode(ch,m,k===ms.length-1)));scroll();
 }
+const isGreet=(ch,m)=>!!(ch&&ch.charId&&m.role==='assistant'&&ch.msgs[0]===m);
+function pickGreet(ch,m,i,dir){if(ctrl)return;const n=m.sw.length;m.i=(i+n)%n;m.gdx=dir;m.cut=-1;save();render()}
 function msgNode(ch,m,last){
   const me=m.role==='user',c=charOf(ch);
   const wrap=h('div',{class:'m '+(me?'u':'a')});
   if(!me)wrap.append(h('div',{class:'nm'},avatarEl(c||{name:'AI'},26),h('span',{text:c?c.name:'AI'})));
   wrap.append(h('div',{class:me?'user':'ai'},h('div',{class:'b'})));
   m.node=wrap;paint(m);
-  if(genMsg!==m)wrap.append(actions(ch,m,last));
+  const pick=genMsg!==m&&last&&isGreet(ch,m)&&m.sw.length>1;
+  if(pick){
+    if(m.gdx){wrap.classList.add('gfade');wrap.style.setProperty('--gdx',(m.gdx>0?24:-24)+'px');delete m.gdx}
+    const n=m.sw.length;
+    wrap.append(h('div',{class:'gpick',role:'group','aria-label':'첫 메시지 고르기'},
+      h('button',{type:'button',class:'ga',text:'‹','aria-label':'이전 첫 메시지',onclick:()=>pickGreet(ch,m,m.i-1,-1)}),
+      h('span',{class:'gd'},m.sw.map((_,j)=>h('button',{type:'button','aria-label':'첫 메시지 '+(j+1),'aria-current':String(j===m.i),onclick:()=>pickGreet(ch,m,j,j>m.i?1:-1)}))),
+      h('button',{type:'button',class:'ga',text:'›','aria-label':'다음 첫 메시지',onclick:()=>pickGreet(ch,m,m.i+1,1)}),
+      h('small',{text:'첫 메시지 '+(m.i+1)+' / '+n})));
+    /* 말풍선을 옆으로 밀어도 넘어가요 */
+    let sx=null,sy=0;const bub=wrap.querySelector('.ai');
+    bub.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+    bub.addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)pickGreet(ch,m,m.i+(dx<0?1:-1),dx<0?1:-1)},{passive:true});
+  }
+  if(genMsg!==m)wrap.append(actions(ch,m,last,pick));
   return wrap;
 }
-function actions(ch,m,last){
+function actions(ch,m,last,pick){
   const A=[],me=m.role==='user',n=m.sw.length;
   const B=(t,f,o={})=>h('button',{class:'ab'+(o.cls?' '+o.cls:''),type:'button',text:t,disabled:!!o.dis,'aria-label':o.al||null,onclick:f});
-  if(!me&&last){
+  if(!me&&last&&pick)A.push(B('다시',()=>regen(ch,m),{al:'AI에게 새 첫 메시지 받기'}));
+  else if(!me&&last){
     A.push(B('‹',()=>{m.i--;save();render()},{dis:m.i<=0,al:'이전 답변'}),h('span',{class:'cnt',text:(m.i+1)+'/'+n}),
       B('›',()=>{if(m.i<n-1){m.i++;save();render()}else regen(ch,m)},{al:m.i<n-1?'다음 답변':'새 답변 만들기'}),
       B('다시',()=>regen(ch,m)),B('이어쓰기',()=>more(ch,m)));
@@ -2332,6 +2371,8 @@ function paneTheme(){
     h('div',{class:'texs',role:'group','aria-label':'질감'},TEX.map(x=>h('button',{type:'button',class:'texb','aria-pressed':String(S.ui.tex===x.id),
       onclick:()=>{if(S.ui.tex===x.id)return;S.ui.tex=x.id;applyTheme(true);save();renderPane()}},(()=>{const s=h('span',{class:'txs '+x.id,'aria-hidden':'true'});s.innerHTML=TEXI[x.id];return s})(),x.name,h('small',{text:x.desc})))),
     h('p',{class:'note',text:'빛은 테마마다 따로 들어 있어요. 아이폰 설정의 "동작 줄이기"를 켜 두면 빛이 움직이지 않아요.'}),
+    h('p',{class:'sec',text:'롤플 글 표시'}),
+    h('p',{class:'note',text:'AI 답변 속 "대사"는 테마 강조색, *행동*은 흐린 기울임, \'속마음\'(작은따옴표)은 보랏빛 띠로 보여요. AI가 속마음을 작은따옴표로 쓰게 하려면 프롬프트에 한 줄 적어 주세요.'}),
     h('p',{class:'sec',text:'글자 · 고급'}),
     h('label',{class:'f'},h('span',{},'글자 크기 · ',fv),fs),
     h('label',{class:'f'},h('span',{text:'내 CSS (고급)'}),css),
