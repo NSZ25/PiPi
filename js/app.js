@@ -1976,6 +1976,11 @@ const GEN_OPT={
   actions:['행동 표기',[['plain_prose','줄글'],['asterisks','*별표*']]],
   thoughts:['속마음',[['hidden','숨김'],['visible','표시']]],
   size:['프롬프트 분량',[['lean','짧게'],['standard','보통'],['rich','길게']]]};
+/* 고른 칩이 AI에게 어떻게 전해지는지 한 줄로 보여 줘요 (GEN_SYS의 영어 지시와 같은 뜻) */
+const GEN_DESC={
+  narration:{cinematic:'카메라가 따라가듯 장면을 보여 줘요. 감정은 이름 대신 행동·표정·대사로 보여 줘요.',literary:'속마음과 비유를 살려 소설처럼 깊게 써요. 중요한 순간은 길게 머물러요.',dry:'꾸밈 없이 짧고 절제된 문장으로 써요.',lite:'라이트노벨·웹소설처럼 가볍고 빠르게 읽히게 써요.'},
+  dialogue:{naturalistic:'캐릭터마다 말버릇이 다르고, 끊기거나 돌려 말하기도 해요.',lean:'말수가 적고, 하고 싶은 말을 다 하지 않아요.',theatrical:'감정을 크게 싣고 극적으로 말해요.',anime:'감탄사·말버릇이 많은 애니메이션 말투예요.'},
+  moods:{card_default:'캐릭터 카드의 분위기를 따라가요.',comedic:'상황과 캐릭터로 웃겨요.',dramatic:'진지한 감정과 갈등이 중심이에요.',epic:'스케일이 크고 운명 같은 이야기예요.',gothic:'어둡고 낭만적인 으스스함이에요.',dreamy:'흐릿하고 꿈같은 감각이에요.',suspenseful:'정보를 숨기며 긴장을 이어 가요.',grimdark:'세상이 가혹하고 선택에 대가가 따라요.',lighthearted:'따뜻하고 편안한 작은 행복이에요.',intimate:'설레는 긴장감과 가까워지는 마음이에요.'}};
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
@@ -2030,10 +2035,20 @@ Relationship tone (pick one): friendship = bonds deepen without romance; realist
 Narration (pick one)
 - cinematic: Narrate like a camera following the focal character: concrete nouns, strong verbs, one sharp sensory detail rather than decoration. Show feelings through action, image, and speech instead of naming them. Paragraph breaks work as cuts.
 - literary: Rich interiority (conveyed through perception, memory, and implication when thoughts are hidden) and controlled figurative language; let important moments breathe.
-- dry: Spare, understated sentences; trust the reader; humor through deadpan detail.
-- lite: Light, quick, easy to read; short paragraphs; keep the momentum.
-Mood (up to two): fold the chosen moods into word choice, imagery, and what the narration lingers on. card_default = follow the card's tone.
-Point of view and tense: state them exactly as chosen. char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you"; in Korean, 너 or 당신 to suit the tone; third = by name).
+- dry: Spare, understated sentences with few adjectives and no flourishes; trust the reader to feel what is not spelled out.
+- lite: Light and breezy like a light novel or web novel: short paragraphs, quick rhythm, easy words; playful asides are welcome; keep the momentum.
+Mood (up to two): fold the chosen moods into word choice, imagery, and what the narration lingers on. Moods set tone only; they never raise the romance or violence intensity.
+- card_default: follow the card's own tone.
+- comedic: humor from character, timing, and situation; let funny things happen and land them cleanly.
+- dramatic: serious emotional stakes; conflict between people, wants that collide, feelings that matter.
+- epic: grand scale and high stakes; vivid set pieces, a sense of history and destiny.
+- gothic: dark, romantic dread; old places, secrets, decay, beauty with menace.
+- dreamy: soft, hazy, slightly surreal; light, color, and sensation over hard edges.
+- suspenseful: steady tension; withhold information, plant threats, end beats on unease.
+- grimdark: bleak and morally grey; a harsh world, hard choices, costly consequences.
+- lighthearted (shown to the user as healing): warm, gentle, comforting; low stakes, kindness, small joys, cozy moments.
+- intimate (shown to the user as romantic): romantic tension and emotional closeness; lingering looks, charged silences, small gestures.
+Point of view and tense: state them exactly as chosen. tense present = present-tense narration (Korean endings like ~한다); past = past-tense narration (~했다). char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you"; in Korean, 너 or 당신 to suit the tone; third = by name).
 
 Dialogue (pick one)
 - naturalistic: Each character has their own vocabulary, rhythm, and habits from the sheet. Use interruptions, fragments, subtext, and silences. Let speech length range from one word to a monologue.
@@ -2187,7 +2202,7 @@ function paneGen(){
   if(pgen.step===1)return{title:T,body:[hd(1,'시점','기본값이 골라져 있어서 그대로 둬도 돼요'),
     seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
   if(pgen.step===2)return{title:T,body:[hd(2,'스타일'),
-    chips('narration'),chips('dialogue'),chips('moods'),seg('pacing'),seg('length'),NOTE('답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
+    chips('narration'),NOTE(GEN_DESC.narration[g.narration]),chips('dialogue'),NOTE(GEN_DESC.dialogue[g.dialogue]),chips('moods'),NOTE(g.moods.map(m=>GEN_OPT.moods[1].find(x=>x[0]===m)[1]+': '+GEN_DESC.moods[m]).join(' ')),seg('pacing'),seg('length'),NOTE('답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
   if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
     SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
     chips('relationship'),seg('romance'),seg('violence'),nav(3)]};
