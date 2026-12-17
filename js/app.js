@@ -41,6 +41,8 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const str=x=>typeof x==='string'?x:'';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* 속성값("…" 안)에 넣을 글자: 따옴표까지 바꿔서 이름 같은 게 명령으로 새어 나가지 못하게 해요 */
+const escA=s=>esc(String(s)).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const fail=m=>Object.assign(new Error(m),{ok:1});
 let S=null,ctrl=null,genMsg=null,stick=true,vk=null,salt=null,lockMode='unlock',hiddenAt=0,q=Promise.resolve(),st,view={tab:'chats',edit:null,sub:null};
 
@@ -1018,9 +1020,9 @@ function relMap(r){
     const pos_=l.aff>=0,w=(1.6+Math.abs(l.aff)/40).toFixed(1),col=pos_?'var(--rl-pos)':'var(--rl-neg)';
     lines+='<path d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+'Q'+mx.toFixed(1)+' '+my.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"'+(pos_?'':' stroke-dasharray="5 5"')+' marker-end="url(#rl-ar'+(pos_?'p':'n')+')" opacity="'+(0.55+Math.abs(l.aff)/250).toFixed(2)+'"/>';
     const tx=(sx+2*mx+ex)/4,ty=(sy+2*my+ey)/4;
-    marks+='<g class="rl-mk" data-l="'+l.id+'" role="button" tabindex="0" aria-label="'+esc(pName(r,l.from)+'에서 '+pName(r,l.to)+' 관계 편집')+'"><circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="13" class="rl-bub"/>'+heartSVG(l.aff).replace('<svg ','<svg x="'+(tx-9).toFixed(1)+'" y="'+(ty-9).toFixed(1)+'" width="18" height="18" style="width:18px;height:18px" ')+'</g>';
+    marks+='<g class="rl-mk" data-l="'+escA(l.id)+'" role="button" tabindex="0" aria-label="'+escA(pName(r,l.from)+'에서 '+pName(r,l.to)+' 관계 편집')+'"><circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="13" class="rl-bub"/>'+heartSVG(l.aff).replace('<svg ','<svg x="'+(tx-9).toFixed(1)+'" y="'+(ty-9).toFixed(1)+'" width="18" height="18" style="width:18px;height:18px" ')+'</g>';
   }
-  const nodes=r.people.map(p=>{const[x,y]=pos[p.id];return '<g class="rl-nd" data-p="'+p.id+'" role="button" tabindex="0" aria-label="'+esc(p.name)+' 편집"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="28" fill="'+mixHex(p.color,'#ffffff',.6)+'" class="rl-face"/>'+faceSVG(p.icon,p.color).replace('<svg ','<svg x="'+(x-25).toFixed(1)+'" y="'+(y-26).toFixed(1)+'" width="50" height="50" style="width:50px;height:50px" ')+'<text x="'+x.toFixed(1)+'" y="'+(y+45).toFixed(1)+'" text-anchor="middle" class="rl-name">'+esc(p.name.slice(0,8))+'</text></g>'}).join('');
+  const nodes=r.people.map(p=>{const[x,y]=pos[p.id];return '<g class="rl-nd" data-p="'+escA(p.id)+'" role="button" tabindex="0" aria-label="'+escA(p.name)+' 편집"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="28" fill="'+mixHex(p.color,'#ffffff',.6)+'" class="rl-face"/>'+faceSVG(p.icon,p.color).replace('<svg ','<svg x="'+(x-25).toFixed(1)+'" y="'+(y-26).toFixed(1)+'" width="50" height="50" style="width:50px;height:50px" ')+'<text x="'+x.toFixed(1)+'" y="'+(y+45).toFixed(1)+'" text-anchor="middle" class="rl-name">'+esc(p.name.slice(0,8))+'</text></g>'}).join('');
   const box=h('div',{class:'rl-map'});
   box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="관계도"><defs>'+
     '<marker id="rl-arp" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--rl-pos)"/></marker>'+

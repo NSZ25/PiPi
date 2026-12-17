@@ -12,6 +12,8 @@
 - 사용자가 "합친 파일 줘" / "파일 하나로" 라고 하면 `python3 build.py`를 돌려 `dist/index.html`을 건넨다. 합친 파일은 원래 단일 파일과 똑같은 보안 정책(CSP: 외부 스크립트 없음)으로 돌아간다.
 - `js/app.js`에 `</script>`, `css/style.css`에 `</style>` 문자열을 넣지 않는다 (합칠 때 깨짐).
 - 외부 스크립트·CDN은 붙이지 않는다. 붙여야 하면 먼저 피피에게 물어본다.
+- 사용자·카드·AI에서 온 글자를 HTML 문자열의 속성값("…")에 넣을 땐 `esc` 말고 꼭 `escA`를 쓴다(따옴표까지 바꿔줌). 가능하면 innerHTML 대신 `h()`로 만든다.
+- index.html CSP의 `script-src`에는 `'unsafe-inline'`을 다시 넣지 않는다(숨은 명령 실행 차단). 합친 파일(dist)만 예외.
 
 ## 보안(CSP) — 피피가 정한 것
 - 보안 때문에 CSP는 **딱 두 파일만** 불러오게 허용한다: `https://nsz25.github.io/PiPi/js/app.js`, `https://nsz25.github.io/PiPi/css/style.css`. `'self'`(같은 주소 전체 허용)는 쓰지 않는다.
