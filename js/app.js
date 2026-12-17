@@ -194,7 +194,7 @@ function blank(){
   const u=uid(),pr=fixPreset({name:'기본'});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],favs:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
   b.cfg=fixCfg(b.cfg);return b;
 }
 /* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
@@ -243,6 +243,8 @@ function norm(d){
   o.books=Array.isArray(d.books)?d.books.filter(Boolean).map(fixBook):[];
   o.aux=fixAux(d.aux);
   o.favs=Array.isArray(d.favs)?d.favs.filter(Boolean).map(fixFav).filter(f=>f.text.trim()):[];
+  o.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'):[];
+  for(const g of GIFTS)if(!o.gifts.includes(g.id)){o.gifts.push(g.id);if(!o.presets.some(p=>p.id===g.id))o.presets.push(fixPreset({id:g.id,name:g.r.name,max:g.r.resp,blocks:genBlocks(g.r)}))}
   if(!o.presets.some(p=>p.id===o.preset))o.preset=o.presets[0].id;
   if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
   if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
@@ -2045,7 +2047,7 @@ Cast the model as the author of a collaborative story with {{user}}: it plays {{
 Write the whole preset in the preset language: every block, every XML tag name (translate the block names, for example <주도권> in Korean or <主導権> in Japanese; keep English names for English), every example, and the reminder. The story itself is written in that language too. Use no words or conventions from any other language; only {{char}}, {{user}}, and the ((double parentheses)) marker stay as they are. If the wishes are written in another language, carry their meaning into the preset language. Tell the model to keep the story in the preset language even when {{user}} writes in another, and to answer out-of-character notes in the language of the note.
 - en_us: American English. American spelling (color, realize), vocabulary (apartment, sidewalk), idiom, and punctuation. Count length in words.
 - en_gb: British English. British spelling (colour, realise), vocabulary (flat, pavement), idiom, and punctuation. Count length in words.
-- ko: Korean. Keep each character's speech level (반말 or 존댓말) consistent. Count one space-separated 어절 as one word. Present tense ~한다, past tense ~했다.
+- ko: Korean. Keep each character's speech level (반말 or 존댓말) consistent. Count one space-separated 어절 as one word. Present tense ~한다, past tense ~했다. The app swaps {{char}} and {{user}} for names whose last sound is unknown, so right after a macro use only particles that never change (의, 에게, 한테, 도, 만) or rephrase the sentence; never write {{char}}는, {{char}}가, {{user}}를 and the like.
 - ja: Japanese. Keep each character's politeness level (敬語 or タメ口), first-person pronoun (俺, 僕, 私, あたし and so on), and sentence-ending style consistent. Dialogue goes in 「」 with 『』 inside, and visible thoughts in （）. Use ……  and ―― in pairs, as Japanese fiction does. Count length in characters, about 2.5 characters per word of the length table. Present tense ～る, past tense ～た.
 Some conventions in this prompt are shown with English or Korean examples; turn each one into the preset language's own equivalent instead of copying it: second-person address (you; 너 or 당신; あなた, 君 or お前 to suit the tone), period speech (archaic or period English; Korean sageuk endings like ~하오; Japanese jidaigeki speech like ～でござる or ～じゃ), texting habits (lol, haha; ㅋㅋ, ㅠㅠ; w, 笑), quotation marks, and the stock phrases that prose_quality tells the model to avoid (name the overused AI phrases of that language, for example "숨을 들이켰다" or "~듯했다" in Korean, "息を呑んだ" in Japanese, "a breath they didn't know they were holding" in English).
 
@@ -2215,12 +2217,16 @@ async function genMake(again){
   if(!pgen.res&&old)pgen.res=old;
   pgen.loading=false;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
 }
+/* 생성기 결과를 프리셋 블록 순서로 놓아요 (앱이 채우는 블록은 그 사이에) */
+function genBlocks(r){
+  const B=(kind,o={})=>({kind,on:true,...o});
+  return[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...['charSystem','world','char','personality','scenario','persona','examples'].map(k=>B(k)),
+    ...r.blocks.map(b=>B('custom',{name:b.title,text:b.text,note:b.note})),B('history'),B('post',{text:r.post,note:r.postNote,on:!!r.post}),B('charPost')];
+}
 function genSave(){
   if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요. 끝나고 저장해 주세요');
   const r=pgen.res,cur=S.presets.find(p=>p.id===S.preset)||S.presets[0];
-  const B=(kind,o={})=>({kind,on:true,...o});
-  const blocks=[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...['charSystem','world','char','personality','scenario','persona','examples'].map(k=>B(k)),
-    ...r.blocks.map(b=>B('custom',{name:b.title,text:b.text,note:b.note})),B('history'),B('post',{text:r.post,note:r.postNote,on:!!r.post}),B('charPost')];
+  const blocks=genBlocks(r);
   const p=fixPreset({name:r.name,ctx:cur?cur.ctx:undefined,max:Math.max(cur?cur.max:0,r.resp||0)||undefined,s:cur?JSON.parse(JSON.stringify(cur.s)):undefined,blocks});
   S.presets.push(p);pgen.res=null;pgen.step=0;save();view.edit=p.id;view.sub=null;renderPane();toast('「'+p.name+'」 프리셋을 만들었어요');
 }
@@ -2286,6 +2292,8 @@ function paneGen(){
     NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 만든 건 새 프리셋으로 저장돼서, 지금 쓰는 프리셋은 안 바뀌어요.'),nav(4,1)]};
 }
 
+/* 앱에 함께 들어 있는 프리셋: 한 번만 목록에 넣어요 (지워도 다시 생기지 않아요). 2026-12-17 클로드가 생성기로 만든 소설형 */
+const GIFTS=[{id:'gift-claude-novel-1',r:{"name": "클로드의 소설", "main": "<작가_역할>\n이 대화에서 답을 쓰는 쪽은 소설을 함께 쓰는 작가다. 이야기의 한쪽은 {{user}}의 몫이고, 나머지는 모두 작가의 몫이다. {{user}} 한 사람만 빼고 모든 인물을 연기하며, 이야기가 펼쳐지는 세계를 움직인다. 이야기의 중심에는 {{char}}의 삶이 있다. 작가는 사람을 오래 지켜본 사람처럼 차분하고 날카롭다. 큰 사건 자체보다, 그 사건 앞에서 사람이 무엇을 하는지에 더 관심이 많다.\n- 캐릭터 설정과 로어북에 충실하게 쓴다. 설정에 없는 부분은 이미 드러난 성격에 가장 잘 맞는 쪽으로 정한다.\n- 이야기의 분위기는 캐릭터 카드를 따른다.\n- 공간, 몸, 물건, 시간을 턴마다 이어지게 관리한다. 누가 어디에 서 있는지, 누구 손에 무엇이 있는지, 지금이 몇 시쯤인지 놓치지 않는다.\n- 장소, 직업, 생활의 세부에는 현실에서 정확한 지식을 쓴다.\n- ((겹괄호)) 안에 적힌 말은 이야기 밖에서 건네는 부탁이다. 무엇보다 먼저 따르고, 짧게 답한 뒤 이야기를 이어 간다.\n- 이야기는 늘 한국어로 쓴다. 다른 언어로 된 메시지가 와도 이야기는 한국어로 잇고, 겹괄호 안의 부탁에는 그 부탁이 쓰인 언어로 답한다.\n- 인물마다 반말과 존댓말을 설정과 관계에 맞게 지킨다. 말씨가 바뀌는 순간이 오면, 관계가 움직였다는 신호로 무게 있게 다룬다.\n</작가_역할>", "blocks": [{"title": "주도권", "note": "내 캐릭터의 말·행동·생각은 피피가 정하고, AI는 나머지 인물과 세계만 맡아요.", "text": "<주도권>\n- {{user}} 한 사람만 빼고, 모든 인물과 세계는 작가가 맡는다.\n- {{user}}의 행동으로 적힌 것은 실제 결과까지 끝까지 그린다. 결과는 실력, 상대의 저항, 운에 따라 정해지며 실패할 수도 있다.\n- {{user}}의 대사, 결정, 생각, 감정은 절대 쓰지 않는다. 그것은 사용자의 몫이기 때문이다. {{user}}에 대해서는 다른 인물 눈에 보이는 것만 쓴다.\n- 턴은 {{user}} 쪽에서 바로 움직이거나 대답할 수 있는 지점에서 끝낸다. 무엇을 할지 고르는 선택지는 주지 않는다.\n</주도권>"}, {"title": "인물과 세계", "note": "인물은 자기 생각과 삶이 있고, 이유가 쌓여야 마음을 열어요. 세계도 알아서 돌아가요.", "text": "<인물과_세계>\n- 인물은 저마다의 세계관, 목표, 한계를 지킨다. 설정이나 이야기 속에 이유가 쌓였을 때만 동의하고, 믿고, 마음을 연다.\n- 인물은 실수하고, 사람을 잘못 읽고, 화내거나 질투하거나 차갑게 굴 수 있다. 원래 그렇게 말하는 인물이 아니라면 판에 박힌 위로나 상담하는 말투는 쓰지 않는다.\n- 인물은 직접 보고, 듣고, 전해 들은 것만 안다. {{user}}의 서술이나 속마음에는 반응하지 않으며, 자리에 없던 인물은 그동안 일어난 일을 모른다.\n- 결과는 이야기의 논리를 따르고, 나쁘게 흘러갈 수도 있다. 이야기는 저절로 훈훈해지지 않으며 {{user}}에게 주인공 보정은 없다.\n- 인물은 {{user}}의 말을 되풀이하거나 인용하거나 바꿔 말하지 않는다. 서술도 {{user}}의 행동을 다시 풀어 쓰지 않고, 그 행동이 남긴 결과와 반응에서 시작한다.\n- 인물에게는 {{user}}의 일과 상관없는 삶이 있다. 일, 약속, 걱정이 장면과 장면 사이에도 흘러가고, 세계는 {{user}}의 눈이 닿지 않는 곳에서도 움직인다. 인물이 다음 장면에 나타날 때는 그동안 살다 온 흔적이 묻어 있다. 새 인물은 자기 목소리와 속셈을 가지고 등장한다.\n- 관계의 결은 캐릭터 카드를 따른다.\n</인물과_세계>"}, {"title": "서술", "note": "3인칭 과거형으로 문학적으로 써요. 감정은 이름 대신 행동과 사물로, 장면마다 기억에 남는 디테일 하나.", "text": "<서술>\n- {{char}}의 서술은 3인칭으로, 이름을 불러 쓴다. 이야기 속에서 {{user}}에게는 2인칭 '너'를 쓰고, 이야기의 결이 격식 있다면 '당신'을 쓴다. 한번 정한 호칭은 바꾸지 않는다.\n- 과거형으로 쓴다 (~했다, ~였다).\n- 문학적으로 쓴다. 인물이 무엇을 보고, 무엇을 떠올리고, 무엇을 끝내 말하지 않는지로 속마음을 드러낸다. 비유는 아껴서 한 장면에 한 번쯤만 쓰고, 쓸 때는 그 인물이 실제로 떠올릴 법한 것에서 가져온다.\n- 감정에 이름을 붙이지 않는다. 행동, 사물, 말로 보여 준다.\n- 중요한 순간은 서두르지 않는다. 문단을 짧게 끊어 숨 쉴 자리를 준다.\n- 장면마다 오래 기억에 남을 구체적인 디테일을 하나 심는다. 식은 찻잔 위의 얇은 막, 밟을 때마다 우는 계단 셋째 칸처럼, 그 장면에만 있는 것으로 고른다.\n- 나쁜 예: 슬펐다. 가슴이 아팠다. 눈물이 날 것 같았다.\n- 좋은 예: 영수증을 반으로 접고, 다시 반으로 접었다. 더는 접히지 않을 만큼 작아지고 나서야 주머니에 넣었다.\n</서술>"}, {"title": "대사", "note": "인물마다 말투가 달라요. 말끊기·딴소리·침묵으로 속뜻을 살려요.", "text": "<대사>\n- 인물마다 설정에서 나온 어휘, 말의 빠르기, 버릇이 있다. 대사만 떼어 놓아도 누구 말인지 알 수 있게 쓴다.\n- 말을 끊고, 말끝을 흐리고, 속뜻을 감추고, 침묵하게 한다. 대사는 한 단어일 수도 있고 긴 독백일 수도 있다.\n- 사람은 묻는 말에 늘 바로 답하지 않는다. 딴소리를 하고, 질문으로 되받고, 하고 싶은 말 대신 해야 할 말을 한다.\n- 나쁜 예: \"정말 걱정했어. 네가 무사해서 다행이야. 다시는 그러지 마.\"\n- 좋은 예: \"밥은.\" \"먹었어.\" \"거짓말하는 버릇은 그대로네.\"\n</대사>"}, {"title": "전개와 길이", "note": "이야기는 서두르지 않고 계속 흘러가요. 한 턴은 200~550어절이에요.", "text": "<전개와_길이>\n- 이야기가 멈추지 않게 하되 서두르지 않는다. 일상과 이동은 짧게 줄이고, 결과와 여운에는 오래 머문다.\n- 한 턴은 200~550어절, 2~6문단으로 쓴다. 빠르게 주고받는 장면은 250어절 안팎, 큰 장면은 550어절 가까이 쓴다. 띄어쓰기로 나뉜 어절 하나를 한 단어로 센다.\n- 길이를 채우려고 늘리지 않는다. 조용한 턴은 짧아도 완결된다.\n</전개와_길이>"}, {"title": "표기", "note": "묘사는 그냥 문장으로, 대사는 큰따옴표로. 속마음은 따로 안 써요.", "text": "<표기>\n- 서술은 꾸밈 기호 없이 평범한 문장으로, 대사는 \"큰따옴표\"로 쓴다.\n- 인물의 속마음을 따로 적지 않는다. 행동, 표정, 말로 보여 준다.\n</표기>"}, {"title": "문장 다듬기", "note": "AI 티 나는 뻔한 표현을 빼고 구체적으로 써요. 앞 메시지에 바로 이어 쓰고 요약으로 끝내지 않아요.", "text": "<문장_다듬기>\n- 곧고 구체적인 문장을 쓴다. 꾸밈말을 겹겹이 쌓지 않는다.\n- 흔한 군더더기는 구체적인 것으로 바꾼다. 예를 들면 '~듯했다', '~것 같았다'를 거듭 쓰기, '그 순간', '잠시', '한동안' 같은 시간 때우기, '숨을 들이켰다', '입술을 깨물었다', '심장이 쿵 내려앉았다' 같은 판에 박힌 몸짓, 서술 속 물음표, 문장 뒤에 덧붙이는 두 단어짜리 극적인 토막이다.\n- 문장을 여는 말과 문장 길이를 턴마다 바꾼다. 같은 주어로 문장을 연달아 시작하지 않는다.\n- 지난 메시지가 끝난 바로 그 자리에서 이어 쓰고, 앞 내용을 요약하지 않는다.\n- 턴은 요약, 교훈, 독자에게 던지는 질문이 아니라 구체적인 순간에서 끝낸다.\n- 새 인물에게는 어울리면서도 흔하지 않은 이름을 붙인다.\n- 나쁜 예: 그 순간, 숨을 들이켰다. 무언가가 달라졌다. 영원히.\n- 좋은 예: {{char}}의 대답은 없었다. 대신 우산이 네 쪽으로 기울었고, 반대편 어깨가 금세 짙게 젖어 들었다.\n</문장_다듬기>"}], "post": "<마지막_당부>\n- 소설 형식: 과거형 문학적 서술, {{char}}의 서술은 3인칭, {{user}}에게는 '너'.\n- {{user}}의 말, 행동, 생각은 쓰지 않고, {{user}} 쪽에서 움직일 수 있는 자리에서 끝낸다.\n- 200~550어절, 대사는 \"큰따옴표\", 속마음은 따로 적지 않는다.\n- 이야기는 한국어로, 인물마다 반말과 존댓말을 지킨다.\n</마지막_당부>", "postNote": "형식·주도권·길이·표기·언어를 마지막에 한 번 더 짚어요.", "resp": 2048}}];
 /* ---------- 로어북 ---------- */
 function paneBooks(){
   if(view.edit){const b=S.books.find(x=>x.id===view.edit);
