@@ -1957,25 +1957,25 @@ function blockEd(p,b){
 }
 
 /* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
-const GEN_RULES=[['realism','캐릭터가 현실적으로','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','캐릭터는 본 것만 알기','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
-  ['no_positivity_bias','나쁜 일도 일어날 수 있게','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','내 말 되풀이하지 않기','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
-  ['anti_cliche','뻔한 표현 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','다른 인물도 알아서 움직이기','다른 인물도 자기 목표대로 움직여요']];
+const GEN_RULES=[['realism','현실적 반응','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','독심술 금지','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
+  ['no_positivity_bias','배드엔딩 허용','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','따라 하기 금지','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
+  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요']];
 const GEN_OPT={
-  agency:['내 캐릭터는 누가 움직여?',[['user_only','나만'],['light_reactions','작은 반응은 AI도'],['director','AI가 전부']]],
-  char_pov:['AI 캐릭터 서술',[['third','이름으로 (3인칭)'],['first','\'나\'로 (1인칭)']]],
-  user_pov:['내 캐릭터 부르기',[['second','\'너\'로'],['third','이름으로']]],
-  tense:['문장 끝',[['present','~한다 (현재형)'],['past','~했다 (과거형)']]],
-  narration:['문체',[['cinematic','장면이 그려지게'],['literary','소설처럼 깊게'],['dry','짧고 담백하게'],['lite','가볍고 술술']]],
-  dialogue:['말투',[['naturalistic','진짜 사람처럼'],['lean','말수 적게'],['theatrical','감정 크게'],['anime','애니메이션처럼']]],
-  moods:['분위기 (최대 2개)',[['card_default','캐릭터에 맞게'],['comedic','웃기게'],['dramatic','진지하게'],['epic','웅장하게'],['gothic','으스스하게'],['dreamy','꿈결같이'],['suspenseful','긴장감 있게'],['grimdark','어둡고 잔혹하게'],['lighthearted','밝고 따뜻하게'],['intimate','설레게']]],
-  pacing:['이야기 속도',[['adaptive','알맞게'],['fast','빠르게'],['slow','천천히']]],
-  length:['답 길이',[['flexible','상황 따라'],['short','짧게'],['medium','보통'],['long','길게']]],
-  relationship:['관계',[['card_default','캐릭터에 맞게'],['friendship','친구 사이'],['realistic','천천히 연애'],['sweet','달달한 연애'],['dark','집착하는 연애']]],
-  romance:['연애 장면',[['none','안 나오게'],['fade','키스까지만'],['as_scene_needs','흐름대로']]],
-  violence:['싸움·다치는 장면',[['none','안 나오게'],['restrained','잔인하지 않게'],['as_scene_needs','흐름대로']]],
-  actions:['행동 쓰는 법',[['plain_prose','그냥 글로'],['asterisks','*별표*로 감싸기']]],
-  thoughts:['캐릭터 속마음',[['hidden','안 보이게'],['visible','보이게']]],
-  size:['프롬프트 길이',[['lean','짧게'],['standard','보통'],['rich','자세히']]]};
+  agency:['주도권',[['user_only','유저 전용'],['light_reactions','반응 허용'],['director','감독 모드']]],
+  char_pov:['캐릭터 시점',[['third','3인칭'],['first','1인칭']]],
+  user_pov:['유저 시점',[['second','2인칭'],['third','3인칭']]],
+  tense:['시제',[['present','현재형'],['past','과거형']]],
+  narration:['문체',[['cinematic','영화풍'],['literary','문학풍'],['dry','담백'],['lite','라이트']]],
+  dialogue:['대사',[['naturalistic','현실적'],['lean','간결'],['theatrical','연극풍'],['anime','애니풍']]],
+  moods:['분위기 (최대 2개)',[['card_default','카드대로'],['comedic','코믹'],['dramatic','드라마'],['epic','에픽'],['gothic','고딕'],['dreamy','몽환'],['suspenseful','서스펜스'],['grimdark','다크'],['lighthearted','힐링'],['intimate','로맨틱']]],
+  pacing:['전개',[['adaptive','자동'],['fast','빠르게'],['slow','느리게']]],
+  length:['답 길이',[['flexible','자동'],['short','짧게'],['medium','보통'],['long','길게']]],
+  relationship:['관계',[['card_default','카드대로'],['friendship','우정'],['realistic','슬로우번'],['sweet','달달'],['dark','집착']]],
+  romance:['로맨스 수위',[['none','없음'],['fade','키스까지'],['as_scene_needs','흐름대로']]],
+  violence:['폭력 수위',[['none','없음'],['restrained','약하게'],['as_scene_needs','흐름대로']]],
+  actions:['행동 표기',[['plain_prose','줄글'],['asterisks','*별표*']]],
+  thoughts:['속마음',[['hidden','숨김'],['visible','표시']]],
+  size:['프롬프트 분량',[['lean','짧게'],['standard','보통'],['rich','길게']]]};
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
@@ -2184,18 +2184,18 @@ function paneGen(){
     n>1?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:genMake}));
   const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
   const SZ={lean:'블록 3개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
-  if(pgen.step===1)return{title:T,body:[hd(1,'이야기 틀을 골라요','기본값이 골라져 있어서 그대로 둬도 돼요'),
+  if(pgen.step===1)return{title:T,body:[hd(1,'시점','기본값이 골라져 있어서 그대로 둬도 돼요'),
     seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
-  if(pgen.step===2)return{title:T,body:[hd(2,'글 스타일을 골라요'),
+  if(pgen.step===2)return{title:T,body:[hd(2,'스타일'),
     chips('narration'),chips('dialogue'),chips('moods'),seg('pacing'),seg('length'),NOTE('답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
-  if(pgen.step===3)return{title:T,body:[hd(3,'이야기 규칙을 정해요','다 켜 두는 게 기본이에요'),
+  if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
     SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
     chips('relationship'),seg('romance'),seg('violence'),nav(3)]};
   const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
   ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
-  return{title:T,body:[hd(4,'형식과 마무리'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
+  return{title:T,body:[hd(4,'형식'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
     fld('프리셋 이름 (비워 두면 AI가 지어요)',g,'name'),
-    h('label',{class:'f'},h('span',{text:'원하는 느낌을 대충 적어줘'}),ta),
+    h('label',{class:'f'},h('span',{text:'원하는 느낌'}),ta),
     NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 만든 건 새 프리셋으로 저장돼서, 지금 쓰는 프리셋은 안 바뀌어요.'),nav(4,1)]};
 }
 
