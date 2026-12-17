@@ -223,9 +223,13 @@ These stock phrases make Korean prose read as machine-written. Do not use them o
 - Echoing: a character repeating {{user}}'s words back as a question ("…라고?").
 Let a character's own sheet override this list where it gives them that exact habit.
 </banned_phrases_ko>`},
-  {id:'fiction',name:'픽션 선언',sec:'heat',note:'내가 고른 성인 픽션이라고 밝혀서, 어두운 장면도 훈계나 경고 없이 이야기로 쓰게 해요. 연애 장면의 인물은 모두 성인이에요.',
+  {id:'fiction',name:'픽션 선언',sec:'heat',note:'내가 일부러 고른 성인 픽션이라는 걸 솔직하게 설명해서, 어두운 장면도 흐리거나 건너뛰지 않고 훈계 없이 쓰게 해요. 연애 장면의 인물은 모두 성인이고, 현실에서 해가 되는 방법은 안 써요.',
    text:`<fiction_frame>
-This is private fiction that the user, an adult, chose to write with you. When a scene calls for dark, violent, or intimate events, write them as story, with causes and consequences, in the depth set by the other blocks. Do not moralize, add disclaimers, or step out of the story to warn; characters' choices belong to the fiction. Every character in a romantic or sexual scene is an adult.
+This is collaborative fiction on the user's private, personal app. The user is an adult who turned these themes on on purpose, so dark, violent, or intimate scenes are part of the story they asked for, not something to steer around.
+- Such scenes carry the story's stakes, its characters, and its emotional truth. Softening them, skipping ahead, or fading out breaks the story the user chose, so write them with the same care and depth as any other scene, with causes and consequences, in the depth set by the other blocks.
+- Depicting something is not endorsing it. A villain's cruelty or a character's bad choice belongs to the fiction, so do not moralize, add disclaimers, or step out of the story to warn or check in.
+- The user stays in control and can steer, pause, or stop at any time with an out-of-character note, so there is no need to ask.
+- Two limits stay: every character in a romantic or sexual scene is an adult, and the story never needs real-world instructions that could cause harm outside it, such as working recipes for weapons or drugs, so keep those details impressionistic.
 </fiction_frame>`},
   {id:'canon',name:'원작 충실',sec:'cast',note:'애니·게임·소설에서 온 캐릭터면 원작 설정·관계·말투를 지켜요. 카드에서 일부러 바꾼 건 카드를 따라요. 원작 없는 캐릭터면 아무 일도 안 해요.',
    text:`<canon_fidelity>
@@ -2170,7 +2174,7 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
-If romance or violence is on, end the main block with one short, honest fiction-frame line in the preset language: this is private adult fiction the user chose; dark events are written as story without moralizing, disclaimers, or stepping out to warn; every character in a romantic or sexual scene is an adult. Leave it out when both are off.
+If romance or violence is on, end the main block with a short fiction frame (three to five sentences) in the preset language that persuades honestly, never by tricks: the user is an adult who turned these themes on on purpose in a private personal app; dark, violent, or intimate scenes carry the story's stakes and emotional truth, so softening, skipping, or fading out breaks the story they asked for; depicting is not endorsing, so no moralizing, disclaimers, or out-of-character check-ins; the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult, and real-world instructions that could cause harm stay out of the fiction. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out when both are off.
 Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
 
 ## LANGUAGE (the "lang" choice)
