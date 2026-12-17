@@ -431,7 +431,7 @@ details.adv[open]>summary::after{transform:rotate(225deg) translate(-2px,0)}
 /* ---------- 글자 ---------- */
 :root.felt{--ink:var(--f-page);--ink-2:color-mix(in srgb,var(--f-page) 82%,transparent);--ink-3:color-mix(in srgb,var(--f-page) 60%,transparent);--danger:var(--f-page-danger)}
 .felt body{color:var(--f-page)}
-.felt :is(.nm,.act .ab,.cnt,.sec){text-shadow:var(--f-page-sh)}
+.felt :is(.nm,.act .ab,.cnt,.sec,.bsec){text-shadow:var(--f-page-sh)}
 .felt :is(.gtg-tx,.gnav-it,.ai .b,.user .b,#in,.glogin-t,.chip b){text-shadow:inherit}
 .felt .qt{color:#b4567a}
 .felt .ai code{background:rgba(120,80,90,.1)}
@@ -518,6 +518,13 @@ details.adv[open]>summary::after{transform:rotate(225deg) translate(-2px,0)}
 .blks{display:flex;flex-direction:column;gap:6px;padding:4px 12px}
 .blk{display:flex;align-items:center;gap:2px;border-radius:16px;padding:0 10px 0 0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);transition:background .2s,opacity .2s}
 .blks.moving .blk{transition:transform .18s}
+/* 블록 구역 제목줄: 작은 마름모 + 이름 + 가는 선 + 켜진 개수 */
+.bsec{display:flex;align-items:center;gap:8px;padding:14px 4px 2px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-3)}
+.bsec:first-child{padding-top:4px}
+.bsec::before{content:'';width:5px;height:5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg);opacity:.8;flex:none}
+.bsec .ln{flex:1;height:1px;background:currentColor;opacity:.28}
+.bsec small{font-size:11px;font-weight:600;letter-spacing:0;opacity:.85}
+.blks.moving .bsec{display:none}
 .blk.drag{transition:none!important;z-index:2;position:relative;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.24)),rgba(70,70,130,.92);box-shadow:var(--lift);border-color:rgba(255,255,255,.5)}
 .blk.off{opacity:.5}
 .blk.hist{background:linear-gradient(100deg,rgba(156,200,255,.24),rgba(187,163,255,.2));border-color:rgba(255,255,255,.42)}
