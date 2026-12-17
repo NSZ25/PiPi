@@ -2001,8 +2001,8 @@ const GEN_FLAV={
   lighthearted:[['slice_of_life','일상'],['cozy','포근'],['youth','청춘']],
   intimate:[['flutter','설렘'],['bittersweet','애틋'],['push_pull','밀당']]};
 /* 수위 슬라이더 5단계 (0~4) */
-const GEN_ROM=[['none','없음'],['feelings_only','감정만'],['light_touch','스킨십'],['kiss_fade','키스까지'],['as_scene_needs','흐름대로']];
-const GEN_VIO=[['none','없음'],['mention_only','언급만'],['mild','약하게'],['realistic','사실적'],['as_scene_needs','흐름대로']];
+const GEN_ROM=[['none','없음'],['subtle','은은하게'],['affection','스킨십'],['passionate','키스까지'],['as_scene_needs','흐름대로']];
+const GEN_VIO=[['none','없음'],['offscreen','언급만'],['light','약하게'],['realistic','사실적'],['as_scene_needs','흐름대로']];
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
@@ -2108,18 +2108,18 @@ Length (pick one; prose only, not counting notes)
 - long: 600-800 words, 5-8 paragraphs.
 For Korean, count one space-separated eojeol as one word. Never pad to reach a length; a quiet turn can be complete.
 
-Intensity (romance, level 0-4)
-- 0 none: No romance. Keep relationships non-romantic and keep sexual content and physical intimacy out.
-- 1 feelings_only: Romantic feelings may show in words, looks, and tension, without romantic physical contact.
-- 2 light_touch: Light physical affection such as holding hands, hugs, and leaning close; nothing further.
-- 3 kiss_fade: Closeness up to a kiss or an embrace, then fade or cut the scene.
-- 4 as_scene_needs: Depict romantic and intimate moments as fully as the characters and the story call for, with emotional focus.
-Intensity (violence, level 0-4)
-- 0 none: No violence; conflicts are resolved without physical harm.
-- 1 mention_only: Violence may happen off-page and be referred to, but is never shown.
-- 2 mild: Brief, non-graphic violence; injuries are noted without detail.
-- 3 realistic: Violence and injury carry real weight and pain, without gore.
-- 4 as_scene_needs: Depict violence and its consequences as realistically and in as much detail as the scene calls for.
+Intensity (romance, level 0-4). Each level is a clear step up from the one before; write the chosen level's limit as a concrete line the model can check.
+- 0 none: No romance at all. Relationships stay platonic (friends, rivals, colleagues), and there is no sexual content or romantic touch.
+- 1 subtle: Romantic feelings show only through glances, words, blushing, and tension. Touch stays incidental (brushing hands by accident); no deliberate romantic contact.
+- 2 affection: Couple-level affection is shown: holding hands, hugs, leaning on a shoulder, a light peck on the cheek or lips. Nothing more heated.
+- 3 passionate: Deep, passionate kisses and heated embraces are shown on the page. Anything beyond that fades to black or cuts to afterward.
+- 4 as_scene_needs: Intimate scenes between adult characters are depicted as fully as the characters and the story call for, with the focus on emotion and connection. Never involve minors.
+Intensity (violence, level 0-4). Each level is a clear step up from the one before.
+- 0 none: No violence. Conflict is resolved through words, wits, or escape, and threats never turn physical on the page.
+- 1 offscreen: Violence happens off-screen; only its aftermath appears (a bruise, a report, a changed mood).
+- 2 light: Fights are shown as brief action; injuries are light and not lingered on; no detail of blood or wounds.
+- 3 realistic: Blows, pain, blood, and injuries such as broken bones are shown with real weight, and the consequences last (limping, recovery, fear). Do not linger on gore.
+- 4 as_scene_needs: Depict violence as vividly and brutally as the scene needs, including graphic injury when it serves the story.
 intensity_blocks: separate = write two blocks, romance_intensity and violence_intensity, each holding only its own level; merged = write one content_intensity block that states both levels together.
 
 Formatting
@@ -2265,8 +2265,8 @@ function paneGen(){
     n>0?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}));
   const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
   const SZ={lean:'블록 4~5개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
-  const RD=['로맨스 없이 우정·동료로만 가요.','마음은 말과 눈빛으로만 드러나요.','손잡기·포옹 같은 가벼운 스킨십까지예요.','키스·포옹까지 보여 주고 장면을 넘겨요.','이야기 흐름이 원하는 만큼 그려요.'];
-  const VD=['다치는 장면 없이 풀어 가요.','싸움은 화면 밖에서 일어나고 말로만 나와요.','짧게, 다친 곳은 자세히 안 써요.','아픔과 무게는 있지만 잔인한 묘사는 없어요.','장면이 원하는 만큼 사실적으로 그려요.'];
+  const RD=['연애 감정 없이 친구·동료 사이로만 가요.','눈빛·말·두근거림으로만 마음이 드러나요. 일부러 하는 스킨십은 없어요.','손잡기·포옹·어깨 기대기·가벼운 뽀뽀처럼 연인이 할 법한 스킨십까지예요.','깊은 키스와 뜨거운 포옹까지 보여 줘요. 그 이상은 장면을 넘겨요.','성인 캐릭터끼리의 친밀한 장면을 이야기가 원하는 만큼 감정 중심으로 그려요.'];
+  const VD=['폭력 없이 말·꾀·도망으로 풀어 가요.','싸움은 화면 밖에서 일어나고, 멍이나 소식처럼 결과만 나와요.','싸움은 짧게 보여 주고, 다친 곳은 가볍게 넘어가요.','맞는 아픔, 피, 부러진 뼈처럼 다친 무게와 회복까지 보여 줘요. 잔인한 장면에 오래 머물진 않아요.','장면이 원하는 만큼 생생하고 잔혹하게 그려요.'];
   if(pgen.step===0){
     const card=f=>{const b=h('button',{type:'button',class:'gform'+(g.form===f.k?' on':''),style:'--fc:'+f.c,'aria-pressed':String(g.form===f.k),onclick:()=>set('form',f.k)},
       h('b',{text:f.t}),(()=>{const i=h('span',{class:'gfi','aria-hidden':'true'});i.innerHTML=f.svg;return i})(),h('small',{text:f.d}));return b};
