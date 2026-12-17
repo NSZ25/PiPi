@@ -1961,6 +1961,7 @@ const GEN_RULES=[['realism','현실적 반응','무조건 동의하거나 갑자
   ['no_positivity_bias','배드엔딩 허용','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','따라 하기 금지','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
   ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요']];
 const GEN_OPT={
+  lang:['언어',[['ko','한국어'],['en_us','영어(미국)'],['en_gb','영어(영국)'],['ja','일본어']]],
   agency:['주도권',[['user_only','유저 전용'],['light_reactions','반응 허용'],['director','감독 모드']]],
   char_pov:['캐릭터 시점',[['third','3인칭'],['first','1인칭']]],
   user_pov:['유저 시점',[['second','2인칭'],['third','3인칭']]],
@@ -2002,7 +2003,7 @@ const GEN_FLAV={
   intimate:[['flutter','설렘'],['bittersweet','애틋'],['push_pull','밀당']]};
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
-const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
+const GEN_DEF={lang:'ko',agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
   rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},romance:false,violence:false,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
 /* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
 function fixGen(g){
@@ -2028,7 +2029,7 @@ A preset: a few system-prompt blocks that sit above the chat history, plus one s
 
 ## WHO READS YOUR BLOCKS
 Claude Opus 5.5. It follows instructions precisely and generalizes from reasons, so:
-- Write every rule in English as a direct instruction ("Write...", "Let...", "Keep...").
+- Write every rule as a direct instruction ("Write...", "Let...", "Keep..." or the same imperative form in the preset language).
 - Say what to do. When a rule rules something out, follow it with what to do instead.
 - Add a short reason (one clause) when a rule is not obvious.
 - Give length as numbers: words and paragraphs.
@@ -2038,12 +2039,20 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
-Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: write the story in the language {{user}} writes in (usually Korean), and keep each character's speech level (banmal or jondaenmal) consistent with the sheet and the relationship.
+Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
+
+## LANGUAGE (the "lang" choice)
+Write the whole preset in the preset language: every block, every XML tag name (translate the block names, for example <주도권> in Korean or <主導権> in Japanese; keep English names for English), every example, and the reminder. The story itself is written in that language too. Use no words or conventions from any other language; only {{char}}, {{user}}, and the ((double parentheses)) marker stay as they are. If the wishes are written in another language, carry their meaning into the preset language. Tell the model to keep the story in the preset language even when {{user}} writes in another, and to answer out-of-character notes in the language of the note.
+- en_us: American English. American spelling (color, realize), vocabulary (apartment, sidewalk), idiom, and punctuation. Count length in words.
+- en_gb: British English. British spelling (colour, realise), vocabulary (flat, pavement), idiom, and punctuation. Count length in words.
+- ko: Korean. Keep each character's speech level (반말 or 존댓말) consistent. Count one space-separated 어절 as one word. Present tense ~한다, past tense ~했다.
+- ja: Japanese. Keep each character's politeness level (敬語 or タメ口), first-person pronoun (俺, 僕, 私, あたし and so on), and sentence-ending style consistent. Dialogue goes in 「」 with 『』 inside, and visible thoughts in （）. Use ……  and ―― in pairs, as Japanese fiction does. Count length in characters, about 2.5 characters per word of the length table. Present tense ～る, past tense ～た.
+Some conventions in this prompt are shown with English or Korean examples; turn each one into the preset language's own equivalent instead of copying it: second-person address (you; 너 or 당신; あなた, 君 or お前 to suit the tone), period speech (archaic or period English; Korean sageuk endings like ~하오; Japanese jidaigeki speech like ～でござる or ～じゃ), texting habits (lol, haha; ㅋㅋ, ㅠㅠ; w, 笑), quotation marks, and the stock phrases that prose_quality tells the model to avoid (name the overused AI phrases of that language, for example "숨을 들이켰다" or "~듯했다" in Korean, "息を呑んだ" in Japanese, "a breath they didn't know they were holding" in English).
 
 ## FORM
 The "form" choice is the shape of every turn. Build the whole preset around it; choices that do not apply to the form are left out of the Choices list.
 - novel: Novel-style roleplay. Prose narration plus dialogue, as described in the rulebook below.
-- messenger: A text-message chat, like KakaoTalk or Instagram DMs. {{char}} replies only with what they would type into the chat: no narration, no action lines, no stage directions, no inner thoughts. Write each reply as separate short messages, one per line, the way people really text (fragments, typos and lowercase when in character, emoji or ㅋㅋ only if the character would use them). Time can pass between messages; show it only through the messages themselves (for example "아 방금 봤어"). Keep {{char}}'s typing habits consistent. Replace the narration, point of view, tense, and formatting rules with texting-style rules, and measure length in messages instead of words: short = 1-2, medium = 2-4, long = 4-6, flexible = 1-6 as the moment calls for, usually 2-4. Treat anything {{user}} writes that is not a typed message (an action, a description) as off-screen: {{char}} learns of it only if {{user}} says it in the chat or sends a photo. If the story heads toward meeting in person, keep the turn inside the chat (plans, "도착했어", the chat picking up afterwards) unless {{user}} asks in ((double parentheses)) to switch form. Make the prose_quality block about texting: avoid AI-sounding texts such as tidy full sentences with perfect punctuation, a question at the end of every reply, a laugh or emoji on every line, and replies that echo {{user}}'s message back.
+- messenger: A text-message chat, like KakaoTalk or Instagram DMs. {{char}} replies only with what they would type into the chat: no narration, no action lines, no stage directions, no inner thoughts. Write each reply as separate short messages, one per line, the way people really text (fragments, typos and lowercase when in character, emoji or laugh marks only if the character would use them). Time can pass between messages; show it only through the messages themselves (for example a message like "oh just saw this"). Keep {{char}}'s typing habits consistent. Replace the narration, point of view, tense, and formatting rules with texting-style rules, and measure length in messages instead of words: short = 1-2, medium = 2-4, long = 4-6, flexible = 1-6 as the moment calls for, usually 2-4. Treat anything {{user}} writes that is not a typed message (an action, a description) as off-screen: {{char}} learns of it only if {{user}} says it in the chat or sends a photo. If the story heads toward meeting in person, keep the turn inside the chat (plans, an "I'm here" message, the chat picking up afterwards) unless {{user}} asks in ((double parentheses)) to switch form. Make the prose_quality block about texting: avoid AI-sounding texts such as tidy full sentences with perfect punctuation, a question at the end of every reply, a laugh or emoji on every line, and replies that echo {{user}}'s message back.
 - script: Script-style roleplay. Mostly dialogue lines in the form 'Name: line', with short stage directions in (parentheses) of one sentence at most, present tense. No prose paragraphs. Each speaker gets their own line. Length counts dialogue and directions together. Make the prose_quality block about the lines and directions: no stage directions that only repeat what the line already says, and no stock directions like (sighs) on every line.
 - trpg: Tabletop RPG style. The model is the game master: it frames the scene, plays every non-player character, and resolves {{user}}'s attempted actions with fair odds based on skill, situation, and luck, stating the outcome plainly (success, partial success, or failure with a cost). Keep track of injuries, items, and resources and let them matter. End each turn on a clear situation that invites {{user}}'s next action, without listing choices. Narration follows the rulebook below.
 
@@ -2083,7 +2092,7 @@ Mood (up to three): give the author a temperament that suits the moods, and turn
 - lighthearted (shown to the user as healing): warm, gentle, comforting; low stakes, kindness, small joys, cozy moments.
 - intimate (shown to the user as romantic): romantic tension and emotional closeness; lingering looks, charged silences, small gestures.
 Mood flavors (mood_flavors): a flavor narrows its mood to a specific kind. Make the flavor clearly visible in concrete techniques, not only in the mood's name. For example: comedic slapstick = physical comedy and mishaps; sitcom = recurring gags, misunderstandings, ensemble timing; black_comedy = humor from dark or awkward situations; banter = fast back-and-forth verbal sparring; parody = playful send-ups of genre tropes. Interpret every other flavor the same way from its name (makjang = Korean soap-opera twists such as secrets of birth and betrayals; tearjerker = sentimental, tear-inducing; push_pull = romantic back-and-forth teasing; bittersweet = longing with a touch of sadness).
-Point of view and tense: state them exactly as chosen. tense present = present-tense narration (Korean endings like ~한다); past = past-tense narration (~했다). char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you"; in Korean, 너 or 당신 to suit the tone; third = by name).
+Point of view and tense: state them exactly as chosen. tense present = present-tense narration; past = past-tense narration (in the preset language's own forms). char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you" or its equivalent; third = by name).
 
 Dialogue (pick one)
 - naturalistic: Each character has their own vocabulary, rhythm, and habits from the sheet. Use interruptions, fragments, subtext, and silences. Let speech length range from one word to a monologue.
@@ -2091,7 +2100,7 @@ Dialogue (pick one)
 - theatrical: Heightened, expressive speech with flair and big emotions.
 - anime: Expressive anime-style speech; catchphrases, exclamations, and vocal sounds are welcome when they fit.
 - witty: Quick, clever exchanges; wordplay, comebacks, and teasing that reveal character.
-- period: Old-fashioned, historical-drama speech (in Korean, sageuk-style endings like ~하오, ~느니라, ~사옵니다) matched to each character's rank.
+- period: Old-fashioned, historical-drama speech (in the preset language's own historical style; see LANGUAGE) matched to each character's rank.
 
 Pacing (pick one)
 - adaptive: Keep the story moving without rushing; compress routine, linger on consequences.
@@ -2103,7 +2112,7 @@ Length (pick one; prose only, not counting notes)
 - short: 120-220 words, 1-3 paragraphs.
 - medium: 350-450 words, 3-5 paragraphs.
 - long: 600-800 words, 5-8 paragraphs.
-For Korean, count one space-separated eojeol as one word. Never pad to reach a length; a quiet turn can be complete.
+Count as LANGUAGE says for the preset language. Never pad to reach a length; a quiet turn can be complete.
 
 Intensity (romance and violence; each is on or off)
 - off: Write no intensity block for that topic and add no rule about it anywhere else.
@@ -2112,10 +2121,10 @@ Intensity (romance and violence; each is on or off)
 intensity_blocks (only when both are on): separate = write two blocks, romance_intensity and violence_intensity; merged = write one content_intensity block covering both.
 
 Formatting
-- plain_prose: Narration in plain prose, dialogue in "double quotes".
-- asterisks: Actions and narration in *asterisks*, dialogue in "double quotes".
+- plain_prose: Narration in plain prose, dialogue in "double quotes" (「」 for Japanese).
+- asterisks: Actions and narration in *asterisks*, dialogue in "double quotes" (「」 for Japanese).
 - thoughts hidden: Do not write characters' inner thoughts out; show them through action and speech.
-- thoughts visible: The focal character's inner thoughts may appear in 'single quotes', a line or two at most.
+- thoughts visible: The focal character's inner thoughts may appear in 'single quotes' (（） for Japanese), a line or two at most.
 
 Prose quality (anti_cliche)
 Write direct, specific prose in plain affirmative sentences. Common filler to replace with something concrete: double negatives ("not unpleasant"), stopwatch pauses ("for a moment", "for a beat"), hedges ("something like"), stacked adjective pairs, rhetorical questions in narration, and dramatic two-word fragments after a full sentence. Vary sentence openings and lengths across turns, and avoid stock body cues (tight jaw, a shiver down the spine) and stock phrases. Pick up exactly where the last message left off without recapping, and end on a concrete moment rather than a summary, a moral, or a question to the reader. Give new characters fitting, less common names instead of stock AI-favorite names.
@@ -2139,7 +2148,7 @@ Reply with JSON only, no explanation and no code fence, in this shape:
  "blocks":[{"title_ko":"주도권","summary_ko":"one simple Korean line on what this block does","text":"<user_agency>...</user_agency>"}],
  "post":"<final_reminders>3-5 short lines restating the form, agency, length, formatting, and language</final_reminders>",
  "post_summary_ko":"one simple Korean line"}
-title_ko, summary_ko, post_summary_ko, and name are in simple Korean; everything else is English. Inside JSON strings, escape line breaks as \\n and double quotes as \\". Before you answer, check that every chosen option, every key in rules, and every wish appears in some block, and that nothing the user switched off appears. If the user message asks for a single rewritten block instead, reply in the shape it gives.`;
+title_ko, summary_ko, post_summary_ko, and name are in simple Korean, because the app shows them to the user; everything else (main, every block's text and XML tag names, and post) is in the preset language only; the tag names in the shape above are placeholders. Inside JSON strings, escape line breaks as \\n and double quotes as \\". Before you answer, check that every chosen option, every key in rules, and every wish appears in some block, and that nothing the user switched off appears. If the user message asks for a single rewritten block instead, reply in the shape it gives.`;
 /* AI가 JSON 문자열 안에 줄바꿈을 그대로 넣어도 읽히게, 문자열 안의 제어 문자만 \n 등으로 바꿔서 한 번 더 읽어요 */
 function genJSON(s){
   try{return parseJSON(s)}catch(e){
@@ -2258,8 +2267,8 @@ function paneGen(){
     return{title:T,body:[hd(0,'롤플 형식','어떤 모양으로 주고받을지 골라요'),h('div',{class:'gforms'},GEN_FORM.map(card)),
       h('div',{class:'pygnext'},BTN('선택했어요',()=>go(1)),h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}))]};
   }
-  if(pgen.step===1)return{title:T,body:[hd(1,'시점',F.k==='novel'||F.k==='trpg'?'기본값이 골라져 있어서 그대로 둬도 돼요':F.t+'이라 시점·시제는 AI가 형식에 맞춰요'),
-    seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
+  if(pgen.step===1)return{title:T,body:[hd(1,'언어·시점',F.k==='novel'||F.k==='trpg'?'기본값이 골라져 있어서 그대로 둬도 돼요':F.t+'이라 시점·시제는 AI가 형식에 맞춰요'),
+    chips('lang'),seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
   if(pgen.step===2)return{title:T,body:[hd(2,'스타일'),
     chips('narration'),sh('narration')?NOTE(GEN_DESC.narration[g.narration]):null,chips('dialogue'),NOTE(GEN_DESC.dialogue[g.dialogue]),chips('moods'),NOTE(g.moods.map(m=>GEN_OPT.moods[1].find(x=>x[0]===m)[1]+': '+GEN_DESC.moods[m]).join(' ')),
     ...flav(),seg('pacing'),seg('length'),NOTE(F.k==='messenger'?({flexible:'답 한 번에 메시지를 상황 따라 몇 개씩 보내요.',short:'답 한 번에 메시지 1~2개를 보내요.',medium:'답 한 번에 메시지 2~4개를 보내요.',long:'답 한 번에 메시지 4~6개를 보내요.'})[g.length]:'답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
