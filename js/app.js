@@ -1204,7 +1204,9 @@ async function restoreBackup(){
   const keep=S.cfg.keys,keepS=S.cfg.servers;
   S=d&&d.v===3?norm(d):fresh(d||{});
   for(const p in keep)if(!S.cfg.keys[p])S.cfg.keys[p]=keep[p];
-  for(const x of S.cfg.servers){const o=keepS.find(y=>y.id===x.id||(y.base&&y.base===x.base));if(!x.key&&o)x.key=o.key}
+  /* 키는 주소가 똑같은 서버에만 옮겨 줘요 (이름표(id)만 같고 주소가 다르면 키가 엉뚱한 곳으로 갈 수 있어서) */
+  const sameBase=(a,b)=>!!a&&a.trim().replace(/\/+$/,'')===str(b).trim().replace(/\/+$/,'');
+  for(const x of S.cfg.servers){const o=keepS.find(y=>sameBase(y.base,x.base));if(!x.key&&o)x.key=o.key}
   bk.file=null;bk.ipw='';pend=null;save();applyTheme();sub();render();
   view={tab:'settings',edit:null,sub:null};renderPane();toast('백업에서 되살렸어요',3000);
 }
