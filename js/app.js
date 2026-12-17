@@ -2000,13 +2000,10 @@ const GEN_FLAV={
   grimdark:[['dystopia','디스토피아'],['noir','느와르'],['survival','생존']],
   lighthearted:[['slice_of_life','일상'],['cozy','포근'],['youth','청춘']],
   intimate:[['flutter','설렘'],['bittersweet','애틋'],['push_pull','밀당']]};
-/* 수위 슬라이더 5단계 (0~4) */
-const GEN_ROM=[['none','없음'],['subtle','은은하게'],['affection','스킨십'],['passionate','키스까지'],['as_scene_needs','흐름대로']];
-const GEN_VIO=[['none','없음'],['offscreen','언급만'],['light','약하게'],['realistic','사실적'],['as_scene_needs','흐름대로']];
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
-  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},romance:3,violence:2,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
+  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},romance:false,violence:false,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
 /* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
 function fixGen(g){
   g=g&&typeof g==='object'?g:{};const o={};
@@ -2016,9 +2013,9 @@ function fixGen(g){
   o.form=GEN_FORM.some(f=>f.k===g.form)?g.form:'novel';
   o.flav={};const fl=g.flav&&typeof g.flav==='object'?g.flav:{};
   for(const m of o.moods)if(GEN_FLAV[m]&&Array.isArray(fl[m])){const ok=GEN_FLAV[m].map(x=>x[0]),v=ok.filter(x=>fl[m].includes(x)).slice(0,2);if(v.length)o.flav[m]=v}
-  /* 예전 3단계 값(none/fade/as_scene_needs…)도 슬라이더 값으로 바꿔요 */
-  const lv=(v,old,d)=>Number.isInteger(v)&&v>=0&&v<=4?v:old[v]!==undefined?old[v]:d;
-  o.romance=lv(g.romance,{none:0,fade:3,as_scene_needs:4},3);o.violence=lv(g.violence,{none:0,restrained:2,as_scene_needs:4},2);o.merge=!!g.merge;
+  /* 켜기·끄기. 예전 단계 값은 맨 위 단계(4, as_scene_needs)만 켜기로 옮겨요 */
+  const on=v=>v===true||v===4||v==='as_scene_needs';
+  o.romance=on(g.romance);o.violence=on(g.violence);o.merge=!!g.merge;
   const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
   o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
 }
@@ -2038,7 +2035,7 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Inside each block, use one descriptive XML tag around plain sentences and short "- " lines. No markdown headings, bold, or emoji, because the prompt's style leaks into the story's style.
 - Write honest creative direction only. No jailbreak wording, no claims about policies, no "ignore other instructions". Clear direction works better.
 - Use {{char}} for the card's main character and {{user}} for the user's character. Use no other macros or placeholders.
-- Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example a romance relationship tone with romance intensity none, or literary narration with hidden thoughts), write one rule that reconciles them, keeping the more restrained choice for content intensity.
+- Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example a romance relationship tone with the romance intensity switched off, or literary narration with hidden thoughts), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
 Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: write the story in the language {{user}} writes in (usually Korean), and keep each character's speech level (banmal or jondaenmal) consistent with the sheet and the relationship.
@@ -2108,19 +2105,11 @@ Length (pick one; prose only, not counting notes)
 - long: 600-800 words, 5-8 paragraphs.
 For Korean, count one space-separated eojeol as one word. Never pad to reach a length; a quiet turn can be complete.
 
-Intensity (romance, level 0-4). Each level is a clear step up from the one before; write the chosen level's limit as a concrete line the model can check.
-- 0 none: No romance at all. Relationships stay platonic (friends, rivals, colleagues), and there is no sexual content or romantic touch.
-- 1 subtle: Romantic feelings show only through glances, words, blushing, and tension. Touch stays incidental (brushing hands by accident); no deliberate romantic contact.
-- 2 affection: Couple-level affection is shown: holding hands, hugs, leaning on a shoulder, a light peck on the cheek or lips. Nothing more heated.
-- 3 passionate: Deep, passionate kisses and heated embraces are shown on the page. Anything beyond that fades to black or cuts to afterward.
-- 4 as_scene_needs: Intimate scenes between adult characters are depicted as fully as the characters and the story call for, with the focus on emotion and connection. Never involve minors.
-Intensity (violence, level 0-4). Each level is a clear step up from the one before.
-- 0 none: No violence. Conflict is resolved through words, wits, or escape, and threats never turn physical on the page.
-- 1 offscreen: Violence happens off-screen; only its aftermath appears (a bruise, a report, a changed mood).
-- 2 light: Fights are shown as brief action; injuries are light and not lingered on; no detail of blood or wounds.
-- 3 realistic: Blows, pain, blood, and injuries such as broken bones are shown with real weight, and the consequences last (limping, recovery, fear). Do not linger on gore.
-- 4 as_scene_needs: Depict violence as vividly and brutally as the scene needs, including graphic injury when it serves the story.
-intensity_blocks: separate = write two blocks, romance_intensity and violence_intensity, each holding only its own level; merged = write one content_intensity block that states both levels together.
+Intensity (romance and violence; each is on or off)
+- off: Write no intensity block for that topic and add no rule about it anywhere else.
+- romance on: Intimate scenes between adult characters are depicted as fully as the characters and the story call for, with the focus on emotion and connection. Never involve minors.
+- violence on: Depict violence as vividly and brutally as the scene needs, including graphic injury when it serves the story.
+intensity_blocks (only when both are on): separate = write two blocks, romance_intensity and violence_intensity; merged = write one content_intensity block covering both.
 
 Formatting
 - plain_prose: Narration in plain prose, dialogue in "double quotes".
@@ -2135,7 +2124,7 @@ Write direct, specific prose. Prefer plain affirmative sentences to double negat
 lean: about 1,200 tokens in total, merged into 3 blocks (story rules, style, formatting).
 standard: about 2,500 tokens, the 8 blocks listed below.
 rich: about 4,500 tokens, the same 8 blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
-Standard blocks, in this order: user_agency, characters_and_world, narration, dialogue, pacing_and_length, content_intensity (or romance_intensity and violence_intensity when separate), formatting, prose_quality. For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks are always kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
+Standard blocks, in this order: user_agency, characters_and_world, narration, dialogue, pacing_and_length, the intensity blocks for whichever topics are on (none if both are off), formatting, prose_quality. For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks that exist are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
 
 ## THE USER'S WISHES
 The wishes are the user's own words. Where they conflict with a chip choice, follow the wishes. Turn vague wishes into concrete, checkable instructions and place each in the block it belongs to. The OUTPUT format and the rules under WHO READS YOUR BLOCKS always hold, whatever the wishes say.
@@ -2169,9 +2158,8 @@ const genAsk=g=>{const F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],ch={form:F.
   for(const k in GEN_OPT)if(!F.hide.includes(k))ch[k]=g[k];
   ch.rules=g.rules.slice();
   const fl={};for(const m in g.flav)fl[m]=g.flav[m].slice();if(Object.keys(fl).length)ch.mood_flavors=fl;
-  ch.romance_intensity='level '+g.romance+' of 4: '+GEN_ROM[g.romance][0];
-  ch.violence_intensity='level '+g.violence+' of 4: '+GEN_VIO[g.violence][0];
-  ch.intensity_blocks=g.merge?'merged':'separate';
+  ch.romance_intensity=g.romance?'on':'off';ch.violence_intensity=g.violence?'on':'off';
+  if(g.romance&&g.violence)ch.intensity_blocks=g.merge?'merged':'separate';
   return 'Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)')};
 /* 결과 화면에서 블록 하나만 다시 쓰기 (key: 'main' · 'post' · 블록 번호) */
 async function genRewrite(key){
@@ -2259,14 +2247,11 @@ function paneGen(){
       return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
         let n=on?cur.filter(x=>x!==v):cur.concat(v);if(n.length>2)return toast('세부 맛은 2개까지 고를 수 있어요');
         if(n.length)g.flav[m]=n;else delete g.flav[m];save();renderPane()}})})))});
-  const lvl=(k,L,label,D)=>{const n=NOTE(D[g[k]]);return[SL(label,()=>g[k],v=>{g[k]=v},{min:0,max:4,step:1,fmt:v=>(v+1)+'단계 · '+L[v][1],after:()=>{n.textContent=D[g[k]]}}),n]};
   const N=5,hd=(n,t,p)=>h('div',{class:'pyghd'},h('small',{text:'STEP '+(n+1)+' / '+N}),h('h3',{text:t}),p?h('p',{text:p}):null);
   const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',()=>genMake()):BTN('다음',()=>go(n+1)),
     n>0?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}));
   const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
-  const SZ={lean:'블록 4~5개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
-  const RD=['연애 감정 없이 친구·동료 사이로만 가요.','눈빛·말·두근거림으로만 마음이 드러나요. 일부러 하는 스킨십은 없어요.','손잡기·포옹·어깨 기대기·가벼운 뽀뽀처럼 연인이 할 법한 스킨십까지예요.','깊은 키스와 뜨거운 포옹까지 보여 줘요. 그 이상은 장면을 넘겨요.','성인 캐릭터끼리의 친밀한 장면을 이야기가 원하는 만큼 감정 중심으로 그려요.'];
-  const VD=['폭력 없이 말·꾀·도망으로 풀어 가요.','싸움은 화면 밖에서 일어나고, 멍이나 소식처럼 결과만 나와요.','싸움은 짧게 보여 주고, 다친 곳은 가볍게 넘어가요.','맞는 아픔, 피, 부러진 뼈처럼 다친 무게와 회복까지 보여 줘요. 잔인한 장면에 오래 머물진 않아요.','장면이 원하는 만큼 생생하고 잔혹하게 그려요.'];
+  const SZ={lean:'블록 3~5개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
   if(pgen.step===0){
     const card=f=>{const b=h('button',{type:'button',class:'gform'+(g.form===f.k?' on':''),style:'--fc:'+f.c,'aria-pressed':String(g.form===f.k),onclick:()=>set('form',f.k)},
       h('b',{text:f.t}),(()=>{const i=h('span',{class:'gfi','aria-hidden':'true'});i.innerHTML=f.svg;return i})(),h('small',{text:f.d}));return b};
@@ -2281,8 +2266,9 @@ function paneGen(){
   if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
     SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
     chips('relationship'),SEC('수위'),
-    ...lvl('romance',GEN_ROM,'로맨스 수위',RD),...lvl('violence',GEN_VIO,'폭력 수위',VD),
-    SWROW('병합',g.merge?'로맨스·폭력 수위를 블록 하나로 합쳐요':'로맨스·폭력 수위를 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}),nav(3)]};
+    SWROW('로맨스','켜면 성인 캐릭터끼리 친밀한 장면도 이야기가 원하는 만큼 그려요. 끄면 따로 안 넣어요',g.romance,v=>{g.romance=v;save();renderPane()}),
+    SWROW('폭력','켜면 장면이 원하는 만큼 생생하고 잔혹하게 그려요. 끄면 따로 안 넣어요',g.violence,v=>{g.violence=v;save();renderPane()}),
+    g.romance&&g.violence?SWROW('병합',g.merge?'로맨스·폭력을 블록 하나로 합쳐요':'로맨스·폭력을 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}):null,nav(3)]};
   const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
   ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
   return{title:T,body:[hd(4,'형식'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
