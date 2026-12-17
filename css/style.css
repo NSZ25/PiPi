@@ -1079,3 +1079,12 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .eff-d{--s:calc(6px + var(--n) * 2.5px);width:var(--s);height:var(--s);margin:calc((16px - var(--s)) / 2) 0;border-radius:50%;background:color-mix(in srgb,currentColor 26%,transparent);transition:background .25s,box-shadow .25s}
 .eff-b.lit .eff-d{background:linear-gradient(135deg,var(--pt1),var(--pt3));box-shadow:0 0 8px color-mix(in srgb,var(--pt2) 65%,transparent)}
 .eff-b[aria-checked=true]{background:color-mix(in srgb,currentColor 15%,transparent);color:var(--ink);font-weight:700}
+/* 프롬프트 생성기: 롤플 형식 카드 (2x2) */
+.gforms{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 20px 4px}
+.gform{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:178px;padding:18px 10px 14px;border-radius:22px;border:2px solid transparent;background:rgba(255,255,255,.1);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
+.gform b{font-size:19px;color:var(--fc)}
+.gform .gfi{display:block;width:64px;height:64px}
+.gform .gfi svg{width:100%;height:100%}
+.gform small{font-size:12px;line-height:1.4;color:var(--ink-2);text-align:center}
+.gform.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 16%,rgba(255,255,255,.08))}
+.gform:active{transform:scale(.97)}
