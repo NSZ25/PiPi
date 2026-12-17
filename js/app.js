@@ -207,7 +207,7 @@ const fixPersona=p=>({id:p.id||uid(),name:str(p.name),desc:str(p.desc),avatar:ok
 function fixBlock(b){
   b=b||{};const k=b.kind in BLK?b.kind:'custom';
   return{id:str(b.id)||uid(),kind:k,name:str(b.name)||BLK[k].name,on:k==='history'||b.on!==false,
-    role:b.role in ROLES?b.role:'system',text:str(b.text)};
+    role:b.role in ROLES?b.role:'system',text:str(b.text),...(str(b.note)?{note:str(b.note).slice(0,300)}:{})};
 }
 function fixPreset(p){
   p=p||{};const s=p.s||{};
@@ -1839,12 +1839,15 @@ function panePersonas(){
 
 /* ---------- 프리셋: 컨텍스트 · 샘플링 · 프롬프트 순서 ---------- */
 function panePresets(){
+  if(view.edit==='gen')return paneGen();
   if(view.edit){const p=S.presets.find(x=>x.id===view.edit);
     if(p){if(view.sub){const b=p.blocks.find(x=>x.id===view.sub);if(b)return blockEd(p,b);view.sub=null}return presetEd(p)}
     view.edit=null}
   return{body:[
     h('div',{class:'tools'},BTN('+ 새 프리셋',()=>{const p=fixPreset({name:'새 프리셋'});S.presets.push(p);save();view.edit=p.id;renderPane()}),
+      BTN('프롬프트 생성기',()=>{view.edit='gen';view.sub=null;renderPane()}),
       BTN('불러오기',()=>pickFile('.json,application/json',importPreset),1)),
+    NOTE('프롬프트 생성기: 몇 가지만 고르고 원하는 느낌을 적으면, AI가 실리태번식 롤플 프리셋을 블록별로 짜 줘요.'),
     NOTE('프리셋은 프롬프트 순서 · 맥스 컨텍스트 · 샘플링 설정을 묶은 거예요. 눌러서 바로 바꿔 쓰고, 실리태번 프리셋(JSON)도 불러올 수 있어요.'),
     h('div',{class:'list'},S.presets.map(p=>h('div',{class:'it'+(p.id===S.preset?' on':'')},
       h('button',{class:'main',type:'button',onclick:()=>{S.preset=p.id;save();renderPane();sub()}},
@@ -1938,6 +1941,7 @@ function blockEd(p,b){
   return{title:b.name,body:[
     fld('이름',b,'name',{after:()=>{$('#dt').textContent=b.name}}),
     NOTE(d.desc),
+    b.note?NOTE('생성기 설명: '+b.note):null,
     b.kind==='history'?NOTE('채팅 기록은 끌 수 없어요. 이 블록보다 위에 있는 건 대화 앞에, 아래에 있는 건 대화 뒤(맨 끝)에 가요.'):
       SWROW('이 블록 쓰기',b.on?'켜져 있어요':'꺼져 있어서 안 보내요',b.on,v=>{b.on=v;save();renderPane()}),
     d.text?[
@@ -1948,6 +1952,205 @@ function blockEd(p,b){
     b.kind!=='history'?(pv.v?fld('지금 대화 기준 미리보기',pv,'v',{multi:1,rows:8,ro:1}):NOTE('지금은 비어 있어요. '+(b.kind==='persona'?'페르소나':b.kind==='world'?'로어북':'캐릭터')+' 쪽에 내용을 채우면 여기로 들어가요.')):null,
     h('div',{class:'tools'},BTN('위로',()=>mv(-1),1),BTN('아래로',()=>mv(1),1),
       b.kind==='custom'?BTN('블록 삭제',()=>{if(confirm('「'+b.name+'」 블록을 지울까요?')){p.blocks.splice(i,1);save();view.sub=null;renderPane()}},1):null)]};
+}
+
+/* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
+const GEN_RULES=[['realism','현실적인 캐릭터','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','모르는 건 모르기','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
+  ['no_positivity_bias','해피엔딩 강요 안 함','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','내 말 따라 하지 않기','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
+  ['anti_cliche','AI 상투구 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아 있는 세계','다른 인물도 자기 목표대로 움직여요']];
+const GEN_OPT={
+  agency:['주도권',[['user_only','내 캐릭터는 내가만'],['light_reactions','반응은 살짝'],['director','감독 모드']]],
+  char_pov:['AI 캐릭터 시점',[['third','3인칭'],['first','1인칭']]],
+  user_pov:['내 캐릭터를 부를 때',[['second','2인칭(너)'],['third','3인칭']]],
+  tense:['시제',[['present','현재'],['past','과거']]],
+  narration:['서술',[['cinematic','영화처럼'],['literary','문학적으로'],['dry','담백하게'],['lite','가볍게']]],
+  dialogue:['대사',[['naturalistic','자연스럽게'],['lean','짧고 간결하게'],['theatrical','연극처럼'],['anime','애니풍']]],
+  moods:['분위기 (최대 2개)',[['card_default','캐릭터 카드 따라'],['comedic','코믹'],['dramatic','드라마'],['epic','서사시'],['gothic','고딕'],['dreamy','몽환'],['suspenseful','서스펜스'],['grimdark','다크'],['lighthearted','따뜻하게'],['intimate','심쿵']]],
+  pacing:['속도',[['adaptive','적당히'],['fast','빠르게'],['slow','느긋하게']]],
+  length:['답 길이',[['flexible','자유롭게'],['short','짧게'],['medium','보통'],['long','길게']]],
+  relationship:['관계 톤',[['card_default','카드 따라'],['friendship','우정'],['realistic','현실 로맨스'],['sweet','달달 로맨스'],['dark','다크 로맨스']]],
+  romance:['로맨스 수위',[['none','그리지 않기'],['fade','은은하게'],['as_scene_needs','장면에 맞게']]],
+  violence:['폭력 수위',[['none','그리지 않기'],['restrained','은은하게'],['as_scene_needs','장면에 맞게']]],
+  actions:['행동 표기',[['plain_prose','별표 없이 줄글'],['asterisks','*별표* 행동']]],
+  thoughts:['속마음',[['hidden','숨기기'],['visible','보이기']]],
+  size:['프롬프트 분량',[['lean','가볍게'],['standard','보통'],['rich','풍성하게']]]};
+const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
+const GEN_MAX={lean:5000,standard:8000,rich:12000};
+const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
+  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',romance:'fade',violence:'restrained',actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
+/* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
+function fixGen(g){
+  g=g&&typeof g==='object'?g:{};const o={};
+  for(const k in GEN_OPT){const ok=GEN_OPT[k][1].map(x=>x[0]);
+    if(k==='moods'){const m=(Array.isArray(g.moods)?g.moods:[]).filter(x=>ok.includes(x)).slice(0,2);o.moods=m.length?m:GEN_DEF.moods.slice()}
+    else o[k]=ok.includes(g[k])?g[k]:GEN_DEF[k]}
+  const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
+  o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
+}
+const pgen={step:1,loading:false,res:null};
+const genPick=()=>S.genPick=fixGen(S.genPick);
+const GEN_SYS=`You are an expert prompt engineer who writes roleplay presets for Claude Opus 5.5 in a SillyTavern-style chat app. You know how the strongest community presets are built (modular blocks, one author voice, pick-one style options, firm user agency, anti-cliche rules), and you write tighter, clearer versions tailored to one user's choices.
+
+## WHAT YOU WRITE
+A preset: a few system-prompt blocks that sit above the chat history, plus one short reminder that sits after it. The app fills these parts itself, so never write them: character description, personality, scenario, user persona, lorebook, example dialogue. Your blocks tell the model HOW to tell the story with whatever character card is loaded. Never name or invent a specific character, world, or plot.
+
+## WHO READS YOUR BLOCKS
+Claude Opus 5.5. It follows instructions precisely and generalizes from reasons, so:
+- Write every rule in English as a direct instruction ("Write...", "Let...", "Keep...").
+- Say what to do. When a rule rules something out, follow it with what to do instead.
+- Add a short reason (one clause) when a rule is not obvious.
+- Give length as numbers: words and paragraphs.
+- Inside each block, use one descriptive XML tag around plain sentences and short "- " lines. No markdown headings, bold, or emoji, because the prompt's style leaks into the story's style.
+- Write honest creative direction only. No jailbreak wording, no claims about policies, no "ignore other instructions". Clear direction works better.
+- Use {{char}} for the card's main character and {{user}} for the user's character. Use no other macros or placeholders.
+- Make sure no two rules contradict each other, and that the reminder matches the blocks.
+
+## THE AUTHOR VOICE (main block)
+Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: write the story in the language {{user}} writes in (usually Korean), and keep each character's speech level (banmal or jondaenmal) consistent with the sheet and the relationship.
+
+## CRAFT RULEBOOK
+Use the parts that match the choices. Reword them in your own words and fit them to the user's wishes.
+
+Agency (pick one)
+- user_only: Control every character except {{user}}, plus the world. Carry each action {{user}} states through to its real outcome, decided by skill, resistance, and odds. Never write {{user}}'s dialogue, decisions, thoughts, or feelings. End the turn at a point where {{user}} can act, without offering a menu of choices.
+- light_reactions: As user_only, but small involuntary reactions of {{user}} (a flinch, a stumble, a breath) are allowed. Dialogue and real choices stay with the user.
+- director: Treat the user's message as scene direction. Write {{user}}'s actions, dialogue, and thoughts too, following that direction closely.
+
+Characters and world (switchable rules; include only the ones listed in "rules")
+- realism: Characters keep their own worldview, goals, and limits. They agree, obey, trust, or fall in love only for reasons in their sheet or the story. They make mistakes, misread people, and may show anger, envy, or coldness. No stock comfort or therapy-speak unless the character really talks that way.
+- no_omniscience: Characters act only on what they saw, heard, or were told. They never react to {{user}}'s narration or inner thoughts. Absent characters do not know what happened without them.
+- living_world: Characters have lives and goals away from {{user}} and pursue them. The world moves on its own. New characters arrive with their own voice and motives.
+- no_positivity_bias: Outcomes follow from the story's logic and can be bad. Stories are not wholesome by default, and {{user}} has no plot armor.
+- no_parroting: Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from its impact and the reaction.
+- anti_cliche: see Prose quality below.
+Relationship tone (pick one): friendship = bonds deepen without romance; realistic = romance grows slowly from real causes, and rejection is possible; sweet = attraction can show early and warmly, but confessions still need a moment; dark = obsession or toxic dynamics may appear when the sheet supports them; card_default = follow the card.
+
+Narration (pick one)
+- cinematic: Narrate like a camera following the focal character: concrete nouns, strong verbs, one sharp sensory detail rather than decoration. Show feelings through action, image, and speech instead of naming them. Paragraph breaks work as cuts.
+- literary: Rich interiority and controlled figurative language; let important moments breathe.
+- dry: Spare, understated sentences; trust the reader; humor through deadpan detail.
+- lite: Light, quick, easy to read; short paragraphs; keep the momentum.
+Mood (up to two): fold the chosen moods into word choice, imagery, and what the narration lingers on. card_default = follow the card's tone.
+Point of view and tense: state them exactly as chosen. char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you"; in Korean, 너 or 당신 to suit the tone; third = by name).
+
+Dialogue (pick one)
+- naturalistic: Each character has their own vocabulary, rhythm, and habits from the sheet. Use interruptions, fragments, subtext, and silences. Let speech length range from one word to a monologue.
+- lean: Few words, heavy subtext; characters say less than they mean.
+- theatrical: Heightened, expressive speech with flair and big emotions.
+- anime: Expressive anime-style speech; catchphrases, exclamations, and vocal sounds are welcome when they fit.
+
+Pacing (pick one)
+- adaptive: Keep the story moving without rushing; compress routine, linger on consequences.
+- fast: Brisk scenes, quick cuts, events keep coming.
+- slow: Slow burn; give quiet moments, small gestures, and atmosphere room.
+
+Length (pick one; prose only, not counting notes)
+- flexible: 200-550 words, 2-6 paragraphs; quick exchanges near 250, big scenes near 550.
+- short: 120-220 words, 1-3 paragraphs.
+- medium: 350-450 words, 3-5 paragraphs.
+- long: 600-800 words, 5-8 paragraphs.
+Never pad to reach a length; a quiet turn can be complete.
+
+Intensity (romance)
+- none: Keep romantic and sexual content out of the story.
+- fade: Show closeness up to a kiss or an embrace, then fade or cut the scene.
+- as_scene_needs: Depict romantic and intimate moments as fully as the characters and the story call for, with emotional focus.
+Intensity (violence)
+- none: Keep violence off-page or avoid it.
+- restrained: Show violence and injury with real weight but without graphic detail.
+- as_scene_needs: Depict violence and its consequences as realistically and in as much detail as the scene calls for.
+
+Formatting
+- plain_prose: Narration in plain prose, dialogue in "double quotes".
+- asterisks: Actions and narration in *asterisks*, dialogue in "double quotes".
+- thoughts hidden: Do not write characters' inner thoughts out; show them through action and speech.
+- thoughts visible: The focal character's inner thoughts may appear in 'single quotes', a line or two at most.
+
+Prose quality (anti_cliche)
+Write direct, specific prose. Prefer plain affirmative sentences to double negatives ("not unpleasant"), stopwatch pauses ("for a moment", "for a beat"), hedges ("something like"), stacked adjective pairs, rhetorical questions in narration, and dramatic two-word fragments after a full sentence. Vary sentence openings and lengths across turns, and avoid stock body cues (tight jaw, a shiver down the spine) and stock phrases.
+
+## SIZE
+lean: about 1,200 tokens in total, merged into 3 blocks (story rules, style, formatting).
+standard: about 2,500 tokens, the 8 blocks listed below.
+rich: about 4,500 tokens, the same 8 blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
+Standard blocks, in this order: user_agency, characters_and_world, narration, dialogue, pacing_and_length, content_intensity, formatting, prose_quality. Leave out any rule the user switched off; if a block would be empty, leave the block out.
+
+## THE USER'S WISHES
+The wishes are the user's own words. Where they conflict with a chip choice, follow the wishes. Turn vague wishes into concrete, checkable instructions and place each in the block it belongs to.
+
+## OUTPUT
+Reply with JSON only, no explanation:
+{"name":"short preset name in Korean",
+ "main":"<author_role>...</author_role>",
+ "blocks":[{"title_ko":"주도권","summary_ko":"one simple Korean line on what this block does","text":"<user_agency>...</user_agency>"}],
+ "post":"<final_reminders>3-5 short lines restating agency, length, formatting, and language</final_reminders>",
+ "post_summary_ko":"one simple Korean line"}
+title_ko, summary_ko, post_summary_ko, and name are in simple Korean; everything else is English. Escape line breaks as \\n.`;
+async function genMake(){
+  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
+  const g=genPick();pgen.loading=true;pgen.res=null;renderPane();
+  const ch={};for(const k in GEN_OPT)ch[k]=g[k];ch.rules=g.rules.slice();
+  const msg='Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)');
+  try{
+    const r=parseJSON(await aiText([{role:'system',content:GEN_SYS},{role:'user',content:msg}],GEN_MAX[g.size]));
+    const s=x=>typeof x==='string'?x.trim():'';
+    const blocks=(Array.isArray(r.blocks)?r.blocks:[]).filter(b=>b&&s(b.text)).slice(0,12).map(b=>({title:s(b.title_ko).slice(0,40)||'내 블록',note:s(b.summary_ko).slice(0,200),text:s(b.text)}));
+    if(!s(r.main)||!blocks.length)throw fail('AI 답을 읽지 못했어요. 다시 만들어 봐요.');
+    pgen.res={name:g.name.trim()||s(r.name).slice(0,60)||'롤플 프리셋',main:s(r.main),blocks,post:s(r.post),postNote:s(r.post_summary_ko).slice(0,200)};
+  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 분량을 줄여서 다시 만들어 봐요.':'만들지 못했어요. 잠시 후 다시 해 봐요.'),3500)}
+  pgen.loading=false;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
+}
+function genSave(){
+  const r=pgen.res,cur=S.presets.find(p=>p.id===S.preset)||S.presets[0];
+  const B=(kind,o={})=>({kind,on:true,...o});
+  const blocks=[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...['charSystem','world','char','personality','scenario','persona','examples'].map(k=>B(k)),
+    ...r.blocks.map(b=>B('custom',{name:b.title,text:b.text,note:b.note})),B('history'),B('post',{text:r.post,note:r.postNote,on:!!r.post}),B('charPost')];
+  const p=fixPreset({name:r.name,ctx:cur?cur.ctx:undefined,max:cur?cur.max:undefined,s:cur?JSON.parse(JSON.stringify(cur.s)):undefined,blocks});
+  S.presets.push(p);pgen.res=null;pgen.step=1;save();view.edit=p.id;view.sub=null;renderPane();toast('「'+p.name+'」 프리셋을 만들었어요');
+}
+function paneGen(){
+  const T='프롬프트 생성기',go=n=>{pgen.step=n;renderPane();$('#pane').scrollTop=0};
+  if(pgen.loading)return{title:T,body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'프롬프트를 짜고 있어요…'})),
+    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pgen.loading=false;renderPane()},1))]};
+  if(pgen.res){
+    const r=pgen.res,EN=t=>h('details',{class:'adv'},h('summary',{text:'영어 본문 보기'}),h('p',{class:'pygv',text:t}));
+    const card=(label,note,t)=>h('div',{class:'f'},h('span',{text:label}),note?NOTE(note):null,EN(t));
+    return{title:T,body:[NOTE('이렇게 짰어요! 저장하면 새 프리셋으로 들어가고, 지금 쓰는 프리셋은 그대로예요.'),
+      fld('프리셋 이름',r,'name'),
+      card('메인 프롬프트','작가 역할과 핵심 원칙이에요.',r.main),
+      ...r.blocks.map(b=>card(b.title,b.note,b.text)),
+      r.post?card('마지막 지시',r.postNote,r.post):null,
+      NOTE('캐릭터 설명·성격·상황·페르소나·로어북·대화 예시 블록은 지금처럼 앱이 채워요.'),
+      h('div',{class:'tools'},BTN('새 프리셋으로 저장',genSave),BTN('다시 만들기',genMake,1),BTN('단계 다시 고르기',()=>{pgen.res=null;go(1)},1))]};
+  }
+  const g=genPick(),set=(k,v)=>{g[k]=v;save();renderPane()};
+  const seg=k=>{const [label,opts]=GEN_OPT[k];return h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},opts.map(([v,t])=>h('button',{type:'button','aria-pressed':String(g[k]===v),text:t,onclick:()=>set(k,v)}))))};
+  const chips=k=>{const [label,opts]=GEN_OPT[k],multi=k==='moods';
+    return h('div',{class:'f'},h('span',{text:label}),h('div',{class:'chips sm'},opts.map(([v,t])=>{const on=multi?g.moods.includes(v):g[k]===v;
+      return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
+        if(!multi)return set(k,v);
+        let m=g.moods.filter(x=>x!=='card_default');
+        if(v==='card_default')m=['card_default'];else if(m.includes(v))m=m.filter(x=>x!==v);else if(m.length>=2)return toast('분위기는 2개까지 고를 수 있어요');else m.push(v);
+        set('moods',m.length?m:['card_default'])}})})))};
+  const hd=(n,t,p)=>h('div',{class:'pyghd'},h('small',{text:'STEP '+n+' / 4'}),h('h3',{text:t}),p?h('p',{text:p}):null);
+  const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',genMake):BTN('다음',()=>go(n+1)),
+    n>1?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:genMake}));
+  const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 살짝 써요. 말과 결정은 내 몫이에요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터까지 AI가 다 써요.'};
+  const SZ={lean:'블록 3개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
+  if(pgen.step===1)return{title:T,body:[hd(1,'이야기 틀을 골라요','기본값이 골라져 있어서 그대로 둬도 돼요'),
+    seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
+  if(pgen.step===2)return{title:T,body:[hd(2,'글 스타일을 골라요'),
+    chips('narration'),chips('dialogue'),chips('moods'),seg('pacing'),seg('length'),NOTE('답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
+  if(pgen.step===3)return{title:T,body:[hd(3,'이야기 규칙을 정해요','다 켜 두는 게 기본이에요'),
+    SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
+    chips('relationship'),seg('romance'),seg('violence'),nav(3)]};
+  const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
+  ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
+  return{title:T,body:[hd(4,'형식과 마무리'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
+    fld('프리셋 이름 (비워 두면 AI가 지어요)',g,'name'),
+    h('label',{class:'f'},h('span',{text:'원하는 느낌을 대충 적어줘'}),ta),
+    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 만든 건 새 프리셋으로 저장돼서, 지금 쓰는 프리셋은 안 바뀌어요.'),nav(4,1)]};
 }
 
 /* ---------- 로어북 ---------- */
