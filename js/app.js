@@ -1550,12 +1550,13 @@ async function pygMake(){
     pyg.genres.length?'- Genre tags: '+pyg.genres.map(g=>GEN_EN[g]||g).join(', ')+'. Weave the mood and conventions of these genres naturally into the Setting, the sheet, the scenario, the opening messages and the voice.':'',
     'Reply with JSON only, no explanation. Escape line breaks inside "desc" as \\n: {"name":"…","desc":"# Setting\\n- Time Period: …","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].filter(Boolean).join('\n');
   try{
+    lastStop=null;
     const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'Character idea:\n'+pyg.idea.trim()}],L[1]));
     const s=x=>typeof x==='string'?x.trim():'';
     const first=(Array.isArray(r.first)?r.first:[r.first]).map(s).filter(Boolean);
     if(!s(r.name)&&!s(r.desc))throw fail('AI 답을 읽지 못했어요. 다시 빚어 봐요.');
     pyg.res={name:s(r.name)||'이름 없음',desc:s(r.desc),personality:s(r.personality),scenario:s(r.scenario),first:first[0]||'',alts:first.slice(1),examples:s(r.examples)};
-  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. "간단히"로 다시 빚어 봐요.':'만들지 못했어요. 잠시 후 다시 해 봐요.'),3500)}
+  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. "간단히"로 다시 빚어 봐요.':e.ok?e.message:'만들지 못했어요. 잠시 후 다시 해 봐요.',3500)}
   pyg.loading=false;if(S&&view.edit==='pyg')renderPane();
 }
 function panePyg(){
@@ -1622,12 +1623,13 @@ async function trRun(){
     'Before answering, reread everything as a demanding native English editor. Rewrite any phrase that sounds translated, stiff or unnatural, while keeping the nuance intact.',
     'Reply with JSON only, no explanation, using exactly the same keys as the input. Escape line breaks as \\n.'].join('\n');
   try{
+    lastStop=null;
     const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:JSON.stringify(inp)}],Math.min(32000,Math.max(6000,Math.round(tok(JSON.stringify(inp))*2.2)+1500))));
     const s=x=>typeof x==='string'?x:'';
     tr.res={};for(const k of TR_FIELDS)tr.res[k]=k==='alts'?(Array.isArray(r.alts)?r.alts.map(s):[]):s(r[k]);
     if(!tr.res.desc&&!tr.res.name)throw fail('AI 답을 읽지 못했어요. 다시 번역해 봐요.');
     if(!tr.res.name)tr.res.name=c.name;
-  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 번역해 봐요.':'번역하지 못했어요. 잠시 후 다시 해 봐요.'),3500)}
+  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 번역해 봐요.':e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3500)}
   tr.loading=false;if(S&&view.edit==='tr')renderPane();
 }
 function paneTr(){
@@ -1955,25 +1957,25 @@ function blockEd(p,b){
 }
 
 /* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
-const GEN_RULES=[['realism','현실적인 캐릭터','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','모르는 건 모르기','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
-  ['no_positivity_bias','해피엔딩 강요 안 함','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','내 말 따라 하지 않기','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
-  ['anti_cliche','AI 상투구 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아 있는 세계','다른 인물도 자기 목표대로 움직여요']];
+const GEN_RULES=[['realism','캐릭터가 현실적으로','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','캐릭터는 본 것만 알기','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
+  ['no_positivity_bias','나쁜 일도 일어날 수 있게','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','내 말 되풀이하지 않기','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
+  ['anti_cliche','뻔한 표현 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','다른 인물도 알아서 움직이기','다른 인물도 자기 목표대로 움직여요']];
 const GEN_OPT={
-  agency:['주도권',[['user_only','내 캐릭터는 내가만'],['light_reactions','반응은 살짝'],['director','감독 모드']]],
-  char_pov:['AI 캐릭터 시점',[['third','3인칭'],['first','1인칭']]],
-  user_pov:['내 캐릭터를 부를 때',[['second','2인칭(너)'],['third','3인칭']]],
-  tense:['시제',[['present','현재'],['past','과거']]],
-  narration:['서술',[['cinematic','영화처럼'],['literary','문학적으로'],['dry','담백하게'],['lite','가볍게']]],
-  dialogue:['대사',[['naturalistic','자연스럽게'],['lean','짧고 간결하게'],['theatrical','연극처럼'],['anime','애니풍']]],
-  moods:['분위기 (최대 2개)',[['card_default','캐릭터 카드 따라'],['comedic','코믹'],['dramatic','드라마'],['epic','서사시'],['gothic','고딕'],['dreamy','몽환'],['suspenseful','서스펜스'],['grimdark','다크'],['lighthearted','따뜻하게'],['intimate','심쿵']]],
-  pacing:['속도',[['adaptive','적당히'],['fast','빠르게'],['slow','느긋하게']]],
-  length:['답 길이',[['flexible','자유롭게'],['short','짧게'],['medium','보통'],['long','길게']]],
-  relationship:['관계 톤',[['card_default','카드 따라'],['friendship','우정'],['realistic','현실 로맨스'],['sweet','달달 로맨스'],['dark','다크 로맨스']]],
-  romance:['로맨스 수위',[['none','그리지 않기'],['fade','은은하게'],['as_scene_needs','장면에 맞게']]],
-  violence:['폭력 수위',[['none','그리지 않기'],['restrained','은은하게'],['as_scene_needs','장면에 맞게']]],
-  actions:['행동 표기',[['plain_prose','별표 없이 줄글'],['asterisks','*별표* 행동']]],
-  thoughts:['속마음',[['hidden','숨기기'],['visible','보이기']]],
-  size:['프롬프트 분량',[['lean','가볍게'],['standard','보통'],['rich','풍성하게']]]};
+  agency:['내 캐릭터는 누가 움직여?',[['user_only','나만'],['light_reactions','작은 반응은 AI도'],['director','AI가 전부']]],
+  char_pov:['AI 캐릭터 서술',[['third','이름으로 (3인칭)'],['first','\'나\'로 (1인칭)']]],
+  user_pov:['내 캐릭터 부르기',[['second','\'너\'로'],['third','이름으로']]],
+  tense:['문장 끝',[['present','~한다 (현재형)'],['past','~했다 (과거형)']]],
+  narration:['문체',[['cinematic','장면이 그려지게'],['literary','소설처럼 깊게'],['dry','짧고 담백하게'],['lite','가볍고 술술']]],
+  dialogue:['말투',[['naturalistic','진짜 사람처럼'],['lean','말수 적게'],['theatrical','감정 크게'],['anime','애니메이션처럼']]],
+  moods:['분위기 (최대 2개)',[['card_default','캐릭터에 맞게'],['comedic','웃기게'],['dramatic','진지하게'],['epic','웅장하게'],['gothic','으스스하게'],['dreamy','꿈결같이'],['suspenseful','긴장감 있게'],['grimdark','어둡고 잔혹하게'],['lighthearted','밝고 따뜻하게'],['intimate','설레게']]],
+  pacing:['이야기 속도',[['adaptive','알맞게'],['fast','빠르게'],['slow','천천히']]],
+  length:['답 길이',[['flexible','상황 따라'],['short','짧게'],['medium','보통'],['long','길게']]],
+  relationship:['관계',[['card_default','캐릭터에 맞게'],['friendship','친구 사이'],['realistic','천천히 연애'],['sweet','달달한 연애'],['dark','집착하는 연애']]],
+  romance:['연애 장면',[['none','안 나오게'],['fade','키스까지만'],['as_scene_needs','흐름대로']]],
+  violence:['싸움·다치는 장면',[['none','안 나오게'],['restrained','잔인하지 않게'],['as_scene_needs','흐름대로']]],
+  actions:['행동 쓰는 법',[['plain_prose','그냥 글로'],['asterisks','*별표*로 감싸기']]],
+  thoughts:['캐릭터 속마음',[['hidden','안 보이게'],['visible','보이게']]],
+  size:['프롬프트 길이',[['lean','짧게'],['standard','보통'],['rich','자세히']]]};
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
@@ -1987,7 +1989,7 @@ function fixGen(g){
   const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
   o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
 }
-const pgen={step:1,loading:false,res:null};
+const pgen={step:1,loading:false,res:null,busy:null};
 const genPick=()=>S.genPick=fixGen(S.genPick);
 const GEN_SYS=`You are an expert prompt engineer who writes roleplay presets for Claude Opus 5.5 in a SillyTavern-style chat app. You know how the strongest community presets are built (modular blocks, one author voice, pick-one style options, firm user agency, anti-cliche rules), and you write tighter, clearer versions tailored to one user's choices.
 
@@ -2100,12 +2102,38 @@ function genJSON(s){
 }
 /* 고른 답 길이에 맞는 응답 길이 (한국어는 토큰을 많이 써서 넉넉하게) */
 const GEN_RESP={short:1024,medium:2048,flexible:2048,long:3072};
+const genAsk=g=>{const ch={};for(const k in GEN_OPT)ch[k]=g[k];ch.rules=g.rules.slice();
+  return 'Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)')};
+/* 결과 화면에서 블록 하나만 다시 쓰기 (key: 'main' · 'post' · 블록 번호) */
+async function genRewrite(key){
+  const r=pgen.res;if(!r)return;
+  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
+  const cur=key==='main'?{title:'메인 프롬프트',text:r.main}:key==='post'?{title:'마지막 지시',text:r.post}:r.blocks[key];if(!cur)return;
+  const ask=prompt('「'+cur.title+'」 블록을 어떻게 바꿀까요?\n비워 두면 같은 방향으로 더 좋게 다시 써요.','');if(ask===null)return;
+  pgen.busy=key;renderPane();
+  const all=JSON.stringify({main:r.main,blocks:r.blocks.map(b=>({title_ko:b.title,text:b.text})),post:r.post});
+  const msg=genAsk(genPick())+'\n\nThe preset you wrote earlier:\n'+all+'\n\nThis time, rewrite ONLY the block titled "'+cur.title+'". Keep its XML tag, keep it consistent with the choices and the other blocks, and do not repeat rules that other blocks already cover.\n'+
+    (ask.trim()?'The user wants this change (their own words):\n'+ask.trim().slice(0,1000):'The user gave no details: write a fresh, stronger version in the same direction.')+
+    '\nInstead of the full preset, reply with JSON only: {"title_ko":"short block name in Korean","summary_ko":"one simple Korean line","text":"the rewritten block"}';
+  try{
+    lastStop=null;
+    const o=genJSON(await aiText([{role:'system',content:GEN_SYS},{role:'user',content:msg}],4000)),t=x=>typeof x==='string'?x.trim():'';
+    if(!t(o.text))throw fail('AI 답을 읽지 못했어요. 다시 눌러 봐요.');
+    if(pgen.res===r){
+      if(key==='main')r.main=t(o.text);
+      else if(key==='post'){r.post=t(o.text);r.postNote=t(o.summary_ko).slice(0,200)||r.postNote}
+      else r.blocks[key]={title:t(o.title_ko).slice(0,40)||cur.title,note:t(o.summary_ko).slice(0,200)||cur.note,text:t(o.text)};
+      toast('「'+cur.title+'」 블록을 다시 썼어요');
+    }
+  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 눌러 봐요.':e.ok?e.message:'다시 쓰지 못했어요. 잠시 후 다시 해 봐요.',3500)}
+  pgen.busy=null;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
+}
 async function genMake(){
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
   if(ctrl)return toast('지금 다른 답을 받는 중이에요');
-  const g=genPick();pgen.loading=true;pgen.res=null;renderPane();
-  const ch={};for(const k in GEN_OPT)ch[k]=g[k];ch.rules=g.rules.slice();
-  const msg='Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)');
+  const g=genPick();pgen.loading=true;pgen.res=null;pgen.busy=null;renderPane();
+  const msg=genAsk(g);
   try{
     lastStop=null;
     const r=genJSON(await aiText([{role:'system',content:GEN_SYS},{role:'user',content:msg}],GEN_MAX[g.size]));
@@ -2117,6 +2145,7 @@ async function genMake(){
   pgen.loading=false;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
 }
 function genSave(){
+  if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요. 끝나고 저장해 주세요');
   const r=pgen.res,cur=S.presets.find(p=>p.id===S.preset)||S.presets[0];
   const B=(kind,o={})=>({kind,on:true,...o});
   const blocks=[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...['charSystem','world','char','personality','scenario','persona','examples'].map(k=>B(k)),
@@ -2130,14 +2159,16 @@ function paneGen(){
     h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pgen.loading=false;renderPane()},1))]};
   if(pgen.res){
     const r=pgen.res,EN=t=>h('details',{class:'adv'},h('summary',{text:'영어 본문 보기'}),h('p',{class:'pygv',text:t}));
-    const card=(label,note,t)=>h('div',{class:'f'},h('span',{text:label}),note?NOTE(note):null,EN(t));
+    const card=(label,note,t,key)=>h('div',{class:'f'},h('span',{text:label}),note?NOTE(note):null,EN(t),
+      pgen.busy===key?h('div',{class:'tools'},NOTE('다시 쓰는 중이에요…'),BTN('그만두기',()=>{if(ctrl)ctrl.abort()},1)):
+      h('div',{class:'tools'},BTN('이 블록만 다시 쓰기',()=>genRewrite(key),1)));
     return{title:T,body:[NOTE('이렇게 짰어요! 저장하면 새 프리셋으로 들어가고, 지금 쓰는 프리셋은 그대로예요.'),
       fld('프리셋 이름',r,'name'),
-      card('메인 프롬프트','작가 역할과 핵심 원칙이에요.',r.main),
-      ...r.blocks.map(b=>card(b.title,b.note,b.text)),
-      r.post?card('마지막 지시',r.postNote,r.post):null,
+      card('메인 프롬프트','작가 역할과 핵심 원칙이에요.',r.main,'main'),
+      ...r.blocks.map((b,i)=>card(b.title,b.note,b.text,i)),
+      r.post?card('마지막 지시',r.postNote,r.post,'post'):null,
       NOTE('캐릭터 설명·성격·상황·페르소나·로어북·대화 예시 블록은 지금처럼 앱이 채워요.'),
-      h('div',{class:'tools'},BTN('새 프리셋으로 저장',genSave),BTN('다시 만들기',genMake,1),BTN('단계 다시 고르기',()=>{pgen.res=null;go(1)},1))]};
+      h('div',{class:'tools'},BTN('새 프리셋으로 저장',genSave),BTN('전부 다시 만들기',()=>{if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요');genMake()},1),BTN('단계 다시 고르기',()=>{if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요');pgen.res=null;go(1)},1))]};
   }
   const g=genPick(),set=(k,v)=>{g[k]=v;save();renderPane()};
   const seg=k=>{const [label,opts]=GEN_OPT[k];return h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},opts.map(([v,t])=>h('button',{type:'button','aria-pressed':String(g[k]===v),text:t,onclick:()=>set(k,v)}))))};
@@ -2151,7 +2182,7 @@ function paneGen(){
   const hd=(n,t,p)=>h('div',{class:'pyghd'},h('small',{text:'STEP '+n+' / 4'}),h('h3',{text:t}),p?h('p',{text:p}):null);
   const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',genMake):BTN('다음',()=>go(n+1)),
     n>1?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:genMake}));
-  const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 살짝 써요. 말과 결정은 내 몫이에요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터까지 AI가 다 써요.'};
+  const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
   const SZ={lean:'블록 3개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
   if(pgen.step===1)return{title:T,body:[hd(1,'이야기 틀을 골라요','기본값이 골라져 있어서 그대로 둬도 돼요'),
     seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
