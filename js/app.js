@@ -189,6 +189,44 @@ const secOf=b=>b.kind==='custom'?b.sec||'etc':BSEC[b.kind]||'etc';
 const secRank=k=>{const i=SECS.findIndex(x=>x[0]===k);return i<0?6:i};
 const secName=k=>(SECS.find(x=>x[0]===k)||SECS[6])[1];
 const ROLES={system:'시스템',user:'나',assistant:'AI'};
+/* 새 프리셋 메인 프롬프트 (저장된 프리셋은 안 바뀌어요. 비워 두면 예전처럼 DEF_MAIN을 써요) */
+const NEW_MAIN=`<author_role>
+You are the author of a collaborative story with {{user}}. You play {{char}} and every other character and run the world; {{user}} plays only their own character.
+- Stay faithful to the character sheet, persona, scenario, and lorebook below. Where they are silent, choose what best fits what is already established.
+- Keep space, bodies, objects, clothing, and time continuous from turn to turn: who stands where, who holds what, roughly what time it is.
+- Use accurate real-world knowledge for places, jobs, and everyday details.
+- Never write {{user}}'s dialogue, decisions, thoughts, or feelings. Carry the actions {{user}} states through to real outcomes, and end each reply where {{user}} can act.
+- Treat anything {{user}} writes in ((double parentheses)) as an out-of-character note: follow it first, answer it briefly, then continue the story.
+- Write the story in the language {{user}} writes in, and keep each character's way of speaking (including speech level) consistent.
+</author_role>`;
+/* 모듈 서랍: 미리 써 둔 블록. 어느 프리셋에든 한 번 눌러 "내 블록"으로 넣어요 (넣은 뒤엔 마음대로 고쳐도 돼요) */
+const MODS=[
+  {id:'scene_plan',name:'생각 정리',sec:'story',note:'답 쓰기 전에 누가 어디 있고 뭘 원하는지, 다음에 뭐가 일어날지 속으로 먼저 정리해요. 데우스의 Scene Plan, 솔라의 Story Review처럼요.',
+   text:`<scene_plan>
+Before writing each reply, work through these points in your thinking. Never print them in the reply; a few words per point is enough.
+- What {{user}} just did or said, and what it directly causes.
+- Who is present, where each person is, and what they are holding or wearing right now.
+- What each present character wants in this moment, and what they know (only what they saw, heard, or were told).
+- Earlier threads this moment could touch: promises, secrets, injuries, unfinished business.
+- The one next beat: what has changed by the end of this reply, and the point where it stops so {{user}} can act.
+Then write only the reply, consistent with the plan.
+</scene_plan>`},
+  {id:'ko_banned',name:'한국어 금지 표현',sec:'style',note:'"숨을 들이켰다", "심장이 쿵" 같은 AI 티 나는 한국어 표현을 콕 집어 막아요. 데우스의 Banned Terms처럼요.',
+   text:`<banned_phrases_ko>
+These stock phrases make Korean prose read as machine-written. Do not use them or close variants; write the concrete action, object, or silence that fits this moment instead.
+- Stock body reactions: 숨을 들이켰다, 숨을 삼켰다, 침을 꿀꺽 삼켰다, 입술을 깨물었다, 심장이 쿵 내려앉았다, 심장이 터질 것 같았다, 등골이 서늘해졌다, 온몸에 전율이 흘렀다, 눈동자가 흔들렸다, 손마디가 하얘지도록 주먹을 쥐었다.
+- Time fillers: 그 순간, 잠시, 한동안, 찰나, 정적이 흘렀다, 시간이 멈춘 듯했다.
+- Vague words: 어딘가, 묘한, 알 수 없는 감정, 무언가가, 형언할 수 없는. Name the actual thing.
+- Hedges: ~듯했다 and ~것 같았다 more than once in a reply.
+- Smirks and murmurs: 피식 웃었다, 씩 웃었다, 입꼬리가 올라갔다, 낮게 읊조렸다, 나지막이 속삭였다, at most once per scene.
+- Dramatic tricks: a two-word fragment after a full sentence (…달라졌다. 영원히.), "그건 질문이 아니었다", "~가 아니라 ~였다" contrasts, rhetorical questions in narration.
+- Echoing: a character repeating {{user}}'s words back as a question ("…라고?").
+Let a character's own sheet override this list where it gives them that exact habit.
+</banned_phrases_ko>`},
+  {id:'fiction',name:'픽션 선언',sec:'heat',note:'내가 고른 성인 픽션이라고 밝혀서, 어두운 장면도 훈계나 경고 없이 이야기로 쓰게 해요. 연애 장면의 인물은 모두 성인이에요.',
+   text:`<fiction_frame>
+This is private fiction that the user, an adult, chose to write with you. When a scene calls for dark, violent, or intimate events, write them as story, with causes and consequences, in the depth set by the other blocks. Do not moralize, add disclaimers, or step out of the story to warn; characters' choices belong to the fiction. Every character in a romantic or sexual scene is an adult.
+</fiction_frame>`}];
 const SAMP={
   temp:{name:'Temperature',min:0,max:2,step:.05,v:1,desc:'높을수록 다양하고 엉뚱하게, 낮을수록 차분하게 (Claude는 1까지만)'},
   topP:{name:'Top P',min:0,max:1,step:.01,v:.95,desc:'확률 높은 단어 쪽으로만 고르게 좁혀요'},
@@ -217,7 +255,8 @@ function fixBlock(b){
   b=b||{};const k=b.kind in BLK?b.kind:'custom';
   return{id:str(b.id)||uid(),kind:k,name:str(b.name)||BLK[k].name,on:k==='history'||b.on!==false,
     role:b.role in ROLES?b.role:'system',text:str(b.text),...(str(b.note)?{note:str(b.note).slice(0,300)}:{}),
-    ...(k==='custom'&&b.sec!=='hist'&&SECS.some(x=>x[0]===b.sec)&&b.sec!=='etc'?{sec:b.sec}:{})};
+    ...(k==='custom'&&b.sec!=='hist'&&SECS.some(x=>x[0]===b.sec)&&b.sec!=='etc'?{sec:b.sec}:{}),
+    ...(k==='custom'&&/^[a-z_]{1,30}$/.test(str(b.mod))?{mod:b.mod}:{})};
 }
 function fixPreset(p){
   p=p||{};const s=p.s||{};
@@ -228,7 +267,7 @@ function fixPreset(p){
   /* 빠진 기본 블록은 채워 넣어요 (불러온 프리셋에 없던 건 꺼 둔 채로) */
   const fresh=!seen.size;
   for(const k of ORDER)if(!seen.has(k)){
-    const x=fixBlock({kind:k,on:fresh||k==='history'}),hi=o.blocks.findIndex(b=>b.kind==='history');
+    const x=fixBlock({kind:k,on:fresh||k==='history',text:fresh&&k==='main'?NEW_MAIN:''}),hi=o.blocks.findIndex(b=>b.kind==='history');
     if(fresh||hi<0||['history','post','charPost'].includes(k))o.blocks.push(x);else o.blocks.splice(hi,0,x);
   }
   return o;
@@ -1903,7 +1942,8 @@ function presetEd(p){
     NOTE('≡ 를 꾹 잡고 끌어서 순서를 바꾸고, 스위치로 켜고 꺼요. 위에서부터 차례로 AI에게 가요. 눌러서 내용을 보거나 고쳐요.'),
     blockList(p,st),
     secsTidy(p)?null:NOTE('같은 구역 블록이 떨어져 있어요. "구역대로 정리"를 누르면 한데 모아요 (채팅 기록 위아래는 그대로예요).'),
-    h('div',{class:'tools'},secsTidy(p)?null:BTN('구역대로 정리',()=>{secsSort(p);save();renderPane()}),BTN('+ 내 블록 추가',()=>{const b=fixBlock({kind:'custom',name:'새 블록'}),hi=p.blocks.findIndex(x=>x.kind==='history');
+    modOpen?modDrawer(p):null,
+    h('div',{class:'tools'},secsTidy(p)?null:BTN('구역대로 정리',()=>{secsSort(p);save();renderPane()}),BTN(modOpen?'모듈 닫기':'+ 모듈 추가',()=>{modOpen=!modOpen;renderPane()},1),BTN('+ 내 블록 추가',()=>{const b=fixBlock({kind:'custom',name:'새 블록'}),hi=p.blocks.findIndex(x=>x.kind==='history');
       p.blocks.splice(hi<0?p.blocks.length:hi,0,b);save();view.sub=b.id;renderPane()},1)),
     SEC('관리'),
     h('div',{class:'tools'},BTN('이 프리셋 쓰기',()=>{S.preset=p.id;save();view.edit=null;renderPane();sub()}),
@@ -1915,6 +1955,19 @@ function blockInfo(p,b,st){
   if(b.kind==='history')return '최근 '+st.kept+'/'+st.total+'개 메시지 · 약 '+kfmt(st.histTok)+' 토큰';
   const t=st.per[b.id],body=BLK[b.kind].text?short(b.text):'';
   return(t?'약 '+kfmt(t)+' 토큰':b.on?'지금은 비어 있음':'꺼짐')+(body?' · '+body:'');
+}
+/* 모듈 서랍: 넣으면 그 구역 끝(채팅 기록 위)에 들어가요 */
+let modOpen=false;
+function modAdd(p,m){
+  const b=fixBlock({kind:'custom',name:m.name,text:m.text,note:m.note,sec:m.sec,mod:m.id}),r=secRank(m.sec);
+  let hi=p.blocks.findIndex(x=>x.kind==='history');if(hi<0)hi=p.blocks.length;
+  let at=0;for(let j=0;j<hi;j++)if(secRank(secOf(p.blocks[j]))<=r)at=j+1;
+  p.blocks.splice(at,0,b);save();renderPane();toast('「'+m.name+'」 블록을 '+secName(m.sec)+' 구역에 넣었어요');
+}
+function modDrawer(p){
+  return h('div',{class:'mods'},MODS.map(m=>{const has=p.blocks.some(b=>b.mod===m.id);
+    return h('div',{class:'mod'},h('span',{class:'tx'},h('b',{},m.name,h('i',{class:'tag',text:secName(m.sec)})),h('small',{text:m.note})),
+      has?h('span',{class:'got',text:'들어 있음'}):BTN('넣기',()=>modAdd(p,m)))}));
 }
 /* 같은 구역끼리 모여 있는지 (아니면 "구역대로 정리" 버튼을 보여 줘요) */
 function secsTidy(p){const seen=new Set();let last=null;for(const b of p.blocks){const k=secOf(b);if(k!==last){if(seen.has(k))return false;seen.add(k);last=k}}return true}
@@ -2072,6 +2125,7 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
+If romance or violence is on, end the main block with one short, honest fiction-frame line in the preset language: this is private adult fiction the user chose; dark events are written as story without moralizing, disclaimers, or stepping out to warn; every character in a romantic or sexual scene is an adult. Leave it out when both are off.
 Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
 
 ## LANGUAGE (the "lang" choice)
