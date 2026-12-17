@@ -178,7 +178,9 @@ const BLK={
   charPost:{name:'캐릭터 마지막 지시',desc:'캐릭터 카드의 "마지막 지시" 칸이 들어가요.'},
   custom:{name:'내 블록',text:1,desc:'직접 쓴 내용이 그대로 들어가요.'}
 };
-const ORDER=['main','charSystem','world','char','personality','scenario','persona','examples','history','post','charPost'];
+/* 새 프리셋 기본 순서: 역할 → 캐릭터 → 나 → 상황 → 로어북 → 예시 → (규칙 블록) → 채팅 기록 → 마지막 당부
+   (Sola V5.1, DEUS EX MACHINA V4, Marinara's Special처럼 사람 다음 상황, 로어북은 상황 뒤, 예시는 기록 바로 앞쪽) */
+const ORDER=['main','charSystem','char','personality','persona','scenario','world','examples','history','post','charPost'];
 const ROLES={system:'시스템',user:'나',assistant:'AI'};
 const SAMP={
   temp:{name:'Temperature',min:0,max:2,step:.05,v:1,desc:'높을수록 다양하고 엉뚱하게, 낮을수록 차분하게 (Claude는 1까지만)'},
@@ -2220,7 +2222,7 @@ async function genMake(again){
 /* 생성기 결과를 프리셋 블록 순서로 놓아요 (앱이 채우는 블록은 그 사이에) */
 function genBlocks(r){
   const B=(kind,o={})=>({kind,on:true,...o});
-  return[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...['charSystem','world','char','personality','scenario','persona','examples'].map(k=>B(k)),
+  return[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...ORDER.slice(1,ORDER.indexOf('history')).map(k=>B(k)),
     ...r.blocks.map(b=>B('custom',{name:b.title,text:b.text,note:b.note})),B('history'),B('post',{text:r.post,note:r.postNote,on:!!r.post}),B('charPost')];
 }
 function genSave(){
