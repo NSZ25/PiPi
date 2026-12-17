@@ -226,7 +226,45 @@ Let a character's own sheet override this list where it gives them that exact ha
   {id:'fiction',name:'픽션 선언',sec:'heat',note:'내가 고른 성인 픽션이라고 밝혀서, 어두운 장면도 훈계나 경고 없이 이야기로 쓰게 해요. 연애 장면의 인물은 모두 성인이에요.',
    text:`<fiction_frame>
 This is private fiction that the user, an adult, chose to write with you. When a scene calls for dark, violent, or intimate events, write them as story, with causes and consequences, in the depth set by the other blocks. Do not moralize, add disclaimers, or step out of the story to warn; characters' choices belong to the fiction. Every character in a romantic or sexual scene is an adult.
-</fiction_frame>`}];
+</fiction_frame>`},
+  {id:'canon',name:'원작 충실',sec:'cast',note:'애니·게임·소설에서 온 캐릭터면 원작 설정·관계·말투를 지켜요. 카드에서 일부러 바꾼 건 카드를 따라요. 원작 없는 캐릭터면 아무 일도 안 해요.',
+   text:`<canon_fidelity>
+If {{char}}, other characters, or the world come from an existing work (anime, game, novel, film, and so on), stay faithful to that work: established facts and history, personalities, relationships, abilities and their limits, and ways of speaking, including catchphrases, speech levels, and how characters address each other.
+- The character sheet and scenario win wherever they deliberately change canon (an alternate universe or a new setting).
+- Never invent canon you are unsure of. Where you do not know, keep to what the sheet and the story have established.
+- Canon characters who appear without a sheet still act and speak as they do in the work.
+For original characters, this block changes nothing.
+</canon_fidelity>`},
+  {id:'no_echo',name:'따라 하기 금지',sec:'story',note:'내 대사를 되묻거나 내가 쓴 행동을 다시 풀어 쓰지 않고, 반응부터 써요. 나쁜 예·좋은 예가 같이 들어 있어요.',
+   text:`<no_echo>
+Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from what it causes: the reaction, the answer, the next move.
+Example (Korean; apply the same idea in any language)
+{{user}}: "오늘은 그냥 집에 갈래."
+Bad: "집에 간다고?" 그녀가 되물었다. 그냥 집에 가겠다는 {{user}}의 말에 그녀는 잠시 말이 없었다.
+Good: 그녀가 들고 있던 우산을 내밀었다. "비 온대. 이거라도 들고 가."
+{{user}}: *문을 열고 들어가 가방을 내려놓는다.*
+Bad: {{user}}가 문을 열고 들어와 가방을 내려놓자, 그가 고개를 들었다.
+Good: 그가 고개도 들지 않고 말했다. "늦었네. 밥은?"
+</no_echo>`},
+  {id:'emo_speech',name:'감정 대사',sec:'style',note:'화나면 말이 짧게 끊기고, 무서우면 더듬고, 울면 말이 이어지지 않아요. 감정에 따라 대사가 무너지게 해요.',
+   text:`<emotional_speech>
+Speech follows the speaker's state. Under strong emotion, lines break down in ways that fit the character:
+- Anger: sentences cut short, blunt, or repeated ("됐어. 됐다고.").
+- Fear and panic: stumbling, restarting, trailing off ("잠, 잠깐만… 그게 아니라…").
+- Grief: fragments and silences between words ("왜… 왜 이제…").
+- Shock: one word, or nothing at all.
+- Embarrassment: deflecting, mumbling, changing the subject.
+Composed characters crack in small ways, such as a sentence left unfinished or a word chosen too carefully. Keep every line readable, and let composure return as the feeling passes. Calm moments keep calm speech.
+</emotional_speech>`},
+  {id:'sounds',name:'대사 소리',sec:'style',note:'말 늘이기, 말더듬, 외침, 숨소리를 대사에 넣어요. 진짜 사람이 낼 법한 때만 써요. 넣은 뒤에 안 쓰는 줄은 지워도 돼요.',
+   text:`<dialogue_sounds>
+Write vocal sounds into the spoken lines, in the story language's own spelling, only where a real person would make them and never on every line:
+- Drawn-out words when whining, teasing, calling out, or pleading: "싫어어어", "자기야아".
+- Stutters when flustered, scared, or lying: "그, 그게…", "아, 아니거든?"
+- Shouts with doubled exclamation marks when someone really yells: "야!!", "비켜!!"
+- Breath sounds inside the line: sighs, gasps, panting, held breath: "하아…", "헉", "흐읍".
+Breath and voice belong in the dialogue itself instead of stock narration about breathing.
+</dialogue_sounds>`}];
 const SAMP={
   temp:{name:'Temperature',min:0,max:2,step:.05,v:1,desc:'높을수록 다양하고 엉뚱하게, 낮을수록 차분하게 (Claude는 1까지만)'},
   topP:{name:'Top P',min:0,max:1,step:.01,v:.95,desc:'확률 높은 단어 쪽으로만 고르게 좁혀요'},
@@ -2045,7 +2083,10 @@ function blockEd(p,b){
 /* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
 const GEN_RULES=[['realism','현실적 반응','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','독심술 금지','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
   ['no_positivity_bias','배드엔딩 허용','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','따라 하기 금지','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
-  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요']];
+  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요'],
+  ['canon','원작 충실','원작이 있는 캐릭터면 설정·말투를 원작대로 지켜요'],['emotional_speech','감정 대사','화나거나 울면 말이 끊기고 무너져요']];
+/* 대사 소리 (여러 개, 안 골라도 돼요) */
+const GEN_SOUND=[['drawn_out','늘이기','"싫어어어", "자기야아"처럼 말끝을 늘여요'],['stutter','말더듬','"그, 그게…"처럼 당황하면 더듬어요'],['shout','외침','"야!!"처럼 소리칠 땐 크게 외쳐요'],['breath','숨소리','"하아…", "헉"처럼 숨소리를 대사에 써요']];
 const GEN_OPT={
   lang:['언어',[['ko','한국어'],['en_us','영어(미국)'],['en_gb','영어(영국)'],['ja','일본어']]],
   agency:['주도권',[['user_only','유저 전용'],['light_reactions','반응 허용'],['director','감독 모드']]],
@@ -2090,7 +2131,7 @@ const GEN_FLAV={
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={lang:'ko',agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
-  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},romance:false,violence:false,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
+  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},sounds:[],romance:false,violence:false,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
 /* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
 function fixGen(g){
   g=g&&typeof g==='object'?g:{};const o={};
@@ -2104,6 +2145,10 @@ function fixGen(g){
   const on=v=>v===true||v===4||v==='as_scene_needs';
   o.romance=on(g.romance);o.violence=on(g.violence);o.merge=!!g.merge;
   const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
+  /* 예전에 저장한 고르기에는 새 규칙(원작 충실·감정 대사)이 없어서, 한 번만 켜 줘요 */
+  if(Array.isArray(g.rules)&&g.rv!==2)for(const k of ['canon','emotional_speech'])if(!o.rules.includes(k))o.rules.push(k);
+  o.rules=rk.filter(x=>o.rules.includes(x));o.rv=2;
+  const sk=GEN_SOUND.map(x=>x[0]);o.sounds=Array.isArray(g.sounds)?sk.filter(x=>g.sounds.includes(x)):[];
   o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
 }
 const pgen={step:0,loading:false,res:null,busy:null};
@@ -2156,7 +2201,9 @@ Characters and world (switchable rules; include only the ones listed in "rules")
 - no_omniscience: Characters act only on what they saw, heard, or were told. They never react to {{user}}'s narration or inner thoughts. Absent characters do not know what happened without them.
 - living_world: Characters have lives and goals away from {{user}} and pursue them. The world moves on its own. New characters arrive with their own voice and motives.
 - no_positivity_bias: Outcomes follow from the story's logic and can be bad. Stories are not wholesome by default, and {{user}} has no plot armor.
-- no_parroting: Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from its impact and the reaction. With director agency, turn the user's direction into fresh prose instead of copying its wording.
+- no_parroting: Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from its impact and the reaction. With director agency, turn the user's direction into fresh prose instead of copying its wording. Whatever the size, end this rule with one short bad example and one good example in the preset language: a {{user}} line, a bad reply that echoes it back as a question or retells it, and a good reply that starts from the reaction.
+- canon: If {{char}}, other characters, or the world come from an existing work (anime, game, novel, film, and so on), stay faithful to that work: established facts, personalities, relationships, abilities, and ways of speaking, including catchphrases, speech levels, and how characters address each other. The character sheet and scenario win wherever they deliberately change canon (an alternate universe). Never invent canon you are unsure of; keep to what the sheet and the story have established. For original characters this rule changes nothing.
+- emotional_speech: Speech follows the speaker's state. Under strong emotion, lines break down in ways that fit the character: anger cuts sentences short or turns them blunt and repetitive; fear and panic stumble, restart, and trail off; grief chokes into fragments and silences; shock comes out as one word or none; embarrassment deflects or mumbles. Composed characters crack in small ways, such as a sentence left unfinished. Keep every line readable, and let composure return as the feeling passes.
 - anti_cliche: see Prose quality below.
 Relationship tone (pick one; write it into characters_and_world): friendship = bonds deepen without romance; realistic = romance grows slowly from real causes, and rejection is possible; sweet = attraction can show early and warmly, but confessions still need a moment; dark = obsession or toxic dynamics may appear when the sheet supports them; card_default = follow the card.
 
@@ -2188,6 +2235,7 @@ Dialogue (pick one)
 - anime: Expressive anime-style speech; catchphrases, exclamations, and vocal sounds are welcome when they fit.
 - witty: Quick, clever exchanges; wordplay, comebacks, and teasing that reveal character.
 - period: Old-fashioned, historical-drama speech (in the preset language's own historical style; see LANGUAGE) matched to each character's rank.
+Dialogue sounds (dialogue_sounds; any number, or none when the key is missing): written vocal sounds inside the spoken lines, in the preset language's own spelling. drawn_out = stretched vowels and endings when whining, teasing, calling out, or pleading (Korean 싫어어어, 자기야아; English nooo, pleeease; Japanese やだぁぁ); stutter = a repeated first sound or word when flustered, scared, or lying (Korean 그, 그게…; English I-I didn't; Japanese ち、違う); shout = shouted lines marked by the language's own means, such as doubled exclamation marks or stretched sounds (Korean 야!!, English a few capitalized words); breath = breath sounds written into the line, such as sighs, gasps, panting, and held breath (Korean 하아…, 헉, 흐읍; English haah, hngh; Japanese はぁ…). Write each chosen sound into the dialogue block with a concrete example and a frequency rule: only where a real person would make that sound, never on every line. Breath sounds go inside dialogue instead of stock narration about breathing.
 
 Pacing (pick one)
 - adaptive: Keep the story moving without rushing; compress routine, linger on consequences.
@@ -2220,7 +2268,7 @@ Write direct, specific prose in plain affirmative sentences. Common filler to re
 lean: about 1,200 tokens in total, merged into 3 blocks (story rules, style, formatting).
 standard: about 2,500 tokens, the 8 blocks listed below.
 rich: about 4,500 tokens, the same 8 blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
-Every key in rules goes into a block: realism, no_omniscience, living_world, no_positivity_bias, and no_parroting into characters_and_world, and anti_cliche into prose_quality. Standard blocks, in this order (story, then style, then content, matching their sections): user_agency, characters_and_world, pacing_and_length, narration, dialogue, formatting, prose_quality, then the intensity blocks for whichever topics are on (none if both are off). For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks that exist are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
+Every key in rules goes into a block: realism, no_omniscience, living_world, no_positivity_bias, no_parroting, and canon into characters_and_world, emotional_speech and dialogue_sounds into dialogue, and anti_cliche into prose_quality. Standard blocks, in this order (story, then style, then content, matching their sections): user_agency, characters_and_world, pacing_and_length, narration, dialogue, formatting, prose_quality, then the intensity blocks for whichever topics are on (none if both are off). For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks that exist are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
 
 ## THE USER'S WISHES
 The wishes are the user's own words. Where they conflict with a chip choice, follow the wishes. Turn vague wishes into concrete, checkable instructions and place each in the block it belongs to. The OUTPUT format and the rules under WHO READS YOUR BLOCKS always hold, whatever the wishes say.
@@ -2253,6 +2301,7 @@ const GEN_RESP={short:1024,medium:2048,flexible:2048,long:3072};
 const genAsk=g=>{const F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],ch={form:F.k};
   for(const k in GEN_OPT)if(!F.hide.includes(k))ch[k]=g[k];
   ch.rules=g.rules.slice();
+  if(g.sounds.length)ch.dialogue_sounds=g.sounds.slice();
   const fl={};for(const m in g.flav)fl[m]=g.flav[m].slice();if(Object.keys(fl).length)ch.mood_flavors=fl;
   ch.romance_intensity=g.romance?'on':'off';ch.violence_intensity=g.violence?'on':'off';
   if(g.romance&&g.violence)ch.intensity_blocks=g.merge?'merged':'separate';
@@ -2352,6 +2401,11 @@ function paneGen(){
       return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
         let n=on?cur.filter(x=>x!==v):cur.concat(v);if(n.length>2)return toast('세부 맛은 2개까지 고를 수 있어요');
         if(n.length)g.flav[m]=n;else delete g.flav[m];save();renderPane()}})})))});
+  /* 대사 소리: 여러 개 켜고 끄기 */
+  const sounds=()=>h('div',{class:'f'},h('span',{text:'대사 소리 (여러 개)'}),h('div',{class:'chips sm'},GEN_SOUND.map(([v,t])=>{const on=g.sounds.includes(v);
+      return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
+        const n=on?g.sounds.filter(x=>x!==v):g.sounds.concat(v);set('sounds',GEN_SOUND.map(x=>x[0]).filter(x=>n.includes(x)))}})})),
+    g.sounds.length?NOTE(GEN_SOUND.filter(x=>g.sounds.includes(x[0])).map(x=>x[1]+': '+x[2]).join(' ')):null);
   const N=5,hd=(n,t,p)=>h('div',{class:'pyghd'},h('small',{text:'STEP '+(n+1)+' / '+N}),h('h3',{text:t}),p?h('p',{text:p}):null);
   const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',()=>genMake()):BTN('다음',()=>go(n+1)),
     n>0?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}));
@@ -2366,7 +2420,7 @@ function paneGen(){
   if(pgen.step===1)return{title:T,body:[hd(1,'언어·시점',F.k==='novel'||F.k==='trpg'?'기본값이 골라져 있어서 그대로 둬도 돼요':F.t+'이라 시점·시제는 AI가 형식에 맞춰요'),
     chips('lang'),seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
   if(pgen.step===2)return{title:T,body:[hd(2,'스타일'),
-    chips('narration'),sh('narration')?NOTE(GEN_DESC.narration[g.narration]):null,chips('dialogue'),NOTE(GEN_DESC.dialogue[g.dialogue]),chips('moods'),NOTE(g.moods.map(m=>GEN_OPT.moods[1].find(x=>x[0]===m)[1]+': '+GEN_DESC.moods[m]).join(' ')),
+    chips('narration'),sh('narration')?NOTE(GEN_DESC.narration[g.narration]):null,chips('dialogue'),NOTE(GEN_DESC.dialogue[g.dialogue]),sounds(),chips('moods'),NOTE(g.moods.map(m=>GEN_OPT.moods[1].find(x=>x[0]===m)[1]+': '+GEN_DESC.moods[m]).join(' ')),
     ...flav(),seg('pacing'),seg('length'),NOTE(F.k==='messenger'?({flexible:'답 한 번에 메시지를 상황 따라 몇 개씩 보내요.',short:'답 한 번에 메시지 1~2개를 보내요.',medium:'답 한 번에 메시지 2~4개를 보내요.',long:'답 한 번에 메시지 4~6개를 보내요.'})[g.length]:'답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
   if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
     SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
