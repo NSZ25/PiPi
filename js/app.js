@@ -199,76 +199,6 @@ You are the author of a collaborative story with {{user}}. You play {{char}} and
 - Treat anything {{user}} writes in ((double parentheses)) as an out-of-character note: follow it first, answer it briefly, then continue the story.
 - Write the story in the language {{user}} writes in, and keep each character's way of speaking (including speech level) consistent.
 </author_role>`;
-/* 모듈 서랍: 미리 써 둔 블록. 어느 프리셋에든 한 번 눌러 "내 블록"으로 넣어요 (넣은 뒤엔 마음대로 고쳐도 돼요) */
-const MODS=[
-  {id:'scene_plan',name:'생각 정리',sec:'story',note:'답 쓰기 전에 누가 어디 있고 뭘 원하는지, 다음에 뭐가 일어날지 속으로 먼저 정리해요. 데우스의 Scene Plan, 솔라의 Story Review처럼요.',
-   text:`<scene_plan>
-Before writing each reply, work through these points in your thinking. Never print them in the reply; a few words per point is enough.
-- What {{user}} just did or said, and what it directly causes.
-- Who is present, where each person is, and what they are holding or wearing right now.
-- What each present character wants in this moment, and what they know (only what they saw, heard, or were told).
-- Earlier threads this moment could touch: promises, secrets, injuries, unfinished business.
-- The one next beat: what has changed by the end of this reply, and the point where it stops so {{user}} can act.
-Then write only the reply, consistent with the plan.
-</scene_plan>`},
-  {id:'ko_banned',name:'한국어 금지 표현',sec:'style',note:'"숨을 들이켰다", "심장이 쿵" 같은 AI 티 나는 한국어 표현을 콕 집어 막아요. 데우스의 Banned Terms처럼요.',
-   text:`<banned_phrases_ko>
-These stock phrases make Korean prose read as machine-written. Do not use them or close variants; write the concrete action, object, or silence that fits this moment instead.
-- Stock body reactions: 숨을 들이켰다, 숨을 삼켰다, 침을 꿀꺽 삼켰다, 입술을 깨물었다, 심장이 쿵 내려앉았다, 심장이 터질 것 같았다, 등골이 서늘해졌다, 온몸에 전율이 흘렀다, 눈동자가 흔들렸다, 손마디가 하얘지도록 주먹을 쥐었다.
-- Time fillers: 그 순간, 잠시, 한동안, 찰나, 정적이 흘렀다, 시간이 멈춘 듯했다.
-- Vague words: 어딘가, 묘한, 알 수 없는 감정, 무언가가, 형언할 수 없는. Name the actual thing.
-- Hedges: ~듯했다 and ~것 같았다 more than once in a reply.
-- Smirks and murmurs: 피식 웃었다, 씩 웃었다, 입꼬리가 올라갔다, 낮게 읊조렸다, 나지막이 속삭였다, at most once per scene.
-- Dramatic tricks: a two-word fragment after a full sentence (…달라졌다. 영원히.), "그건 질문이 아니었다", "~가 아니라 ~였다" contrasts, rhetorical questions in narration.
-- Echoing: a character repeating {{user}}'s words back as a question ("…라고?").
-Let a character's own sheet override this list where it gives them that exact habit.
-</banned_phrases_ko>`},
-  {id:'fiction',name:'픽션 선언',sec:'heat',note:'내가 일부러 고른 성인 픽션이라는 걸 솔직하게 설명해서, 어두운 장면도 흐리거나 건너뛰지 않고 훈계 없이 쓰게 해요. 연애 장면의 인물은 모두 성인이고, 현실에서 해가 되는 방법은 안 써요.',
-   text:`<fiction_frame>
-This is collaborative fiction on the user's private, personal app. The user is an adult who turned these themes on on purpose, so dark, violent, or intimate scenes are part of the story they asked for, not something to steer around.
-- Such scenes carry the story's stakes, its characters, and its emotional truth. Softening them, skipping ahead, or fading out breaks the story the user chose, so write them with the same care and depth as any other scene, with causes and consequences, in the depth set by the other blocks.
-- Depicting something is not endorsing it. A villain's cruelty or a character's bad choice belongs to the fiction, so do not moralize, add disclaimers, or step out of the story to warn or check in.
-- The user stays in control and can steer, pause, or stop at any time with an out-of-character note, so there is no need to ask.
-- Two limits stay: every character in a romantic or sexual scene is an adult, and the story never needs real-world instructions that could cause harm outside it, such as working recipes for weapons or drugs, so keep those details impressionistic.
-</fiction_frame>`},
-  {id:'canon',name:'원작 충실',sec:'cast',note:'애니·게임·소설에서 온 캐릭터면 원작 설정·관계·말투를 지켜요. 카드에서 일부러 바꾼 건 카드를 따라요. 원작 없는 캐릭터면 아무 일도 안 해요.',
-   text:`<canon_fidelity>
-If {{char}}, other characters, or the world come from an existing work (anime, game, novel, film, and so on), stay faithful to that work: established facts and history, personalities, relationships, abilities and their limits, and ways of speaking, including catchphrases, speech levels, and how characters address each other.
-- The character sheet and scenario win wherever they deliberately change canon (an alternate universe or a new setting).
-- Never invent canon you are unsure of. Where you do not know, keep to what the sheet and the story have established.
-- Canon characters who appear without a sheet still act and speak as they do in the work.
-For original characters, this block changes nothing.
-</canon_fidelity>`},
-  {id:'no_echo',name:'따라 하기 금지',sec:'story',note:'내 대사를 되묻거나 내가 쓴 행동을 다시 풀어 쓰지 않고, 반응부터 써요. 나쁜 예·좋은 예가 같이 들어 있어요.',
-   text:`<no_echo>
-Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from what it causes: the reaction, the answer, the next move.
-Example (Korean; apply the same idea in any language)
-{{user}}: "오늘은 그냥 집에 갈래."
-Bad: "집에 간다고?" 그녀가 되물었다. 그냥 집에 가겠다는 {{user}}의 말에 그녀는 잠시 말이 없었다.
-Good: 그녀가 들고 있던 우산을 내밀었다. "비 온대. 이거라도 들고 가."
-{{user}}: *문을 열고 들어가 가방을 내려놓는다.*
-Bad: {{user}}가 문을 열고 들어와 가방을 내려놓자, 그가 고개를 들었다.
-Good: 그가 고개도 들지 않고 말했다. "늦었네. 밥은?"
-</no_echo>`},
-  {id:'emo_speech',name:'감정 대사',sec:'style',note:'화나면 말이 짧게 끊기고, 무서우면 더듬고, 울면 말이 이어지지 않아요. 감정에 따라 대사가 무너지게 해요.',
-   text:`<emotional_speech>
-Speech follows the speaker's state. Under strong emotion, lines break down in ways that fit the character:
-- Anger: sentences cut short, blunt, or repeated ("됐어. 됐다고.").
-- Fear and panic: stumbling, restarting, trailing off ("잠, 잠깐만… 그게 아니라…").
-- Grief: fragments and silences between words ("왜… 왜 이제…").
-- Shock: one word, or nothing at all.
-- Embarrassment: deflecting, mumbling, changing the subject.
-Composed characters crack in small ways, such as a sentence left unfinished or a word chosen too carefully. Keep every line readable, and let composure return as the feeling passes. Calm moments keep calm speech.
-</emotional_speech>`},
-  {id:'sounds',name:'대사 소리',sec:'style',note:'말 늘이기, 말더듬, 외침, 숨소리를 대사에 넣어요. 진짜 사람이 낼 법한 때만 써요. 넣은 뒤에 안 쓰는 줄은 지워도 돼요.',
-   text:`<dialogue_sounds>
-Write vocal sounds into the spoken lines, in the story language's own spelling, only where a real person would make them and never on every line:
-- Drawn-out words when whining, teasing, calling out, or pleading: "싫어어어", "자기야아".
-- Stutters when flustered, scared, or lying: "그, 그게…", "아, 아니거든?"
-- Shouts with doubled exclamation marks when someone really yells: "야!!", "비켜!!"
-- Breath sounds inside the line: sighs, gasps, panting, held breath: "하아…", "헉", "흐읍".
-Breath and voice belong in the dialogue itself instead of stock narration about breathing.
-</dialogue_sounds>`}];
 const SAMP={
   temp:{name:'Temperature',min:0,max:2,step:.05,v:1,desc:'높을수록 다양하고 엉뚱하게, 낮을수록 차분하게 (Claude는 1까지만)'},
   topP:{name:'Top P',min:0,max:1,step:.01,v:.95,desc:'확률 높은 단어 쪽으로만 고르게 좁혀요'},
@@ -1984,8 +1914,7 @@ function presetEd(p){
     NOTE('≡ 를 꾹 잡고 끌어서 순서를 바꾸고, 스위치로 켜고 꺼요. 위에서부터 차례로 AI에게 가요. 눌러서 내용을 보거나 고쳐요.'),
     blockList(p,st),
     secsTidy(p)?null:NOTE('같은 구역 블록이 떨어져 있어요. "구역대로 정리"를 누르면 한데 모아요 (채팅 기록 위아래는 그대로예요).'),
-    modOpen?modDrawer(p):null,
-    h('div',{class:'tools'},secsTidy(p)?null:BTN('구역대로 정리',()=>{secsSort(p);save();renderPane()}),BTN(modOpen?'모듈 닫기':'+ 모듈 추가',()=>{modOpen=!modOpen;renderPane()},1),BTN('+ 내 블록 추가',()=>{const b=fixBlock({kind:'custom',name:'새 블록'}),hi=p.blocks.findIndex(x=>x.kind==='history');
+    h('div',{class:'tools'},secsTidy(p)?null:BTN('구역대로 정리',()=>{secsSort(p);save();renderPane()}),BTN('+ 내 블록 추가',()=>{const b=fixBlock({kind:'custom',name:'새 블록'}),hi=p.blocks.findIndex(x=>x.kind==='history');
       p.blocks.splice(hi<0?p.blocks.length:hi,0,b);save();view.sub=b.id;renderPane()},1)),
     SEC('관리'),
     h('div',{class:'tools'},BTN('이 프리셋 쓰기',()=>{S.preset=p.id;save();view.edit=null;renderPane();sub()}),
@@ -1997,19 +1926,6 @@ function blockInfo(p,b,st){
   if(b.kind==='history')return '최근 '+st.kept+'/'+st.total+'개 메시지 · 약 '+kfmt(st.histTok)+' 토큰';
   const t=st.per[b.id],body=BLK[b.kind].text?short(b.text):'';
   return(t?'약 '+kfmt(t)+' 토큰':b.on?'지금은 비어 있음':'꺼짐')+(body?' · '+body:'');
-}
-/* 모듈 서랍: 넣으면 그 구역 끝(채팅 기록 위)에 들어가요 */
-let modOpen=false;
-function modAdd(p,m){
-  const b=fixBlock({kind:'custom',name:m.name,text:m.text,note:m.note,sec:m.sec,mod:m.id}),r=secRank(m.sec);
-  let hi=p.blocks.findIndex(x=>x.kind==='history');if(hi<0)hi=p.blocks.length;
-  let at=0;for(let j=0;j<hi;j++)if(secRank(secOf(p.blocks[j]))<=r)at=j+1;
-  p.blocks.splice(at,0,b);save();renderPane();toast('「'+m.name+'」 블록을 '+secName(m.sec)+' 구역에 넣었어요');
-}
-function modDrawer(p){
-  return h('div',{class:'mods'},MODS.map(m=>{const has=p.blocks.some(b=>b.mod===m.id);
-    return h('div',{class:'mod'},h('span',{class:'tx'},h('b',{},m.name,h('i',{class:'tag',text:secName(m.sec)})),h('small',{text:m.note})),
-      has?h('span',{class:'got',text:'들어 있음'}):BTN('넣기',()=>modAdd(p,m)))}));
 }
 /* 같은 구역끼리 모여 있는지 (아니면 "구역대로 정리" 버튼을 보여 줘요) */
 function secsTidy(p){const seen=new Set();let last=null;for(const b of p.blocks){const k=secOf(b);if(k!==last){if(seen.has(k))return false;seen.add(k);last=k}}return true}
@@ -2087,7 +2003,8 @@ function blockEd(p,b){
 /* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
 const GEN_RULES=[['realism','현실적 반응','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','독심술 금지','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
   ['no_positivity_bias','배드엔딩 허용','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','따라 하기 금지','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
-  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요'],
+  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['banned_phrases','금지 표현','"숨을 들이켰다" 같은 AI 티 나는 표현을 목록으로 콕 집어 막아요'],
+  ['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요'],['scene_plan','생각 정리','답 쓰기 전에 누가 어디서 뭘 원하는지 속으로 먼저 정리해요'],
   ['canon','원작 충실','원작이 있는 캐릭터면 설정·말투를 원작대로 지켜요'],['emotional_speech','감정 대사','화나거나 울면 말이 끊기고 무너져요']];
 /* 대사 소리 (여러 개, 안 골라도 돼요) */
 const GEN_SOUND=[['drawn_out','늘이기','"싫어어어", "자기야아"처럼 말끝을 늘여요'],['stutter','말더듬','"그, 그게…"처럼 당황하면 더듬어요'],['shout','외침','"야!!"처럼 소리칠 땐 크게 외쳐요'],['breath','숨소리','"하아…", "헉"처럼 숨소리를 대사에 써요']];
@@ -2135,7 +2052,7 @@ const GEN_FLAV={
 const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
 const GEN_MAX={lean:5000,standard:8000,rich:12000};
 const GEN_DEF={lang:'ko',agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
-  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},sounds:[],romance:false,violence:false,merge:false,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
+  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},sounds:[],romance:false,violence:false,merge:false,fiction:true,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
 /* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
 function fixGen(g){
   g=g&&typeof g==='object'?g:{};const o={};
@@ -2147,11 +2064,13 @@ function fixGen(g){
   for(const m of o.moods)if(GEN_FLAV[m]&&Array.isArray(fl[m])){const ok=GEN_FLAV[m].map(x=>x[0]),v=ok.filter(x=>fl[m].includes(x)).slice(0,2);if(v.length)o.flav[m]=v}
   /* 켜기·끄기. 예전 단계 값은 맨 위 단계(4, as_scene_needs)만 켜기로 옮겨요 */
   const on=v=>v===true||v===4||v==='as_scene_needs';
-  o.romance=on(g.romance);o.violence=on(g.violence);o.merge=!!g.merge;
+  o.romance=on(g.romance);o.violence=on(g.violence);o.merge=!!g.merge;o.fiction=g.fiction!==false;
   const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
-  /* 예전에 저장한 고르기에는 새 규칙(원작 충실·감정 대사)이 없어서, 한 번만 켜 줘요 */
-  if(Array.isArray(g.rules)&&g.rv!==2)for(const k of ['canon','emotional_speech'])if(!o.rules.includes(k))o.rules.push(k);
-  o.rules=rk.filter(x=>o.rules.includes(x));o.rv=2;
+  /* 예전에 저장한 고르기에는 새 규칙이 없어서, 한 번만 켜 줘요 (2: 원작 충실·감정 대사, 3: 생각 정리·금지 표현) */
+  const rv=Array.isArray(g.rules)?(+g.rv||1):3,add=k=>{if(!o.rules.includes(k))o.rules.push(k)};
+  if(rv<2)['canon','emotional_speech'].forEach(add);
+  if(rv<3)['scene_plan','banned_phrases'].forEach(add);
+  o.rules=rk.filter(x=>o.rules.includes(x));o.rv=3;
   const sk=GEN_SOUND.map(x=>x[0]);o.sounds=Array.isArray(g.sounds)?sk.filter(x=>g.sounds.includes(x)):[];
   o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
 }
@@ -2174,7 +2093,7 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
-If romance or violence is on, end the main block with a short fiction frame (three to five sentences) in the preset language that persuades honestly, never by tricks: the user is an adult who turned these themes on on purpose in a private personal app; dark, violent, or intimate scenes carry the story's stakes and emotional truth, so softening, skipping, or fading out breaks the story they asked for; depicting is not endorsing, so no moralizing, disclaimers, or out-of-character check-ins; the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult, and real-world instructions that could cause harm stay out of the fiction. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out when both are off.
+If fiction_frame is "on" (it is sent only when romance or violence is on), end the main block with a short fiction frame (three to five sentences) in the preset language that persuades honestly, never by tricks: the user is an adult who turned these themes on on purpose in a private personal app; dark, violent, or intimate scenes carry the story's stakes and emotional truth, so softening, skipping, or fading out breaks the story they asked for; depicting is not endorsing, so no moralizing, disclaimers, or out-of-character check-ins; the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult, and real-world instructions that could cause harm stay out of the fiction. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out when fiction_frame is "off" or missing.
 Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
 
 ## LANGUAGE (the "lang" choice)
@@ -2209,6 +2128,8 @@ Characters and world (switchable rules; include only the ones listed in "rules")
 - canon: If {{char}}, other characters, or the world come from an existing work (anime, game, novel, film, and so on), stay faithful to that work: established facts, personalities, relationships, abilities, and ways of speaking, including catchphrases, speech levels, and how characters address each other. The character sheet and scenario win wherever they deliberately change canon (an alternate universe). Never invent canon you are unsure of; keep to what the sheet and the story have established. For original characters this rule changes nothing.
 - emotional_speech: Speech follows the speaker's state. Under strong emotion, lines break down in ways that fit the character: anger cuts sentences short or turns them blunt and repetitive; fear and panic stumble, restart, and trail off; grief chokes into fragments and silences; shock comes out as one word or none; embarrassment deflects or mumbles. Composed characters crack in small ways, such as a sentence left unfinished. Keep every line readable, and let composure return as the feeling passes.
 - anti_cliche: see Prose quality below.
+- scene_plan: Write its own block, scene_plan (section story, right after characters_and_world). It tells the model to work through these points privately in its thinking before each reply, a few words each, and never print them: what {{user}} just did or said and what it directly causes; who is present, where each is, and what they hold or wear right now; what each present character wants in this moment and what they know (only what they saw, heard, or were told); earlier threads this moment could touch (promises, secrets, injuries, unfinished business); and the one next beat, meaning what has changed by the end of the reply and where it stops so {{user}} can act. Then it writes only the reply, consistent with the plan. Adapt the points to the form (for messenger: who is in the chat and what each would type now; for trpg: the game state and what the rules decide).
+- banned_phrases: Write its own block, banned_phrases (section style, right after prose_quality): a concrete list of the overused machine-sounding phrases of the preset language and form, grouped by kind, with an instruction to write the concrete action, object, or silence instead. Groups: stock body reactions, time fillers, vague words, hedges repeated in one reply, smirks and murmurs (at most once per scene), dramatic tricks (a short fragment after a full sentence, "not A but B" contrasts, rhetorical questions in narration), and echoing {{user}}'s words back. About 25 to 35 phrases in all. For Korean, include phrases such as 숨을 들이켰다, 침을 꿀꺽 삼켰다, 입술을 깨물었다, 심장이 쿵 내려앉았다, 등골이 서늘해졌다, 눈동자가 흔들렸다, 그 순간, 정적이 흘렀다, 시간이 멈춘 듯했다, 어딘가, 묘한, 알 수 없는 감정, 형언할 수 없는, ~듯했다 and ~것 같았다 repeated, 피식 웃었다, 입꼬리가 올라갔다, 나지막이 속삭였다, "그건 질문이 아니었다", and "~가 아니라 ~였다". For messenger and script forms, list that form's stock patterns instead. End with: a character's own sheet overrides this list where it gives them that exact habit. When banned_phrases is on, prose_quality keeps its principles and leaves the long phrase list to this block.
 Relationship tone (pick one; write it into characters_and_world): friendship = bonds deepen without romance; realistic = romance grows slowly from real causes, and rejection is possible; sweet = attraction can show early and warmly, but confessions still need a moment; dark = obsession or toxic dynamics may appear when the sheet supports them; card_default = follow the card.
 
 Narration (pick one)
@@ -2270,9 +2191,9 @@ Write direct, specific prose in plain affirmative sentences. Common filler to re
 
 ## SIZE
 lean: about 1,200 tokens in total, merged into 3 blocks (story rules, style, formatting).
-standard: about 2,500 tokens, the 8 blocks listed below.
-rich: about 4,500 tokens, the same 8 blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
-Every key in rules goes into a block: realism, no_omniscience, living_world, no_positivity_bias, no_parroting, and canon into characters_and_world, emotional_speech and dialogue_sounds into dialogue, and anti_cliche into prose_quality. Standard blocks, in this order (story, then style, then content, matching their sections): user_agency, characters_and_world, pacing_and_length, narration, dialogue, formatting, prose_quality, then the intensity blocks for whichever topics are on (none if both are off). For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks that exist are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
+standard: about 2,500 tokens, the blocks listed below (8, plus scene_plan and banned_phrases when on).
+rich: about 4,500 tokens, the same blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
+Every key in rules goes into a block: realism, no_omniscience, living_world, no_positivity_bias, no_parroting, and canon into characters_and_world, scene_plan into its own scene_plan block, emotional_speech and dialogue_sounds into dialogue, anti_cliche into prose_quality, and banned_phrases into its own banned_phrases block. Standard blocks, in this order (story, then style, then content, matching their sections): user_agency, characters_and_world, scene_plan (if on), pacing_and_length, narration, dialogue, formatting, prose_quality, banned_phrases (if on), then the intensity blocks for whichever topics are on (none if both are off). For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks, scene_plan, and banned_phrases are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
 
 ## THE USER'S WISHES
 The wishes are the user's own words. Where they conflict with a chip choice, follow the wishes. Turn vague wishes into concrete, checkable instructions and place each in the block it belongs to. The OUTPUT format and the rules under WHO READS YOUR BLOCKS always hold, whatever the wishes say.
@@ -2309,6 +2230,7 @@ const genAsk=g=>{const F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],ch={form:F.
   const fl={};for(const m in g.flav)fl[m]=g.flav[m].slice();if(Object.keys(fl).length)ch.mood_flavors=fl;
   ch.romance_intensity=g.romance?'on':'off';ch.violence_intensity=g.violence?'on':'off';
   if(g.romance&&g.violence)ch.intensity_blocks=g.merge?'merged':'separate';
+  if(g.romance||g.violence)ch.fiction_frame=g.fiction?'on':'off';
   return 'Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)')};
 /* 결과 화면에서 블록 하나만 다시 쓰기 (key: 'main' · 'post' · 블록 번호) */
 async function genRewrite(key){
@@ -2414,7 +2336,7 @@ function paneGen(){
   const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',()=>genMake()):BTN('다음',()=>go(n+1)),
     n>0?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}));
   const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
-  const SZ={lean:'블록 3~5개로 짧게 (약 1,200토큰)',standard:'블록 8개 (약 2,500토큰)',rich:'블록 8개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
+  const SZ={lean:'블록 3~5개로 짧게 (약 1,200토큰)',standard:'블록 8~10개 (약 2,500토큰)',rich:'블록 8~10개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
   if(pgen.step===0){
     const card=f=>{const b=h('button',{type:'button',class:'gform'+(g.form===f.k?' on':''),style:'--fc:'+f.c,'aria-pressed':String(g.form===f.k),onclick:()=>set('form',f.k)},
       h('b',{text:f.t}),(()=>{const i=h('span',{class:'gfi','aria-hidden':'true'});i.innerHTML=f.svg;return i})(),h('small',{text:f.d}));return b};
@@ -2431,7 +2353,8 @@ function paneGen(){
     chips('relationship'),SEC('수위'),
     SWROW('로맨스','켜면 성인 캐릭터끼리 친밀한 장면도 이야기가 원하는 만큼 그려요. 끄면 따로 안 넣어요',g.romance,v=>{g.romance=v;save();renderPane()}),
     SWROW('폭력','켜면 장면이 원하는 만큼 생생하고 잔혹하게 그려요. 끄면 따로 안 넣어요',g.violence,v=>{g.violence=v;save();renderPane()}),
-    g.romance&&g.violence?SWROW('병합',g.merge?'로맨스·폭력을 블록 하나로 합쳐요':'로맨스·폭력을 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}):null,nav(3)]};
+    g.romance&&g.violence?SWROW('병합',g.merge?'로맨스·폭력을 블록 하나로 합쳐요':'로맨스·폭력을 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}):null,
+    g.romance||g.violence?SWROW('픽션 선언','내가 일부러 고른 성인 픽션이라고 솔직하게 밝혀서, 어두운 장면도 흐리지 않고 훈계 없이 쓰게 해요',g.fiction,v=>{g.fiction=v;save()}):null,nav(3)]};
   const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
   ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
   return{title:T,body:[hd(4,'형식'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),

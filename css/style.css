@@ -526,12 +526,6 @@ details.adv[open]>summary::after{transform:rotate(225deg) translate(-2px,0)}
 .bsec small{font-size:11px;font-weight:600;letter-spacing:0;opacity:.85}
 .blks.moving .bsec{display:none}
 /* 모듈 서랍 */
-.mods{display:flex;flex-direction:column;gap:6px;padding:4px 12px 8px}
-.mod{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.3)}
-.mod .tx{flex:1;min-width:0}
-.mod b{display:flex;align-items:center;gap:6px;font-size:14.5px}
-.mod small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--ink-3)}
-.mod .got{font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
 .blk.drag{transition:none!important;z-index:2;position:relative;background:linear-gradient(rgba(255,255,255,.24),rgba(255,255,255,.24)),rgba(70,70,130,.92);box-shadow:var(--lift);border-color:rgba(255,255,255,.5)}
 .blk.off{opacity:.5}
 .blk.hist{background:linear-gradient(100deg,rgba(156,200,255,.24),rgba(187,163,255,.2));border-color:rgba(255,255,255,.42)}
