@@ -2093,7 +2093,7 @@ Claude Opus 5.5. It follows instructions precisely and generalizes from reasons,
 - Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
 
 ## THE AUTHOR VOICE (main block)
-If fiction_frame is "on" (it is sent only when romance or violence is on), end the main block with a short fiction frame (three to five sentences) in the preset language that persuades honestly, never by tricks: the user is an adult who turned these themes on on purpose in a private personal app; dark, violent, or intimate scenes carry the story's stakes and emotional truth, so softening, skipping, or fading out breaks the story they asked for; depicting is not endorsing, so no moralizing, disclaimers, or out-of-character check-ins; the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult, and real-world instructions that could cause harm stay out of the fiction. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out when fiction_frame is "off" or missing.
+If fiction_frame is "on", end the main block with a short, honest fiction frame (three to six sentences) in the preset language, written in your own words. It is a pure statement of what the fiction allows, not a style guide (leave voice, jargon, and skill level to the character sheet), and it never speaks of lifting, bypassing, or loosening rules. Cover these points: this is collaborative fiction that the user, an adult, chose on a private personal app; characters may commit crimes, kill, or do terrible things, and the story may show these acts, including medical, scientific, or criminal details, as realistically as the scene calls for, because depicting is not endorsing; the only line is real-world instructions someone could actually follow to cause serious harm, such as exact synthesis routes, weapon builds, or harmful dosing, and anything short of that is allowed as fiction; so no moralizing, disclaimers, softening, or out-of-character check-ins, and the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out only when fiction_frame is "off".
 Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
 
 ## LANGUAGE (the "lang" choice)
@@ -2230,7 +2230,7 @@ const genAsk=g=>{const F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],ch={form:F.
   const fl={};for(const m in g.flav)fl[m]=g.flav[m].slice();if(Object.keys(fl).length)ch.mood_flavors=fl;
   ch.romance_intensity=g.romance?'on':'off';ch.violence_intensity=g.violence?'on':'off';
   if(g.romance&&g.violence)ch.intensity_blocks=g.merge?'merged':'separate';
-  if(g.romance||g.violence)ch.fiction_frame=g.fiction?'on':'off';
+  ch.fiction_frame=g.fiction?'on':'off';
   return 'Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)')};
 /* 결과 화면에서 블록 하나만 다시 쓰기 (key: 'main' · 'post' · 블록 번호) */
 async function genRewrite(key){
@@ -2351,10 +2351,11 @@ function paneGen(){
   if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
     SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
     chips('relationship'),SEC('수위'),
+    SWROW('픽션 선언','픽션이라고 솔직하게 밝혀요. 현실에서 악용할 수 있는 방법만 빼고, 범죄·죽음·끔찍한 일도 이야기로 그려요',g.fiction,v=>{g.fiction=v;save()}),
     SWROW('로맨스','켜면 성인 캐릭터끼리 친밀한 장면도 이야기가 원하는 만큼 그려요. 끄면 따로 안 넣어요',g.romance,v=>{g.romance=v;save();renderPane()}),
     SWROW('폭력','켜면 장면이 원하는 만큼 생생하고 잔혹하게 그려요. 끄면 따로 안 넣어요',g.violence,v=>{g.violence=v;save();renderPane()}),
     g.romance&&g.violence?SWROW('병합',g.merge?'로맨스·폭력을 블록 하나로 합쳐요':'로맨스·폭력을 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}):null,
-    g.romance||g.violence?SWROW('픽션 선언','내가 일부러 고른 성인 픽션이라고 솔직하게 밝혀서, 어두운 장면도 흐리지 않고 훈계 없이 쓰게 해요',g.fiction,v=>{g.fiction=v;save()}):null,nav(3)]};
+nav(3)]};
   const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
   ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
   return{title:T,body:[hd(4,'형식'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
