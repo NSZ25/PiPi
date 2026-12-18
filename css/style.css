@@ -1153,6 +1153,7 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .cs-len{font:700 9px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.04em}
 .cs-reel{transform-box:fill-box;transform-origin:center}
 .cs.spin .cs-reel{animation:csr 2.4s linear infinite}
+.cs.spin .sb .cs-reel{animation-direction:reverse}
 @keyframes csr{to{transform:rotate(360deg)}}
 .cs-intro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:min(62vh,520px);padding:8px 0 20px}
 .cs-big{appearance:none;background:none;border:0;padding:0;width:min(84%,330px);cursor:pointer;transform:rotate(-4deg);transition:transform .7s cubic-bezier(.2,.8,.2,1);-webkit-tap-highlight-color:transparent}

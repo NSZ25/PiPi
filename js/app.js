@@ -2424,9 +2424,11 @@ const fixFeat=f=>f&&+f.v===1&&Array.isArray(f.curve)?{v:1,bpm:Math.round(num(f.b
   energy:Math.round(num(f.energy,0,0,100)),dyn:Math.round(num(f.dyn,0,0,120)),bright:Math.round(num(f.bright,0,0,100)),curve:f.curve.slice(0,10).map(v=>Math.round(num(v,5,0,9)))}:null;
 const fixSong=x=>({id:str(x.id)||uid(),title:str(x.title).trim()||'제목 없음',artist:str(x.artist),fid:str(x.fid),k:str(x.k),type:str(x.type),dur:Math.max(0,+x.dur||0),cover:okAv(x.cover),
   lyrics:str(x.lyrics),memo:str(x.memo),feat:fixFeat(x.feat)});
-const LOOK_SH=['black','clear','cream','smoke'],LOOK_BD=['#b8442f','#d9922b','#3f7a5c','#2f6a86','#5b4a8a','#c9603d','#8a2f3c','#e0b13a','#2b2b2b'],BRANDS=['PIPI','ECHO','MELLOW','VELVET','AURA','RETRO','DREAM','SOUL'];
+const LOOK_SH=['black','clear','cream','smoke'],LOOK_BD=['#b8442f','#e07b2a','#e3b53a','#7d9a3c','#2e6b4e','#2a8a8c','#2f5c9c','#6b4a96','#d77b98','#7a4a2c','#2b2b2b'],BRANDS=['PIPI','ECHO','MELLOW','VELVET','AURA','RETRO','DREAM','SOUL'];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const fixLook=k=>{k=k||{};return{sh:LOOK_SH.includes(k.sh)?k.sh:rnd(LOOK_SH),bd:LOOK_BD.includes(k.bd)?k.bd:rnd(LOOK_BD),br:BRANDS.includes(k.br)?k.br:rnd(BRANDS),
+/* 예전 띠 색은 비슷한 새 색으로 옮겨요 */
+const OLD_BD={'#d9922b':'#e07b2a','#3f7a5c':'#2e6b4e','#2f6a86':'#2f5c9c','#5b4a8a':'#6b4a96','#c9603d':'#e07b2a','#8a2f3c':'#7a4a2c','#e0b13a':'#e3b53a'};
+const fixLook=k=>{k=k||{};const bd0=OLD_BD[k.bd]||k.bd;return{sh:LOOK_SH.includes(k.sh)?k.sh:rnd(LOOK_SH),bd:LOOK_BD.includes(bd0)?bd0:rnd(LOOK_BD),br:BRANDS.includes(k.br)?k.br:rnd(BRANDS),
   side:k.side==='A'||k.side==='B'?k.side:rnd(['A','B']),st:[0,1,2,3,4,5].includes(k.st)?k.st:rnd([0,1,2,3,4,5]),
   hw:[0,1].includes(k.hw)?k.hw:k.sh?0:(Math.random()<.8?0:1),dd:[0,1,2,3].includes(k.dd)?k.dd:k.sh?0:rnd([0,0,1,2,3])}};  /* 예전 카세트는 펜·그림 없음으로 */
 const fixList=l=>({id:str(l.id)||uid(),name:str(l.name).trim()||'새 플리',charId:str(l.charId),who:str(l.who),
@@ -2620,10 +2622,11 @@ function openPlayer(l){if(!S||!l)return;if(!$('#auxp').hidden)auxPop(false);mus.
    낡은 종이 라벨 + 손글씨 + 흰 톱니 릴 + 금속 나사. 흠집·얼룩은 플리마다 정해진 자리에 생겨요(열 때마다 안 바뀌어요). */
 const SHELL={
   black:{b1:'#2e2b29',b2:'#1b1918',e:'#45403c',s:'#151312',wear:.13,g:.6},
-  clear:{b1:'rgba(214,219,222,.55)',b2:'rgba(170,177,182,.62)',e:'rgba(120,127,133,.8)',s:'rgba(92,98,104,.5)',wear:0,clear:1},
+  clear:{b1:'rgba(236,242,247,.30)',b2:'rgba(196,206,216,.42)',e:'rgba(255,255,255,.7)',s:'rgba(150,162,174,.38)',wear:0,clear:1,g:.12},
   cream:{b1:'#ebe0c6',b2:'#d6c7a5',e:'#bfae88',s:'#b3a17b',wear:.05},
   smoke:{b1:'#6e6863',b2:'#55504c',e:'#87817b',s:'#45413e',wear:.1,g:.5}};
-const lightBd=c=>['#e0b13a','#d9922b'].includes(c);
+/* 띠 색이 밝으면 글씨를 어둡게 */
+const lightBd=c=>{const n=parseInt(String(c).slice(1),16);return n>=0&&(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))>150};
 let csN=0;
 /* 같은 플리는 늘 같은 흠집이 나오게 이름표(id)로 씨앗을 만들어요 */
 function csRand(s){let h=1779033703^s.length;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
@@ -2641,13 +2644,13 @@ const CS_PEN="'Bradley Hand','Snell Roundhand','Segoe Script','Segoe Print','Nan
 /* 손글씨 폭을 실제 글꼴로 재요 (하트·별이 글씨 바로 옆에 붙게) */
 function csW(t,font){try{const x=csW.c||(csW.c=document.createElement('canvas').getContext('2d'));x.font=font;const v=x.measureText(t).width;return v>0?v:null}catch(e){return null}}
 const CS_TINY=['LOW NOISE','NORMAL BIAS','TYPE I','HIGH POSITION','NORMAL POSITION'];
-const CS_RAIN=['#b8442f','#d9922b','#e0b13a','#3f7a5c','#2f6a86','#5b4a8a'];
+const CS_RAIN=['#b8442f','#e07b2a','#e3b53a','#2a8a8c','#2f5c9c','#6b4a96'];
 function csSVG(l,o={}){
   const k=l.look,sh=SHELL[k.sh]||SHELL.black,bd=k.bd,name=o.name??(l.name||'새 플리'),tc=lightBd(bd)?'#2a2421':'#f3ecdc';
-  const R=csRand(String(l.id||name)),u='cs'+(++csN),gr=csGrain(),mk=k.hw===1;
+  const R=csRand(String(l.id||name)),u='cs'+(++csN),gr=csGrain(),mk=k.hw===1,sb=k.side==='B';
   const mins=l.songs?l.songs.reduce((n,s)=>n+s.dur,0)/60:0,n=mins>45?'90':'60',tiny=CS_TINY[Math.floor(R()*CS_TINY.length)];
   const len=f=>o.len||f.replace('#',n);
-  const fs=mk?15:13.5,ff=mk?CS_MK:CS_PEN,w=csW(name,'700 '+fs+'px '+ff)??[...name].reduce((a,c)=>a+(c.charCodeAt(0)>0x2e80?1:mk?.62:.5),0)*fs,max=138,fit=w>max?' textLength="'+max+'" lengthAdjust="spacingAndGlyphs"':'';
+  const fs=mk?15:15,ff=mk?CS_MK:CS_PEN,w=csW(name,'700 '+fs+'px '+ff)??[...name].reduce((a,c)=>a+(c.charCodeAt(0)>0x2e80?1:mk?.62:.5),0)*fs,max=138,fit=w>max?' textLength="'+max+'" lengthAdjust="spacingAndGlyphs"':'';
   const T=(x,y,cls,fill,t,end)=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" fill="'+fill+'"'+(end?' text-anchor="end"':'')+'>'+t+'</text>';
   const C='clip-path="url(#'+u+'l)"';
   /* 띠 모양 6가지 */
@@ -2690,7 +2693,7 @@ function csSVG(l,o={}){
     '<circle cx="'+x+'" cy="55" r="5.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></g>';
   const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="3.3" fill="url(#'+u+'m)" stroke="#000" stroke-opacity=".35" stroke-width=".4"/><path d="M'+(x-2)+' '+(y+.6)+'L'+(x+2)+' '+(y-.6)+'" stroke="#4a4540" stroke-width=".9"/>';
   const shellPath='M9 1H191a8 8 0 0 1 8 8V119a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V9a8 8 0 0 1 8-8Z';
-  return '<svg viewBox="0 0 200 128" class="cs-svg" aria-hidden="true"><defs>'+
+  return '<svg viewBox="0 0 200 128" class="cs-svg'+(sb?' sb':'')+'" aria-hidden="true"><defs>'+
     '<linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sh.b1+'"/><stop offset="1" stop-color="'+sh.b2+'"/></linearGradient>'+
     '<radialGradient id="'+u+'p" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f4ecd8"/><stop offset=".7" stop-color="#e9ddc1"/><stop offset="1" stop-color="#d3c19a"/></radialGradient>'+
     '<radialGradient id="'+u+'h" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fbf9f5"/><stop offset="1" stop-color="#cfc9be"/></radialGradient>'+
@@ -2704,20 +2707,28 @@ function csSVG(l,o={}){
     /* 몸체 */
     '<path d="'+shellPath+'" fill="url(#'+u+'b)" stroke="'+sh.e+'" stroke-width="1.2"/>'+
     '<path d="M4.5 10a6 6 0 0 1 6-6H189.5a6 6 0 0 1 6 6" fill="none" stroke="#fff" stroke-opacity="'+(sh.clear?.35:.08)+'" stroke-width=".8"/>'+
-    (sh.clear?'<g fill="none" stroke="'+sh.e+'" stroke-width="1"><rect x="6" y="6" width="188" height="116" rx="5" stroke-opacity=".5"/><circle cx="25" cy="109" r="8.5"/><circle cx="25" cy="109" r="4"/><circle cx="175" cy="109" r="8.5"/><circle cx="175" cy="109" r="4"/>'+
-      '<path d="M33 112H44M156 112H167" stroke-opacity=".6"/></g><path d="M30 92Q100 100 170 92" fill="none" stroke="#3e2a1d" stroke-opacity=".55" stroke-width="1.3"/>':'')+
+    (sh.clear?
+      /* 투명 몸체: 안쪽 벽, 나사 기둥, 테이프 길, 흰 롤러, 펠트, 반짝임 */
+      '<rect x="4.5" y="4.5" width="191" height="119" rx="6" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>'+
+      '<rect x="6.5" y="6.5" width="187" height="115" rx="5" fill="none" stroke="#4d5866" stroke-opacity=".25" stroke-width=".6"/>'+
+      '<g fill="none" stroke="#4d5866" stroke-opacity=".35" stroke-width=".7"><circle cx="8" cy="8" r="5.5"/><circle cx="192" cy="8" r="5.5"/><circle cx="8" cy="120" r="5.5"/><circle cx="192" cy="120" r="5.5"/><circle cx="100" cy="104" r="5"/>'+
+        '<circle cx="25" cy="111" r="9"/><circle cx="175" cy="111" r="9"/><path d="M14 92H44M156 92H186M40 100V122M160 100V122"/></g>'+
+      '<path d="M21 115.5Q30 124.5 44 124.5H156Q170 124.5 179 115.5" fill="none" stroke="#4a2f1f" stroke-opacity=".85" stroke-width="1.5"/>'+
+      '<g><circle cx="25" cy="111" r="5" fill="#f3f1ec" stroke="#9aa3ad" stroke-width=".5"/><circle cx="25" cy="111" r="1.6" fill="#8b949e"/><circle cx="175" cy="111" r="5" fill="#f3f1ec" stroke="#9aa3ad" stroke-width=".5"/><circle cx="175" cy="111" r="1.6" fill="#8b949e"/></g>'+
+      '<rect x="93" y="121.6" width="14" height="3" rx="1" fill="#d6c6a0"/><path d="M90 120.8H110" stroke="#c9ced4" stroke-width=".8"/>':'')+
     wear+
     /* 라벨 */
     '<rect x="12" y="8" width="176" height="78" rx="4" fill="url(#'+u+'p)"/>'+stain+
     '<path d="M36 30.5H182" stroke="#b9a988" stroke-width=".6"/><path d="M36 36.5H182" stroke="#b9a988" stroke-width=".4" opacity=".5"/>'+band+
-    '<rect x="18.5" y="13.5" width="11" height="12" rx="1.6" fill="#2b2725"/><text x="24" y="23" text-anchor="middle" class="cs-side" fill="#efe6d1">'+esc(String(k.side))+'</text>'+
-    '<text x="37" y="28" font-family="'+ff+'" font-size="'+fs+'" font-weight="700"'+(mk?' letter-spacing=".6"':'')+' fill="'+(mk?'#252220':'#2b2420')+'" transform="rotate('+(mk?-.6:-1.6)+' 37 28)"'+fit+'>'+esc(name)+'</text>'+dd+
+    (sb?'<circle cx="24" cy="19.5" r="6.6" fill="'+(bd==='#2b2b2b'?'#b8442f':bd)+'"/><circle cx="24" cy="19.5" r="5.4" fill="none" stroke="'+(lightBd(bd)?'#2a2421':'#f3ecdc')+'" stroke-opacity=".6" stroke-width=".5"/><text x="24" y="22.6" text-anchor="middle" class="cs-side" fill="'+(lightBd(bd)?'#2a2421':'#f6efdf')+'">B</text>':
+      '<rect x="18.5" y="13.5" width="11" height="12" rx="1.6" fill="#2b2725"/><text x="24" y="23" text-anchor="middle" class="cs-side" fill="#efe6d1">'+esc(String(k.side))+'</text>')+
+    '<text x="37" y="28" font-family="'+ff+'" font-size="'+fs+'" font-weight="700"'+(mk?' letter-spacing=".6"':' stroke="#2b2420" stroke-width=".45" stroke-linejoin="round" paint-order="stroke"')+' fill="'+(mk?'#252220':'#2b2420')+'" transform="rotate('+(mk?-.6:-1.6)+' 37 28)"'+fit+'>'+esc(name)+'</text>'+dd+
     (gr?'<rect x="12" y="8" width="176" height="78" rx="4" fill="url(#'+u+'g)" opacity=".55"/>':'')+
     '<rect x="12.3" y="8.3" width="175.4" height="77.4" rx="3.8" fill="none" stroke="#8a7a5c" stroke-opacity=".35" stroke-width=".6"/>'+
     /* 창 */
     '<rect x="48" y="39" width="104" height="32" rx="9" fill="#1b1918" stroke="#000" stroke-opacity=".4" stroke-width=".6"/>'+
     '<g clip-path="url(#'+u+'w)"><rect x="50" y="41" width="100" height="28" fill="#2a2522"/>'+
-      '<circle cx="72" cy="55" r="17" fill="url(#'+u+'t)"/><circle cx="128" cy="55" r="12" fill="url(#'+u+'t)"/>'+
+      '<circle cx="72" cy="55" r="'+(sb?12:17)+'" fill="url(#'+u+'t)"/><circle cx="128" cy="55" r="'+(sb?17:12)+'" fill="url(#'+u+'t)"/>'+
       '<rect x="87" y="44.5" width="26" height="21" rx="1.5" fill="#000" opacity=".35"/><path d="M89 49H111M89 61H111" stroke="#a08670" stroke-width=".5" opacity=".5"/>'+
       '<path d="M94 44.5V65.5M101 44.5V65.5" stroke="#fff" stroke-width="2.2" opacity=".05"/></g>'+
     reel(72)+reel(128)+
@@ -2730,6 +2741,8 @@ function csSVG(l,o={}){
     '<rect x="94" y="119" width="12" height="4" rx="1" fill="#0b0a0a" opacity=".5"/>'+
     screw(100,104)+screw(8,8)+screw(192,8)+screw(8,120)+screw(192,120)+
     (gr?'<rect width="200" height="128" fill="url(#'+u+'g)" opacity="'+(sh.g||(sh.clear?.15:.35))+'" clip-path="url(#'+u+'s)"/>':'')+
+    (sh.clear?'<g clip-path="url(#'+u+'s)"><path d="M120 0L150 0L60 128L30 128Z" fill="#fff" opacity=".10"/><path d="M158 0L168 0L78 128L68 128Z" fill="#fff" opacity=".07"/></g>'+
+      '<path d="'+shellPath+'" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/>':'')+
     '</svg>';
 }
 function cassette(l,o={}){const e=h('span',{class:'cs'+(o.cls?' '+o.cls:'')});e.innerHTML=csSVG(l,o);return e}
@@ -2777,7 +2790,7 @@ function charPick(l){
   return[h('label',{class:'f'},h('span',{text:'캐릭터'}),sel),manual?fld('캐릭터 이름',l,'who',{ph:'예: 피피'}):null];
 }
 const SEG=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'+(list.length>4?' w3':'')},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
-const BD_NAME=['빨강','주황','초록','파랑','보라','다홍','자주','노랑','검정'];
+const BD_NAME=['빨강','주황','노랑','연두','초록','청록','파랑','보라','분홍','갈색','검정'];
 function listEd(l){
   const w=plWho(l),un=l.songs.filter(s=>!s.feat),lis=mus.lis&&mus.lis.id===l.id?mus.lis:null,k=l.look;
   const play=()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);view.sub='play';renderPane()};
