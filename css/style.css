@@ -1098,7 +1098,7 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .gform:active{transform:scale(.97)}
 
 /* ---------- 플레이리스트 · 재생기 ---------- */
-.axi.pl{background:linear-gradient(140deg,var(--pt2,#c6b2ff),var(--pt1,#a9d4ff))}
+.axi.pl,.axi.music{background:linear-gradient(140deg,var(--pt2,#c6b2ff),var(--pt1,#a9d4ff))}
 .axi .ic svg{width:22px;height:22px}
 .plc{flex:none;width:44px;height:44px;display:grid;place-items:center;overflow:hidden;border-radius:14px;color:#fff;
   background:linear-gradient(140deg,var(--pt1,#a9d4ff),var(--pt2,#c6b2ff) 60%,var(--pt3,#ffaad6));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px rgba(40,30,80,.18)}
@@ -1142,3 +1142,49 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .mini{color:#fff}
 .felt .mini{color:var(--f-ink)}
 .pud .mini{color:var(--j-ink)}
+
+/* ---------- 플리 · 카세트 ---------- */
+.cs{display:block;position:relative;line-height:0}
+.cs svg{display:block;width:100%;height:auto}
+.cs-name{font:600 13px 'Bradley Hand','Noteworthy','Segoe Print','Comic Sans MS',cursive}
+.cs-side{font:700 8.5px -apple-system,system-ui,sans-serif}
+.cs-brand{font:800 8.5px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.12em}
+.cs-len{font:700 9px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.04em}
+.cs-reel{transform-box:fill-box;transform-origin:center}
+.cs.spin .cs-reel{animation:csr 2.4s linear infinite}
+@keyframes csr{to{transform:rotate(360deg)}}
+.cs-intro{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:min(62vh,520px);padding:8px 0 20px}
+.cs-big{appearance:none;background:none;border:0;padding:0;width:min(84%,330px);cursor:pointer;transform:rotate(-4deg);transition:transform .7s cubic-bezier(.2,.8,.2,1);-webkit-tap-highlight-color:transparent}
+.cs-big .cs{filter:drop-shadow(0 16px 22px rgba(0,0,0,.32)) drop-shadow(0 3px 5px rgba(0,0,0,.2))}
+.cs-big .cs.spin .cs-reel{animation-play-state:paused}
+.cs-intro.open .cs-big{transform:rotate(0) scale(1.04)}
+.cs-intro.open .cs-big .cs.spin .cs-reel{animation-play-state:running}
+.cs-say{margin:0;font:500 21px 'AppleMyungjo','Nanum Myeongjo','Batang','Noto Serif KR',serif;letter-spacing:.14em;color:var(--ink);opacity:0;transform:translateY(10px);transition:opacity 1s .35s,transform 1s .35s;text-align:center}
+.cs-intro.open .cs-say{opacity:1;transform:none}
+.cs-hint{font-size:12px;color:var(--ink-3);transition:opacity .3s}
+.cs-intro.open .cs-hint{opacity:0}
+.cs-ask{margin:4px 0 16px;text-align:center;font:500 19px 'AppleMyungjo','Nanum Myeongjo','Batang','Noto Serif KR',serif;letter-spacing:.1em;color:var(--ink)}
+.cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px;margin-bottom:12px}
+.cs-tile{appearance:none;display:flex;flex-direction:column;gap:7px;background:none;border:0;padding:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cs-tile .cs{filter:drop-shadow(0 7px 10px rgba(0,0,0,.24));transition:transform .2s}
+.cs-tile:nth-child(odd) .cs{transform:rotate(-1.2deg)}.cs-tile:nth-child(even) .cs{transform:rotate(1deg)}
+.cs-tile:active .cs{transform:scale(.96)}
+.cs-cap{display:flex;justify-content:space-between;gap:6px;padding:0 4px;font-size:12px;color:var(--ink-2)}
+.cs-cap span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-tile.now .cs-cap span:last-child{color:var(--pt1,var(--ink));font-weight:600}
+.cs-new .cs{aspect-ratio:200/128;border:1.5px dashed var(--ink-3);border-radius:10px;display:grid;place-items:center;filter:none;line-height:1}
+.cs-plus{font-size:30px;font-weight:300;color:var(--ink-3)}
+.cs-head{width:min(72%,280px);margin:4px auto 10px}
+.cs-head .cs{filter:drop-shadow(0 10px 16px rgba(0,0,0,.28))}
+.cs-info{margin:0 0 12px;text-align:center;font-size:13px;color:var(--ink-2)}
+.cs-sw{display:flex;flex-wrap:wrap;gap:10px}
+.cs-sw button{appearance:none;width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer;padding:0}
+.cs-sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg-0,#fff)}
+.ana{white-space:pre-wrap;line-height:1.65;font-size:14px;color:var(--ink);padding:14px 16px;border-radius:16px;background:rgba(127,127,127,.09);margin-bottom:6px}
+.ft{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:rgba(127,127,127,.09);margin-bottom:6px}
+.ft-r{display:flex;gap:12px;font-size:13px;line-height:1.45}
+.ft-r span{flex:none;width:48px;color:var(--ink-3)}
+.ft-r b{font-weight:500;color:var(--ink)}
+.ft-curve{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:4px}
+.ft-curve span{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--pt1,#a9d4ff),var(--pt2,#c6b2ff));opacity:.85}
+@media (prefers-reduced-motion:reduce){.cs.spin .cs-reel{animation:none}.cs-big,.cs-say{transition:none}}

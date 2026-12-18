@@ -213,7 +213,7 @@ function blank(){
   const u=uid(),pr=fixPreset({name:'기본'});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),lists:[],play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
   b.cfg=fixCfg(b.cfg);return b;
 }
 /* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
@@ -249,7 +249,7 @@ const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,d
 function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];const o={id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1};
   /* 생각 과정 요약: 답변(sw)마다 하나씩 */
   if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));return o}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel),fav:+c.fav||0}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel),pl:fixPl(c.pl),fav:+c.fav||0}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -263,7 +263,11 @@ function norm(d){
   o.chats=Array.isArray(d.chats)?d.chats.map(fixChat):[];
   o.books=Array.isArray(d.books)?d.books.filter(Boolean).map(fixBook):[];
   o.aux=fixAux(d.aux);
-  o.lists=Array.isArray(d.lists)?d.lists.filter(Boolean).map(fixList):[];o.play=fixPlay(d.play);
+  o.play=fixPlay(d.play);delete o.lists;
+  /* 예전(메뉴 > 플리)에 만든 플리는 그 캐릭터의 가장 최근 대화로 옮겨요 */
+  if(Array.isArray(d.lists))for(const l of d.lists.filter(Boolean).map(fixList)){
+    const by=a=>[...a].sort((x,y)=>y.updated-x.updated)[0];let c=by(o.chats.filter(x=>l.charId&&x.charId===l.charId))||by(o.chats);
+    if(!c){c=fixChat({charId:l.charId||null,title:'대화'});o.chats.push(c)}c.pl.lists.push(l)}
   o.favs=Array.isArray(d.favs)?d.favs.filter(Boolean).map(fixFav).filter(f=>f.text.trim()):[];
   o.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'):[];
   /* 예전에 들어간 선물 프리셋 블록에 구역만 채워 줘요 (내용·순서는 그대로) */
@@ -964,7 +968,7 @@ function relText(ch){
   const lines=r.links.map(l=>'• '+pName(r,l.from)+' → '+pName(r,l.to)+': affinity '+l.aff+' ('+affEN(l.aff)+')'+(l.tags.length?' · '+l.tags.join(', '):'')+(l.note.trim()?' · '+l.note.trim():''));
   return['[Relationship Map — how the person on the left of the arrow feels about the person on the right]',lines.join('\n'),S.aux.rel.sys.trim()].filter(Boolean).join('\n');
 }
-const auxMsgs=ch=>ch?[memText(ch),relText(ch)].filter(Boolean).map(t=>({role:'system',content:t})):[];
+const auxMsgs=ch=>ch?[memText(ch),relText(ch),plText(ch)].filter(Boolean).map(t=>({role:'system',content:t})):[];
 
 /* ---------- 입력창 왼쪽 ✦ 버튼과 작은 창 ---------- */
 function auxPop(open){
@@ -975,19 +979,18 @@ function auxPop(open){
   if(open)drawAuxPop();
 }
 function drawAuxPop(){
-  const ch=chat();if(!ch)return;const m=M(ch),r=R(ch),c=charOf(ch),pl=c?S.lists.filter(l=>l.charId===c.id):[];
+  const ch=chat();if(!ch)return;const m=M(ch),r=R(ch),p=PL(ch),n=p.lists.reduce((a,l)=>a+l.songs.length,0);
   const row=(k,label,info,obj)=>h('div',{class:'axr'},
-    h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu(k)}},h('span',{class:'axi '+k}),h('span',{class:'tx'},h('b',{text:label}),h('small',{text:info}))),
+    h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);k==='music'?openPl():openMenu(k)}},h('span',{class:'axi '+k}),h('span',{class:'tx'},h('b',{text:label}),h('small',{text:info}))),
     SW(obj.on,v=>{obj.on=v;save();auxDot()},label+' 프롬프트에 넣기'));
   const ic=$('#auxp');ic.replaceChildren(
     row('mem','메모리','카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':''),m),
     row('rel','관계',r.people.length+'명 · 관계 '+r.links.length+'개',r),
-    h('div',{class:'axr'},h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openPlFor(c)}},h('span',{class:'axi pl'},mico('note')),
-      h('span',{class:'tx'},h('b',{text:'플리'}),h('small',{text:c?(pl.length?'플리 '+pl.length+'개 · '+pl.reduce((n,l)=>n+l.songs.length,0)+'곡':c.name+' 플리 만들기'):'노래 묶음 보기'})))),
+    row('music','플리',p.lists.length?'카세트 '+p.lists.length+'개 · '+n+'곡':'카세트 만들기',p),
     h('p',{class:'axn',text:'켜 두면 AI에게 같이 보내요'}));
-  ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.rel').innerHTML=AUXI.rel;
+  ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.rel').innerHTML=AUXI.rel;ic.querySelector('.axi.music').innerHTML=MI.note;
 }
-function auxDot(){const ch=chat();$('#aux').classList.toggle('lit',!!ch&&(M(ch).on||R(ch).on))}
+function auxDot(){const ch=chat();$('#aux').classList.toggle('lit',!!ch&&(M(ch).on||R(ch).on||PL(ch).on))}
 
 /* ---------- 공용: 시트 윗줄 (켜기 스위치 · AI 업데이트 · 설정) ---------- */
 function auxHead(kind,obj){
@@ -1255,9 +1258,9 @@ function paneBackup(){
 
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기'],['music','플리']];
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
-const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계'};
+const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계',music:'플리'};
 function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
@@ -1267,7 +1270,7 @@ function renderPane(){
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
   pane.dataset.v=view.tab+'|'+view.edit+'|'+view.sub;pane.scrollTop=keep;
-  nav.set(view.tab==='mem'||view.tab==='rel'?'home':solo?view.tab:'menu');
+  nav.set(view.tab==='mem'||view.tab==='rel'||view.tab==='music'?'home':solo?view.tab:'menu');
 }
 const BTN=(t,f,ghost)=>h('button',{class:'btn sm'+(ghost?' ghost':''),type:'button',text:t,onclick:f});
 const AB=(t,f,cls)=>h('button',{class:'ab'+(cls?' '+cls:''),type:'button',text:t,onclick:f});
@@ -1315,7 +1318,7 @@ function paneChats(){
           h('span',{class:'tx'},h('b',{text:ch.title}),h('small',{text:(c?c.name+' · ':'')+'메시지 '+ch.msgs.length+' · '+when(ch.updated)}))),
         favBtn(ch,'「'+ch.title+'」'),
         AB('이름',()=>{const n=prompt('대화 이름',ch.title);if(n&&n.trim()){ch.title=n.trim();save();renderPane()}}),
-        AB('삭제',()=>{if(ctrl&&ch.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');if(confirm('「'+ch.title+'」 대화를 지울까요? 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(ch),1);if(S.cur===ch.id)S.cur=null;save();renderPane()}},'del'))})):
+        AB('삭제',()=>{if(ctrl&&ch.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');if(confirm('「'+ch.title+'」 대화를 지울까요? 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(ch),1);if(S.cur===ch.id)S.cur=null;save();if(mp.list&&!mpList())mpStop();sndTidy();renderPane()}},'del'))})):
     h('p',{class:'note',text:'아직 대화가 없어요.'})]};
 }
 
@@ -2414,13 +2417,25 @@ function entryEd(b,e){
     h('div',{class:'tools'},BTN('항목 삭제',()=>{if(confirm('이 항목을 지울까요?')){b.entries.splice(b.entries.indexOf(e),1);save();view.sub=null;renderPane()}},1))]};
 }
 
-/* ---------- 플레이리스트: 캐릭터마다 노래 묶음 ----------
+/* ---------- 플레이리스트: 대화마다 붙는 노래 묶음(카세트) ----------
    노래 파일은 이 기기 IndexedDB에만 있어요. 노래마다 따로 만든 열쇠로 잠그고, 열쇠는 잠긴 보관함(S) 안에 둬요.
    그래서 앱 잠금 비밀번호를 바꿔도 노래는 그대로 열리고, 잠겨 있을 땐 아무도 못 열어요. */
-const fixSong=x=>({id:str(x.id)||uid(),title:str(x.title).trim()||'제목 없음',artist:str(x.artist),fid:str(x.fid),k:str(x.k),type:str(x.type),dur:Math.max(0,+x.dur||0),cover:okAv(x.cover)});
+const fixFeat=f=>f&&+f.v===1&&Array.isArray(f.curve)?{v:1,bpm:Math.round(num(f.bpm,0,0,400)),key:KEYN.includes(f.key)?f.key:'C',mode:f.mode==='minor'?'minor':'major',conf:num(f.conf,0,-1,2),
+  energy:Math.round(num(f.energy,0,0,100)),dyn:Math.round(num(f.dyn,0,0,120)),bright:Math.round(num(f.bright,0,0,100)),curve:f.curve.slice(0,10).map(v=>Math.round(num(v,5,0,9)))}:null;
+const fixSong=x=>({id:str(x.id)||uid(),title:str(x.title).trim()||'제목 없음',artist:str(x.artist),fid:str(x.fid),k:str(x.k),type:str(x.type),dur:Math.max(0,+x.dur||0),cover:okAv(x.cover),
+  lyrics:str(x.lyrics),memo:str(x.memo),feat:fixFeat(x.feat)});
+const LOOK_SH=['black','clear','cream','smoke'],LOOK_BD=['#b8442f','#d9922b','#3f7a5c','#2f6a86','#5b4a8a','#c9603d','#8a2f3c','#e0b13a','#2b2b2b'],BRANDS=['PIPI','ECHO','MELLOW','VELVET','AURA','RETRO','DREAM','SOUL'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fixLook=k=>{k=k||{};return{sh:LOOK_SH.includes(k.sh)?k.sh:rnd(LOOK_SH),bd:LOOK_BD.includes(k.bd)?k.bd:rnd(LOOK_BD),br:BRANDS.includes(k.br)?k.br:rnd(BRANDS),
+  side:k.side==='A'||k.side==='B'?k.side:rnd(['A','B']),st:[0,1,2].includes(k.st)?k.st:rnd([0,1,2])}};
 const fixList=l=>({id:str(l.id)||uid(),name:str(l.name).trim()||'새 플리',charId:str(l.charId),who:str(l.who),
-  songs:Array.isArray(l.songs)?l.songs.filter(Boolean).map(fixSong).filter(s=>s.fid&&s.k):[],at:+l.at||Date.now()});
-const REP=['off','all','one'],REP_N=[0,2,3,5];
+  songs:Array.isArray(l.songs)?l.songs.filter(Boolean).map(fixSong).filter(s=>s.fid&&s.k):[],at:+l.at||Date.now(),look:fixLook(l.look),
+  ana:l.ana&&str(l.ana.text).trim()?{text:str(l.ana.text),at:+l.ana.at||Date.now()}:null});
+const fixPl=p=>{p=p||{};return{on:!!p.on,lists:Array.isArray(p.lists)?p.lists.filter(Boolean).map(fixList):[]}};
+const PL=ch=>ch.pl||(ch.pl=fixPl());
+const allLists=()=>S?S.chats.flatMap(c=>PL(c).lists):[];
+const listChat=l=>S.chats.find(c=>PL(c).lists.includes(l))||null;
+const REP=['off','all','one'],REP_N=[0,2,3,5],KEYN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const fixPlay=p=>{p=p||{};return{rep:REP.includes(p.rep)?p.rep:'all',shuf:!!p.shuf,repN:REP_N.includes(+p.repN)?+p.repN:0}};
 const plWho=l=>{const c=l.charId&&S.chars.find(x=>x.id===l.charId);return c?c.name:l.who.trim()};
 const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -2446,7 +2461,7 @@ async function sndLoad(s){
 }
 /* 어느 플리에도 없는 노래 파일은 지워요 (keep을 비우면 전부) */
 async function sndTidy(all){
-  try{const used=new Set(all||!S?[]:S.lists.flatMap(l=>l.songs.map(s=>'snd:'+s.fid)));
+  try{const used=new Set(all||!S?[]:allLists().flatMap(l=>l.songs.map(s=>'snd:'+s.fid)));
     for(const k of await snd.keys())if(!used.has(k))await tx('readwrite',s=>s.delete(k))}catch(e){}
 }
 const AUD_T={mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',aac:'audio/aac',flac:'audio/flac',wav:'audio/wav',ogg:'audio/ogg',opus:'audio/ogg'};
@@ -2507,7 +2522,7 @@ function silent(){if(silentURL)return silentURL;const n=800,b=new ArrayBuffer(44
   v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   return silentURL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 const P=()=>S.play||(S.play=fixPlay());
-const mpList=()=>S&&S.lists.find(l=>l.id===mp.list)||null;
+const mpList=()=>S&&allLists().find(l=>l.id===mp.list)||null;
 const mpSong=()=>{const l=mpList();return l&&l.songs[mp.i]||null};
 function mpAudio(){
   if(mp.a)return mp.a;const a=mp.a=new Audio();a.preload='auto';
@@ -2577,7 +2592,7 @@ function mpState(){
   drawMini();const u=mp.ui;
   if(u&&u.el.isConnected){const on=mpOn()||mp.busy;u.play.innerHTML=on?MI.pause:MI.play;u.play.setAttribute('aria-label',on?'일시 정지':'재생')}
   if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=mp.url?(mpOn()?'playing':'paused'):'none'}catch(e){}
-  if(!dlg.open||view.tab!=='music'||mus.busy)return;
+  if(!dlg.open||view.tab!=='music'||mus.busy||(mus.lis&&view.sub!=='play')||(!view.edit&&mus.intro))return;
   const fe=document.activeElement;if(fe&&/^(INPUT|TEXTAREA|SELECT)$/.test(fe.tagName)&&fe.type!=='range')return;   /* 글 쓰는 중엔 화면을 안 바꿔요 */
   if(view.sub!=='play'||!u||u.list!==mp.list||u.i!==mp.i)renderPane();
 }
@@ -2598,26 +2613,74 @@ function drawMini(){
     ib('next','다음 곡',()=>mpGo(1)));
   const was=m.hidden;m.hidden=false;if(was)measure();
 }
-function openPlayer(l){if(!S||!l)return;if(!$('#auxp').hidden)auxPop(false);openMenu('music');view.edit=l.id;view.sub='play';renderPane()}
+function openPlayer(l){if(!S||!l)return;if(!$('#auxp').hidden)auxPop(false);mus.intro=false;openMenu('music');view.edit=l.id;view.sub='play';renderPane()}
 
-/* ---------- 플리 화면 (메뉴 > 플리) ---------- */
-const mus={busy:null,who:new Set(),forChar:null};
+/* ---------- 카세트 그림 (밖에서 받아오는 그림 없이 직접 그려요) ---------- */
+const SHELL={black:{b:'#252220',e:'#3d3936',s:'#171514',t:'#efe6d1'},clear:{b:'rgba(196,202,207,.62)',e:'rgba(110,117,124,.75)',s:'rgba(84,90,97,.55)',t:'#efe6d1'},
+  cream:{b:'#e6dac0',e:'#c7b893',s:'#b09f79',t:'#f6efdd'},smoke:{b:'#67625e',e:'#86807a',s:'#4a4643',t:'#efe6d1'}};
+const lightBd=c=>['#e0b13a','#d9922b'].includes(c);
+function csSVG(l,o={}){
+  const k=l.look,sh=SHELL[k.sh]||SHELL.black,bd=k.bd,name=o.name??(l.name||'새 플리'),tc=lightBd(bd)?'#2a2421':'#f3ecdc';
+  const mins=l.songs?l.songs.reduce((n,s)=>n+s.dur,0)/60:0,len=o.len||(mins>45?'C-90':'C-60');
+  const w=[...name].reduce((n,c)=>n+(c.charCodeAt(0)>0x2e80?1:.56),0)*13,fit=w>136?' textLength="136" lengthAdjust="spacingAndGlyphs"':'';
+  let band='';
+  if(k.st===1)band='<rect x="14" y="48" width="172" height="5" fill="'+bd+'"/><rect x="14" y="56" width="172" height="5" fill="'+bd+'" opacity=".72"/><rect x="14" y="64" width="172" height="5" fill="'+bd+'" opacity=".48"/>'+
+    '<text x="22" y="79" class="cs-brand" fill="#3a332e">'+k.br+'</text><text x="178" y="79" text-anchor="end" class="cs-len" fill="#3a332e">'+len+'</text>';
+  else if(k.st===2)band='<rect x="14" y="62" width="172" height="21" fill="'+bd+'"/><text x="22" y="77" class="cs-brand" fill="'+tc+'">'+k.br+'</text><text x="178" y="77" text-anchor="end" class="cs-len" fill="'+tc+'">'+len+'</text>';
+  else band='<rect x="14" y="44" width="172" height="29" fill="'+bd+'"/><text x="22" y="80.5" class="cs-brand" fill="#3a332e">'+k.br+'</text><text x="178" y="80.5" text-anchor="end" class="cs-len" fill="#3a332e">'+len+'</text>';
+  const reel=x=>'<g class="cs-reel"><circle cx="'+x+'" cy="55" r="9" fill="#f1ece3"/><circle cx="'+x+'" cy="55" r="5.6" fill="none" stroke="#1c1a19" stroke-width="2.2" stroke-dasharray="2.3 3.56"/><circle cx="'+x+'" cy="55" r="2.4" fill="#1c1a19"/></g>';
+  const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="'+sh.e+'"/><path d="M'+(x-1.8)+' '+y+'h3.6" stroke="'+sh.s+'" stroke-width=".9"/>';
+  return '<svg viewBox="0 0 200 128" class="cs-svg" aria-hidden="true">'+
+    '<rect x="1" y="1" width="198" height="126" rx="9" fill="'+sh.b+'" stroke="'+sh.e+'" stroke-width="1.5"/>'+
+    (k.sh==='clear'?'<circle cx="26" cy="108" r="8" fill="none" stroke="'+sh.e+'" stroke-width="1.4"/><circle cx="174" cy="108" r="8" fill="none" stroke="'+sh.e+'" stroke-width="1.4"/>':'')+
+    screw(8,8)+screw(192,8)+screw(8,120)+screw(192,120)+
+    '<rect x="14" y="9" width="172" height="74" rx="5" fill="'+sh.t+'"/>'+
+    '<path d="M36 31.5H180" stroke="#cfc4ad" stroke-width=".7"/>'+band+
+    '<rect x="19" y="14" width="11" height="12" rx="2" fill="#2b2725"/><text x="24.5" y="23.4" text-anchor="middle" class="cs-side" fill="'+sh.t+'">'+k.side+'</text>'+
+    '<text x="37" y="28" class="cs-name" fill="#2b2420" transform="rotate(-1.2 37 28)"'+fit+'>'+esc(name)+'</text>'+
+    '<rect x="50" y="39" width="100" height="32" rx="16" fill="#1c1a19"/>'+
+    '<circle cx="72" cy="55" r="14.5" fill="#3d2f26"/><circle cx="128" cy="55" r="10.5" fill="#3d2f26"/>'+
+    '<rect x="88" y="45" width="24" height="20" rx="2" fill="#4b3b2f" opacity=".9"/><path d="M90 50h20" stroke="#8a7462" stroke-width=".8" opacity=".6"/>'+
+    reel(72)+reel(128)+
+    '<path d="M44 127 L55 100 H145 L156 127 Z" fill="'+sh.s+'"/>'+
+    '<circle cx="70" cy="116" r="3" fill="rgba(0,0,0,.45)"/><circle cx="88" cy="112" r="2.4" fill="rgba(0,0,0,.45)"/><circle cx="112" cy="112" r="2.4" fill="rgba(0,0,0,.45)"/><circle cx="130" cy="116" r="3" fill="rgba(0,0,0,.45)"/>'+
+    '<circle cx="100" cy="106" r="2" fill="'+sh.e+'"/>'+
+    '<path d="M2 12 Q100 2 198 12 V30 Q100 20 2 30Z" fill="#fff" opacity=".05"/></svg>';
+}
+function cassette(l,o={}){const e=h('span',{class:'cs'+(o.cls?' '+o.cls:'')});e.innerHTML=csSVG(l,o);return e}
+const INTRO_L={name:'PLAYLIST',songs:[],look:{sh:'black',bd:'#b8442f',br:'PIPI',side:'A',st:2}};
+
+/* ---------- 플리 화면 (대화의 보조 기능 > 플리) ---------- */
+const mus={busy:null,who:new Set(),intro:false,open:false,t:0,lis:null,ana:null};
+function openPl(){if(!S)return;mus.intro=true;mus.open=false;clearTimeout(mus.t);openMenu('music')}
 function paneMusic(){
-  if(view.edit){const l=S.lists.find(x=>x.id===view.edit);
+  if(view.edit){const l=allLists().find(x=>x.id===view.edit);
     if(l){if(view.sub==='play')return playerView(l);if(view.sub==='queue')return queueView(l);if(view.sub==='add')return addView(l);
       const s=view.sub&&l.songs.find(x=>x.id===view.sub);if(s)return songEd(l,s);view.sub=null;return listEd(l)}
     view.edit=null;view.sub=null}
-  const fc=mus.forChar&&S.chars.find(c=>c.id===mus.forChar);
-  const make=c=>{const l=fixList({name:c?c.name+' 플리':'새 플리',charId:c?c.id:''});S.lists.unshift(l);mus.forChar=null;save();view.edit=l.id;view.sub=null;renderPane()};
-  return{body:[
-    h('div',{class:'tools'},fc?BTN('+ '+fc.name+' 플리 만들기',()=>make(fc)):null,BTN(fc?'+ 빈 플리':'+ 새 플리',()=>make(null),!!fc)),
-    NOTE('캐릭터마다 노래 묶음을 만들어요. 노래 파일은 이 기기에만 저장돼요.'),
-    S.lists.length?h('div',{class:'list'},S.lists.map(l=>{const w=plWho(l),now=mp.list===l.id;
-      return h('div',{class:'it'+(now?' on':'')},
-        h('button',{class:'main',type:'button',onclick:()=>{view.edit=l.id;view.sub=null;renderPane()}},plCover(l,48),
-          h('span',{class:'tx'},h('b',{},l.name,now?h('i',{class:'tag',text:mpOn()?'재생 중':'멈춤'}):null),h('small',{text:[w||'캐릭터 없음',l.songs.length+'곡',plLen(l)].filter(Boolean).join(' · ')}))),
-        l.songs.length?AB('재생',()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);openPlayer(l)}):null)})):
-    NOTE('아직 플리가 없어요.')]};
+  const ch=chat();if(!ch)return{title:'플리',body:[NOTE('열린 대화가 없어요. 대화를 먼저 시작해 주세요.')]};
+  return mus.intro?introView():pickView(ch);
+}
+/* 첫 화면: 카세트 하나. 누르면 릴이 돌고 문구가 떠요 */
+function introView(){
+  const go=()=>{clearTimeout(mus.t);mus.intro=false;mus.open=false;if(dlg.open&&view.tab==='music'&&!view.edit)renderPane()};
+  const box=h('div',{class:'cs-intro'+(mus.open?' open':'')});
+  const b=h('button',{type:'button',class:'cs-big','aria-label':'카세트 열기',onclick:()=>{if(mus.open)return go();mus.open=true;box.classList.add('open');mus.t=setTimeout(go,2600)}},cassette(INTRO_L,{cls:'spin'}));
+  box.append(b,h('p',{class:'cs-say',text:'음악은 영혼의 언어다'}),h('small',{class:'cs-hint',text:'카세트를 눌러 주세요'}));
+  return{title:'플리',body:[box]};
+}
+/* 카세트 고르기: 이 대화의 플리마다 제 모양 카세트 */
+function pickView(ch){
+  const ls=PL(ch).lists,c=charOf(ch);
+  const make=()=>{const l=fixList({name:c?c.name+' 플리':'새 플리',charId:c?c.id:''});ls.push(l);save();view.edit=l.id;view.sub=null;renderPane()};
+  return{title:'플리',body:[
+    h('p',{class:'cs-ask',text:'카세트를 골라주세요'}),
+    h('div',{class:'cs-grid'},
+      ls.map(l=>{const now=mp.list===l.id,on=now&&(mpOn()||mp.busy);
+        return h('button',{type:'button',class:'cs-tile'+(on?' now':''),'aria-label':l.name+' 카세트','onclick':()=>{view.edit=l.id;view.sub=null;renderPane()}},
+          cassette(l,{cls:on?'spin':''}),h('span',{class:'cs-cap'},h('span',{text:plWho(l)||'캐릭터 없음'}),h('span',{text:now?(on?'재생 중':'멈춤'):l.songs.length+'곡'})))}),
+      h('button',{type:'button',class:'cs-tile cs-new',onclick:make},h('span',{class:'cs'},h('span',{class:'cs-plus',text:'+'})),h('span',{class:'cs-cap'},h('span',{text:'새 카세트'})))),
+    NOTE('플리는 이 대화에 붙어 있어요. 노래 파일은 이 기기에만 저장돼요.')]};
 }
 /* 캐릭터 고르기: 캐릭터 카드에서 고르거나 이름을 직접 써요 */
 function charPick(l){
@@ -2628,31 +2691,47 @@ function charPick(l){
   sel.onchange=()=>{const v=sel.value;if(v.slice(0,2)==='c:'){l.charId=v.slice(2);l.who='';mus.who.delete(l.id)}else if(v==='w'){l.charId='';mus.who.add(l.id)}else{l.charId='';l.who='';mus.who.delete(l.id)}save();renderPane()};
   return[h('label',{class:'f'},h('span',{text:'캐릭터'}),sel),manual?fld('캐릭터 이름',l,'who',{ph:'예: 피피'}):null];
 }
+const SEG=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
+const BD_NAME=['빨강','주황','초록','파랑','보라','다홍','자주','노랑','검정'];
 function listEd(l){
-  const w=plWho(l);
+  const w=plWho(l),un=l.songs.filter(s=>!s.feat),lis=mus.lis&&mus.lis.id===l.id?mus.lis:null,k=l.look;
+  const play=()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);view.sub='play';renderPane()};
   return{title:l.name,body:[
-    h('div',{class:'plh'},plCover(l,76),h('span',{class:'tx'},h('b',{text:l.name}),h('small',{text:[w||'캐릭터 없음',l.songs.length+'곡',plLen(l)].filter(Boolean).join(' · ')}))),
-    h('div',{class:'tools'},
-      l.songs.length?BTN('재생',()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);view.sub='play';renderPane()}):null,
-      BTN('노래 추가',()=>{view.sub='add';renderPane()},!!l.songs.length)),
+    h('div',{class:'cs-head'},cassette(l,{cls:mp.list===l.id&&mpOn()?'spin':''})),
+    h('p',{class:'cs-info',text:[w||'캐릭터 없음',l.songs.length+'곡',plLen(l)].filter(Boolean).join(' · ')}),
+    h('div',{class:'tools'},l.songs.length?BTN('재생',play):null,BTN('노래 추가',()=>{view.sub='add';renderPane()},!!l.songs.length)),
     SEC('노래 '+l.songs.length+'곡'),
     l.songs.length?h('div',{class:'list'},l.songs.map((s,i)=>{const now=mp.list===l.id&&mp.i===i;
       return h('div',{class:'it'+(now?' on':'')},
         h('button',{class:'main',type:'button',onclick:()=>{mpPlay(l,i);view.sub='play';renderPane()}},plCover(s,44),
-          h('span',{class:'tx'},h('b',{},s.title,now?h('i',{class:'tag',text:mpOn()||mp.busy?'재생 중':'멈춤'}):null),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||' '}))),
+          h('span',{class:'tx'},h('b',{},s.title,now?h('i',{class:'tag',text:mpOn()||mp.busy?'재생 중':'멈춤'}):null),h('small',{text:[s.artist,s.dur?mmss(s.dur):'',s.feat?'약 '+s.feat.bpm+' BPM':''].filter(Boolean).join(' · ')||' '}))),
         AB('편집',()=>{view.sub=s.id;renderPane()}))})):NOTE('노래 추가를 눌러서 노래 파일을 넣어 봐요.'),
+    l.songs.length?SEC('앱이 대신 듣기'):null,
+    l.songs.length?(lis?h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'노래를 듣는 중… '+lis.n+'/'+lis.all+(lis.title?' 「'+lis.title+'」':'')}),BTN('그만두기',()=>{lis.stop=true},1)):
+      [NOTE(un.length?'앱이 이 폰 안에서 노래를 직접 듣고 빠르기, 분위기, 밝기, 흐름을 재요. 밖으로는 아무것도 안 보내요. 한 곡에 몇 초 걸려요.':'모든 노래를 다 들었어요. 결과는 노래마다 편집에서 볼 수 있어요.'),
+        un.length?h('div',{class:'tools'},BTN(un.length===l.songs.length?'앱이 대신 듣기':'안 들은 '+un.length+'곡 듣기',()=>listenAll(l))):null]):null,
+    l.songs.length?SEC('AI 분석'):null,
+    l.songs.length?(mus.ana===l.id?h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'AI가 플리를 살펴보는 중…'}),BTN('그만두기',()=>{if(ctrl)ctrl.abort();mus.ana=null;renderPane()},1)):
+      l.ana?[h('div',{class:'ana',text:l.ana.text}),h('p',{class:'note',text:when(l.ana.at)+'에 분석했어요'}),h('div',{class:'tools'},BTN('다시 분석',()=>plAnalyze(l),1))]:
+      [NOTE('노래 제목, 앱이 들은 분위기, 가사와 메모, 이 대화 내용을 같이 보고 플리를 풀어 줘요.'+(un.length?' 앱이 먼저 들으면 더 정확해요.':'')),h('div',{class:'tools'},BTN('AI 분석',()=>plAnalyze(l)))]):null,
+    SEC('카세트 꾸미기'),
+    SEG('몸체',[['black','검정'],['clear','투명'],['cream','크림'],['smoke','회색']],k.sh,v=>{k.sh=v}),
+    h('div',{class:'f'},h('span',{text:'띠 색'}),h('div',{class:'cs-sw'},LOOK_BD.map((c,i)=>h('button',{type:'button',style:'--c:'+c,'aria-label':BD_NAME[i],'aria-pressed':String(k.bd===c),onclick:()=>{k.bd=c;save();renderPane()}})))),
+    SEG('띠 모양',[[0,'굵은 띠'],[1,'줄무늬'],[2,'아래 띠']],k.st,v=>{k.st=v}),
+    SEG('면',[['A','A면'],['B','B면']],k.side,v=>{k.side=v}),
+    h('div',{class:'tools'},BTN('무작위로',()=>{l.look=fixLook({});save();renderPane()},1)),
     SEC('플리 정보'),
     fld('플리 이름',l,'name',{after:()=>{$('#dt').textContent=l.name||'플리'}}),
     ...charPick(l),
     h('div',{class:'tools'},BTN('플리 지우기',async()=>{if(!confirm('「'+l.name+'」 플리와 노래 '+l.songs.length+'곡을 지울까요? 되돌릴 수 없어요.'))return;
-      if(mp.list===l.id)mpStop();S.lists.splice(S.lists.indexOf(l),1);for(const s of l.songs)snd.del(s.fid);save();view.edit=null;view.sub=null;renderPane();toast('플리를 지웠어요')},1))]};
+      const ch=listChat(l);if(mp.list===l.id)mpStop();if(ch)PL(ch).lists.splice(PL(ch).lists.indexOf(l),1);for(const s of l.songs)snd.del(s.fid);save();view.edit=null;view.sub=null;renderPane();toast('플리를 지웠어요')},1))]};
 }
 function addView(l){
   if(mus.busy)return{title:'노래 추가',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'노래를 넣는 중… '+mus.busy}))]};
   return{title:'노래 추가',body:[
     h('div',{class:'list'},h('div',{class:'it'},
       h('button',{class:'main',type:'button',onclick:()=>pickFiles('audio/*,.mp3,.m4a,.aac,.flac,.wav',fs=>addFiles(l,fs))},
-        h('span',{class:'axi pl'},mico('file')),h('span',{class:'tx'},h('b',{text:'파일에서 불러오기'}),h('small',{text:'MP3 같은 노래 파일, 여러 개도 한 번에'}))))),
+        h('span',{class:'axi music'},mico('file')),h('span',{class:'tx'},h('b',{text:'파일에서 불러오기'}),h('small',{text:'MP3 같은 노래 파일, 여러 개도 한 번에'}))))),
     NOTE('벅스에서 산 노래는 먼저 아이폰 파일 앱에 받아 두면 여기서 골라 넣을 수 있어요. 노래 속에 제목·가수·앨범 사진이 있으면 같이 읽어 와요.')]};
 }
 function pickFiles(accept,cb){const i=$('#fi');i.accept=accept;i.multiple=true;i.value='';i.onchange=()=>{const fs=[...i.files];i.multiple=false;i.value='';if(fs.length)cb(fs)};i.click()}
@@ -2671,8 +2750,20 @@ async function addFiles(l,files){
   mus.busy=null;if(mp.list===l.id)mpSync(l);save();
   if(view.edit===l.id&&view.sub==='add')view.sub=null;renderPane();if(ok)toast(ok+'곡을 넣었어요');
 }
+/* 앱이 들은 결과를 보여 줘요 */
+function featView(f){
+  const bars=h('div',{class:'ft-curve','aria-hidden':'true'},f.curve.map(v=>h('span',{style:'height:'+(14+v*9.5)+'%'})));
+  const row=(k,v)=>h('div',{class:'ft-r'},h('span',{text:k}),h('b',{text:v}));
+  return h('div',{class:'ft'},
+    row('빠르기','약 '+f.bpm+' BPM · '+tempoKO(f.bpm)),
+    row('조성',f.key+(f.mode==='minor'?' 단조':' 장조')+(f.conf<.04?' (애매해요)':'')+' · '+(f.mode==='minor'?'어둡고 쓸쓸한 쪽':'밝고 따뜻한 쪽')),
+    row('에너지',f.energy+'/100 · '+(f.energy<35?'잔잔해요':f.energy<65?'중간이에요':'힘차요')),
+    row('음색',f.bright+'/100 · '+(f.bright<35?'포근하고 부드러워요':f.bright<65?'중간이에요':'선명하고 쨍해요')),
+    row('흐름',SHAPE_KO[curveShape(f.curve)]),bars);
+}
 function songEd(l,s){
   const i=l.songs.indexOf(s),move=d=>{const j=i+d;if(j<0||j>=l.songs.length)return;l.songs.splice(i,1);l.songs.splice(j,0,s);mpSync(l);save();renderPane()};
+  const lis=mus.lis&&mus.lis.id===l.id?mus.lis:null;
   return{title:s.title,body:[
     h('div',{class:'plh'},plCover(s,76),h('span',{class:'tx'},h('b',{text:s.title}),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||l.name}))),
     fld('노래 이름',s,'title',{after:()=>{$('#dt').textContent=s.title||'노래';if(mp.cur===s){drawMini();mpMeta()}}}),
@@ -2680,6 +2771,13 @@ function songEd(l,s){
     h('div',{class:'tools'},
       BTN('표지 바꾸기',()=>pickFile('image/*',async f=>{try{s.cover=await shrink(await readURL(f),200);save();renderPane();if(mp.cur===s){drawMini();mpMeta()}}catch(e){toast('사진을 읽지 못했어요')}}),1),
       s.cover?BTN('표지 지우기',()=>{s.cover='';save();renderPane();if(mp.cur===s)drawMini()},1):null),
+    SEC('앱이 들은 느낌'),
+    lis?h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'노래를 듣는 중…'})):
+      s.feat?[featView(s.feat),NOTE('앱이 소리를 재서 짐작한 거라 조금 틀릴 수 있어요.'),h('div',{class:'tools'},BTN('다시 듣기',()=>listenAll(l,[s]),1))]:
+      [NOTE('앱이 이 폰 안에서 노래를 듣고 빠르기와 분위기를 재요.'),h('div',{class:'tools'},BTN('앱이 대신 듣기',()=>listenAll(l,[s])))],
+    SEC('가사 · 메모'),
+    fld('가사',s,'lyrics',{multi:1,rows:7,ph:'가사를 붙여 넣어 두면 AI 분석이 내용까지 읽어요'}),
+    fld('메모',s,'memo',{multi:1,rows:3,ph:'예: 피피가 혼자 걷는 밤에 어울려요. 2절이 특히 좋아요.'}),
     SEC('순서 · 삭제'),
     h('div',{class:'tools'},i>0?BTN('위로',()=>move(-1),1):null,i<l.songs.length-1?BTN('아래로',()=>move(1),1):null,
       BTN('노래 지우기',()=>{if(!confirm('「'+s.title+'」을 플리에서 지울까요? 노래 파일도 같이 지워져요.'))return;
@@ -2717,10 +2815,9 @@ function queueView(l){
   const p=P(),mine=mp.list===l.id&&mp.order.length===l.songs.length;
   const up=mine?[...mp.order.slice(mp.pos+1),...(p.rep==='all'?mp.order.slice(0,mp.pos):[])]:l.songs.map((_,i)=>i);
   const now=mine?l.songs[mp.i]:null;
-  const seg=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
   return{title:'다음 곡 목록',body:[
-    seg('반복',[['off','안 함'],['all','전체'],['one','한 곡']],p.rep,v=>{p.rep=v;mp.left=p.repN}),
-    p.rep==='one'?seg('한 곡 반복 횟수',[[0,'계속'],[2,'2번'],[3,'3번'],[5,'5번']],p.repN,v=>{p.repN=v;mp.left=v}):null,
+    SEG('반복',[['off','안 함'],['all','전체'],['one','한 곡']],p.rep,v=>{p.rep=v;mp.left=p.repN}),
+    p.rep==='one'?SEG('한 곡 반복 횟수',[[0,'계속'],[2,'2번'],[3,'3번'],[5,'5번']],p.repN,v=>{p.repN=v;mp.left=v}):null,
     p.rep==='one'&&p.repN?NOTE(p.repN+'번 다 들으면 다음 곡으로 넘어가요.'):p.rep==='off'?NOTE('마지막 곡이 끝나면 멈춰요.'):p.rep==='all'?NOTE('마지막 곡이 끝나면 처음부터 다시 들어요.'):NOTE('지금 곡만 계속 들어요.'),
     SWROW('셔플','순서를 섞어서 들어요',p.shuf,v=>{p.shuf=v;if(mp.list===l.id&&mp.i>=0)mpOrder(l,mp.i);save();renderPane()}),
     now?SEC('지금 듣는 곡'):null,
@@ -2730,11 +2827,126 @@ function queueView(l){
       h('button',{class:'main',type:'button',onclick:()=>{if(mine){mp.pos=mp.order.indexOf(i)}mpPlay(l,i);view.sub='play';renderPane()}},plCover(s,40),
         h('span',{class:'tx'},h('b',{text:s.title}),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||' '}))))})):NOTE(p.rep==='off'?'이 곡이 마지막이에요.':'다음 곡이 없어요.')]};
 }
-/* 대화 중 ✦ 창에서 플리 열기: 이 캐릭터 플리가 하나면 바로, 아니면 목록으로 */
-function openPlFor(c){
-  openMenu('music');const ls=c?S.lists.filter(l=>l.charId===c.id):[];
-  if(ls.length===1){view.edit=ls[0].id;view.sub=null}else if(!ls.length&&c)mus.forChar=c.id;
-  renderPane();
+
+/* ---------- 앱이 대신 듣기: 폰 안에서 소리를 재요 (밖으로 안 보내요) ---------- */
+const FFT={};
+function fftT(n){if(FFT[n])return FFT[n];const lg=Math.log2(n),rev=new Uint32Array(n),cs=new Float32Array(n/2),sn=new Float32Array(n/2),win=new Float32Array(n);
+  for(let i=0;i<n;i++){let r=0,x=i;for(let b=0;b<lg;b++){r=r<<1|x&1;x>>=1}rev[i]=r;win[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1))}
+  for(let i=0;i<n/2;i++){cs[i]=Math.cos(2*Math.PI*i/n);sn[i]=-Math.sin(2*Math.PI*i/n)}
+  return FFT[n]={rev,cs,sn,win,re:new Float32Array(n),im:new Float32Array(n)}}
+function spec(x,off,n,out){
+  const{rev,cs,sn,win,re,im}=fftT(n);
+  for(let i=0;i<n;i++){re[rev[i]]=(x[off+i]||0)*win[i];im[i]=0}
+  for(let size=2;size<=n;size<<=1){const half=size>>1,st=n/size;
+    for(let i=0;i<n;i+=size)for(let j=0,k=0;j<half;j++,k+=st){const a=i+j,b=a+half,wr=cs[k],wi=sn[k],tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}
+  for(let i=0;i<n/2;i++)out[i]=Math.sqrt(re[i]*re[i]+im[i]*im[i]);
+}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const tempoKO=b=>b<80?'느려요':b<110?'보통이에요':b<140?'빨라요':'아주 빨라요';
+const SHAPE_KO={flat:'처음부터 끝까지 비슷해요',builds:'뒤로 갈수록 커져요',fades:'뒤로 갈수록 잦아들어요',peak:'가운데서 가장 커져요',waves:'커졌다 작아졌다 해요'};
+const SHAPE_EN={flat:'stays even throughout',builds:'builds toward the end',fades:'fades toward the end',peak:'peaks in the middle',waves:'rises and falls'};
+function curveShape(c){if(!c||c.length<10)return'flat';const av=a=>a.reduce((x,y)=>x+y,0)/a.length,a=av(c.slice(0,3)),m=av(c.slice(3,7)),z=av(c.slice(7));
+  if(Math.max(...c)-Math.min(...c)<2)return'flat';if(z-a>2.2)return'builds';if(a-z>2.2)return'fades';if(m-Math.max(a,z)>1.5)return'peak';return'waves'}
+/* x: 모노 소리(R Hz). 빠르기·조성·에너지·밝기·흐름을 재요 */
+async function feats(x,R){
+  const F=2048,nf=Math.floor(x.length/F);if(nf<20)throw fail('노래가 너무 짧아요');
+  const db=new Float32Array(nf);
+  for(let k=0;k<nf;k++){let s=0;for(let i=k*F,e=i+F;i<e;i++)s+=x[i]*x[i];db[k]=10*Math.log10(s/F+1e-12)}
+  const live=[...db].filter(v=>v>-60).sort((a,b)=>a-b);if(live.length<10)throw fail('소리가 거의 없어요');
+  const pct=p=>live[Math.min(live.length-1,Math.floor(p*live.length))];
+  const mean=10*Math.log10(live.reduce((a,v)=>a+Math.pow(10,v/10),0)/live.length);
+  const energy=Math.round(Math.max(0,Math.min(100,(mean+30)/22*100))),dyn=Math.round(pct(.95)-pct(.1));
+  const seg=[...Array(10)].map((_,j)=>{const a=Math.floor(j*nf/10),b=Math.max(a+1,Math.floor((j+1)*nf/10));let s=0;for(let k=a;k<b;k++)s+=Math.pow(10,db[k]/10);return 10*Math.log10(s/(b-a)+1e-12)});
+  const lo=Math.min(...seg),hi=Math.max(...seg),curve=hi-lo<3?seg.map(()=>5):seg.map(v=>Math.round((v-lo)/(hi-lo)*9));
+  /* 빠르기 + 밝기: 짧은 조각마다 소리 세기 변화(소리가 '탁' 생기는 순간)를 모아요 */
+  const N=1024,H=256,lim=Math.min(x.length,Math.floor(R*240)),fr=Math.max(0,Math.floor((lim-N)/H));
+  const m=new Float32Array(N/2),prev=new Float32Array(N/2),flux=new Float32Array(fr);let cw=0,cs=0;
+  for(let k=0;k<fr;k++){spec(x,k*H,N,m);let f=0,sm=0,sf=0;
+    for(let i=1;i<N/2;i++){const v=Math.log(1+100*m[i]),d=v-prev[i];if(d>0)f+=d;prev[i]=v;sm+=m[i];sf+=m[i]*i}
+    flux[k]=f;if(sm>1e-3){cs+=sf/sm*sm;cw+=sm}
+    if(k%1500===1499)await tick()}
+  const cHz=cw?cs/cw*R/N:1500,bright=Math.round(Math.max(0,Math.min(100,(cHz-500)/2000*100)));
+  const fps=R/H,on=new Float32Array(fr);
+  for(let k=0;k<fr;k++){let s=0,n=0;for(let j=Math.max(0,k-8);j<=Math.min(fr-1,k+8);j++){s+=flux[j];n++}on[k]=Math.max(0,flux[k]-s/n)}
+  let best=0,bl=0;const ac=[];
+  const L0=Math.floor(fps*60/200),L1=Math.ceil(fps*60/55);
+  for(let L=L0;L<=L1;L++){let s=0;for(let k=L;k<fr;k++)s+=on[k]*on[k-L];s/=Math.max(1,fr-L);const bpm=60*fps/L,w=Math.exp(-.5*Math.pow(Math.log2(bpm/115)/.9,2));ac[L]=s;const v=s*w;if(v>best){best=v;bl=L}}
+  let lag=bl;if(bl>L0&&bl<L1){const a=ac[bl-1],b=ac[bl],c=ac[bl+1],d=a-2*b+c;if(d<0)lag=bl+.5*(a-c)/d}
+  const bpm=Math.round(lag?60*fps/lag:0);
+  await tick();
+  /* 조성: 음 높이 12칸에 소리를 모아서 장조·단조 모양과 맞춰 봐요 */
+  const N2=4096,m2=new Float32Array(N2/2),pcs=new Int8Array(N2/2).fill(-1),chroma=new Float64Array(12);
+  for(let i=1;i<N2/2;i++){const f=i*R/N2;if(f>=80&&f<=2000)pcs[i]=((Math.round(12*Math.log2(f/440))+69)%12+12)%12}
+  const fr2=Math.floor((x.length-N2)/N2);
+  for(let k=0;k<fr2;k++){spec(x,k*N2,N2,m2);const c=new Float64Array(12);let mx=0;for(let i=1;i<N2/2;i++)if(pcs[i]>=0)c[pcs[i]]+=m2[i];for(let j=0;j<12;j++)mx=Math.max(mx,c[j]);if(mx>1e-4)for(let j=0;j<12;j++)chroma[j]+=c[j]/mx;if(k%300===299)await tick()}
+  const corr=(p,t)=>{const r=[...Array(12)].map((_,j)=>p[(j-t+12)%12]),ma=r.reduce((a,b)=>a+b)/12,mb=chroma.reduce((a,b)=>a+b)/12;let n=0,da=0,dbb=0;for(let j=0;j<12;j++){const u=r[j]-ma,v=chroma[j]-mb;n+=u*v;da+=u*u;dbb+=v*v}return n/Math.sqrt(da*dbb||1)};
+  const sc=[];for(let t=0;t<12;t++){sc.push({t,mode:'major',v:corr(KMAJ,t)});sc.push({t,mode:'minor',v:corr(KMIN,t)})}
+  sc.sort((a,b)=>b.v-a.v);
+  return{v:1,bpm,key:KEYN[sc[0].t],mode:sc[0].mode,conf:Math.round((sc[0].v-sc[1].v)*100)/100,energy,dyn,bright,curve};
+}
+async function listen(s){
+  const b=await sndLoad(s);if(!b)throw fail('이 기기에 노래 파일이 없어요');
+  const buf=await b.arrayBuffer(),OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)throw fail('이 기기에선 들을 수 없어요');
+  let ab=null;
+  for(const sr of[22050,44100]){try{const c=new OAC(1,sr,sr);ab=await new Promise((res,rej)=>{const p=c.decodeAudioData(buf.slice(0),res,rej);if(p&&p.then)p.then(res,rej)});if(ab)break}catch(e){}}
+  if(!ab)throw fail('「'+s.title.slice(0,20)+'」을 읽지 못했어요');
+  if(!s.dur&&ab.duration)s.dur=ab.duration;
+  const sr=ab.sampleRate,f=Math.max(1,Math.round(sr/11025)),R=sr/f,n=Math.min(Math.floor(ab.length/f),Math.floor(R*360));
+  const x=new Float32Array(n),chs=[...Array(ab.numberOfChannels).keys()].map(i=>ab.getChannelData(i)),dv=f*chs.length;
+  for(let i=0;i<n;i++){let v=0;for(const c of chs)for(let j=0,o=i*f;j<f;j++)v+=c[o+j];x[i]=v/dv}
+  ab=null;await tick();
+  return feats(x,R);
+}
+async function listenAll(l,only){
+  if(mus.lis){toast('지금 다른 노래를 듣는 중이에요');return}
+  const list=only||l.songs.filter(s=>!s.feat);if(!list.length)return;
+  const st=mus.lis={id:l.id,n:0,all:list.length,title:'',stop:false};renderPane();let ok=0;
+  for(const s of list){if(st.stop)break;st.n++;st.title=s.title;if(dlg.open&&view.tab==='music')renderPane();
+    try{s.feat=await listen(s);ok++}catch(e){toast(e&&e.ok?e.message:'「'+s.title.slice(0,20)+'」을 듣지 못했어요',3000)}}
+  mus.lis=null;save();if(dlg.open&&view.tab==='music')renderPane();if(ok)toast(ok+'곡을 들었어요');
+}
+const featEN=f=>'tempo about '+f.bpm+' BPM ('+(f.bpm<80?'slow':f.bpm<110?'moderate':f.bpm<140?'upbeat':'fast')+'); key estimate '+f.key+' '+f.mode+(f.conf<.04?' (uncertain)':'')+
+  '; energy '+f.energy+'/100; brightness '+f.bright+'/100 ('+(f.bright<35?'warm, soft':f.bright<65?'neutral':'bright, sharp')+'); dynamic range '+f.dyn+' dB; loudness over the song '+SHAPE_EN[curveShape(f.curve)]+' (ten parts, 0–9: '+f.curve.join(' ')+')';
+
+/* ---------- AI 분석: 제목·앱이 들은 분위기·가사·메모·이 대화를 같이 봐요 ---------- */
+async function plAnalyze(l){
+  const ch=listChat(l)||chat();
+  if(!apiOk()){openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요');return}
+  if(ctrl){toast('지금 다른 답을 받는 중이에요');return}
+  mus.ana=l.id;renderPane();
+  const c=(l.charId&&S.chars.find(x=>x.id===l.charId))||(ch&&charOf(ch)),who=plWho(l);
+  const sys=['You are a thoughtful music companion inside a private roleplay chat app. The user made a playlist for a character in their story and wants you to read it.',
+    'You cannot hear audio. For each song you get the title and artist, and may also get measurements the app took from the audio file on the user\'s phone (tempo, key, energy, brightness, how loudness moves through the song; these are automatic estimates and can be wrong), lyrics the user pasted, and the user\'s own notes. You also get the character sheet and the recent roleplay conversation.',
+    'Read the playlist as a whole: its mood and emotional arc, and what it says about the character and about this story and relationship as it stands in the conversation. Then give each song one or two sentences. Ground every point in what you were given; when you only have a title to go on, say so briefly instead of guessing. Do not quote more than a few words of any lyrics.',
+    'Write in Korean, in warm, plain, conversational words, with no headings or markdown symbols. Shape: two or three sentences on the whole playlist; then one short paragraph per song, starting with the song title; then one closing sentence on how the playlist fits the story so far.'].join('\n\n');
+  const songs=l.songs.map((s,i)=>(i+1)+'. "'+s.title+'"'+(s.artist?' by '+s.artist:'')+(s.dur?' ('+mmss(s.dur)+')':'')+
+    '\n   Audio (app estimate): '+(s.feat?featEN(s.feat):'not measured')+
+    (s.memo.trim()?'\n   User note: '+s.memo.trim().slice(0,600):'')+
+    (s.lyrics.trim()?'\n   Lyrics:\n'+s.lyrics.trim().slice(0,2500).split('\n').map(x=>'     '+x).join('\n'):'')).join('\n\n');
+  const user=['[Playlist] '+l.name+(who?' — for '+who:''),
+    c?'[Character: '+c.name+']\n'+[c.desc,c.personality].map(x=>str(x).trim()).filter(Boolean).join('\n').slice(0,1800):'',
+    '[Songs]\n'+songs,
+    ch&&ch.msgs.some(m=>txt(m).trim())?'[Recent roleplay conversation — '+uname()+' is the user\'s character]\n'+transcript(ch,6000):'',
+    'Write the reading now.'].filter(Boolean).join('\n\n');
+  try{
+    const out=(await aiText([{role:'system',content:sys},{role:'user',content:user}],Math.max(preset().max,1600))).trim();
+    if(mus.ana!==l.id)return;if(!out)throw fail('AI가 빈 답을 보냈어요');
+    l.ana={text:out,at:Date.now()};save();
+  }catch(e){if(mus.ana===l.id&&e.name!=='AbortError')toast(e.ok?e.message:'연결하지 못했어요. 네트워크나 API 설정을 확인해 주세요.',3500)}
+  if(mus.ana===l.id)mus.ana=null;
+  if(dlg.open&&view.tab==='music')renderPane();
+}
+/* 플리를 켜 두면 대화 AI에게 같이 보내요 */
+function plText(ch){
+  const p=PL(ch);if(!p||!p.on)return '';const ls=p.lists.filter(l=>l.songs.length);if(!ls.length)return '';
+  const parts=ls.map(l=>{const w=plWho(l);
+    return 'Playlist "'+l.name+'"'+(w?' (for '+w+')':'')+':\n'+l.songs.slice(0,40).map(s=>'• "'+s.title+'"'+(s.artist?' by '+s.artist:'')+
+      (s.feat?' — '+s.feat.bpm+' BPM, '+s.feat.mode+', energy '+s.feat.energy+'/100':'')+(s.memo.trim()?' — note: '+s.memo.trim().slice(0,160):'')).join('\n')+
+      (l.ana?'\nReading of this playlist: '+l.ana.text.slice(0,700):'')}).join('\n\n');
+  const s=mp.list&&ls.some(l=>l.id===mp.list)&&mpOn()?mpSong():null;
+  return['[Playlist — music the user chose for this story. Let it quietly color mood and atmosphere when it fits. Do not recite lyrics or list songs unless asked.]',parts.slice(0,4000),
+    s?'Now playing while the user reads: "'+s.title+'"'+(s.artist?' by '+s.artist:'')+'.':''].filter(Boolean).join('\n');
 }
 
 function paneTheme(){
