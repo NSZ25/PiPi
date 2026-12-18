@@ -1096,3 +1096,49 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .gform small{font-size:12px;line-height:1.4;color:var(--ink-2);text-align:center}
 .gform.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 16%,rgba(255,255,255,.08))}
 .gform:active{transform:scale(.97)}
+
+/* ---------- 플레이리스트 · 재생기 ---------- */
+.axi.pl{background:linear-gradient(140deg,var(--pt2,#c6b2ff),var(--pt1,#a9d4ff))}
+.axi .ic svg{width:22px;height:22px}
+.plc{flex:none;width:44px;height:44px;display:grid;place-items:center;overflow:hidden;border-radius:14px;color:#fff;
+  background:linear-gradient(140deg,var(--pt1,#a9d4ff),var(--pt2,#c6b2ff) 60%,var(--pt3,#ffaad6));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 8px rgba(40,30,80,.18)}
+.plc img{width:100%;height:100%;object-fit:cover;display:block}
+.plc svg{width:52%;height:52%;filter:drop-shadow(0 1px 2px rgba(40,30,80,.3))}
+.plh{display:flex;align-items:center;gap:14px;padding:8px 20px 4px}
+.plh .plc{border-radius:20px}
+.plh .tx b{font-size:17px;color:var(--ink)}
+/* 재생기: 물방울 표지 + 둥근 버튼 */
+.mpl{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 20px 4px}
+.mpc{width:min(64vw,260px);aspect-ratio:1;margin:12px 0 22px;padding:11px;border-radius:50% 12% 50% 50%;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 4px 5px 12px rgba(0,0,0,.2),inset -3px -3px 9px rgba(255,255,255,.2),0 1px 0 rgba(255,255,255,.18)}
+.mpc .plc{width:100%;height:100%;border-radius:50% 9% 50% 50%;box-shadow:0 6px 16px rgba(20,14,40,.25)}
+.mpc .plc svg{width:40%;height:40%}
+.mpt{max-width:100%;font-size:20px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpa{max-width:100%;margin-top:3px;font-size:14.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpl .mpr{align-self:stretch;padding:16px 0 0}
+.mptm{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#pane .mpr input[type=range]::-webkit-slider-runnable-track{background-image:linear-gradient(90deg,color-mix(in srgb,var(--ink) 55%,transparent) var(--p,0%),transparent var(--p,0%))}
+#pane .mpr input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.mpk{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}
+.mpk .ib{width:54px;height:54px}
+.mpk .ib svg{width:22px;height:22px}
+.mpk .ib.sm{width:40px;height:40px}
+.mpk .ib.sm svg{width:19px;height:19px}
+.mpk .ib.dim{opacity:.42}
+.mpk .mpp{width:78px;height:78px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+.mpk .mpp svg{width:30px;height:30px}
+.mpq{justify-content:center;padding-top:18px}
+/* 입력창 위 작은 재생기 */
+.bar.mini{position:relative;align-items:center;gap:6px;margin-bottom:8px;padding:5px 6px 5px 5px}
+.bar.mini[hidden]{display:none!important}
+.mini .mm{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.mini .plc{width:40px;height:40px;border-radius:50% 7px 50% 50%}
+.mini .tx b{font-size:14px}
+.mini .tx small{font-size:12px;opacity:.8}
+.mini .ib{width:38px;height:38px}
+.mini .ib svg{width:18px;height:18px}
+.mini::after{content:'';position:absolute;left:22px;right:22px;bottom:2px;height:2px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,currentColor 65%,transparent) var(--p,0%),transparent var(--p,0%))}
+.mini{color:#fff}
+.felt .mini{color:var(--f-ink)}
+.pud .mini{color:var(--j-ink)}

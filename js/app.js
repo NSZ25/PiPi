@@ -213,7 +213,7 @@ function blank(){
   const u=uid(),pr=fixPreset({name:'기본'});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),lists:[],play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
   b.cfg=fixCfg(b.cfg);return b;
 }
 /* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
@@ -263,6 +263,7 @@ function norm(d){
   o.chats=Array.isArray(d.chats)?d.chats.map(fixChat):[];
   o.books=Array.isArray(d.books)?d.books.filter(Boolean).map(fixBook):[];
   o.aux=fixAux(d.aux);
+  o.lists=Array.isArray(d.lists)?d.lists.filter(Boolean).map(fixList):[];o.play=fixPlay(d.play);
   o.favs=Array.isArray(d.favs)?d.favs.filter(Boolean).map(fixFav).filter(f=>f.text.trim()):[];
   o.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'):[];
   /* 예전에 들어간 선물 프리셋 블록에 구역만 채워 줘요 (내용·순서는 그대로) */
@@ -350,7 +351,7 @@ async function setup(pw){
   ls.del('cfg');ls.del('msgs');S=blank();await seal();
 }
 function lock(){
-  if(ctrl)ctrl.abort();if(dlg.open)dlg.close();
+  mpStop();if(ctrl)ctrl.abort();if(dlg.open)dlg.close();
   vk=null;S=null;$('#in').value='';fit();$('#msgs').replaceChildren();$('#empty').hidden=false;applyTheme();showLock();
 }
 async function showLock(){
@@ -376,13 +377,13 @@ L.form.onsubmit=async e=>{
   }else{
     L.btn.disabled=true;L.btn.textContent='확인 중...';
     if(!await unlock(pw)){L.btn.disabled=false;L.btn.textContent='열기';le.textContent='비밀번호가 맞지 않아요.';return}
-    save();
+    save();sndTidy();
   }
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   L.reset();$('#lock').hidden=true;document.documentElement.classList.remove('locked');applyTheme();sub();render();fit();nav.set('home');
   if(unlock.reset){unlock.reset=false;toast('새 구조로 바꾸면서 대화·캐릭터·프리셋을 비웠어요. API 키와 테마는 그대로예요',5000)}
 };
-L.link.onclick=async()=>{if(confirm('저장된 API 키, 캐릭터, 대화를 모두 지우고 처음부터 시작할까요?')){await store.del();ls.del('cfg');ls.del('msgs');showLock()}};
+L.link.onclick=async()=>{if(confirm('저장된 API 키, 캐릭터, 대화를 모두 지우고 처음부터 시작할까요?')){await store.del();await sndTidy(true);ls.del('cfg');ls.del('msgs');showLock()}};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();if(vk)save()}
   else if(vk&&hiddenAt&&autoLock()&&Date.now()-hiddenAt>AUTOLOCK){lock()}
@@ -771,7 +772,7 @@ $('#in').addEventListener('keydown',e=>{
 $('#go').onclick=send;
 
 /* ---------- 파일 ---------- */
-function pickFile(accept,cb){const i=$('#fi');i.accept=accept;i.value='';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
+function pickFile(accept,cb){const i=$('#fi');i.accept=accept;i.multiple=false;i.value='';i.onchange=()=>{const f=i.files[0];if(f)cb(f)};i.click()}
 const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
 function shrink(url,max=256){return new Promise((res,rej)=>{
   const im=new Image();
@@ -974,13 +975,15 @@ function auxPop(open){
   if(open)drawAuxPop();
 }
 function drawAuxPop(){
-  const ch=chat();if(!ch)return;const m=M(ch),r=R(ch);
+  const ch=chat();if(!ch)return;const m=M(ch),r=R(ch),c=charOf(ch),pl=c?S.lists.filter(l=>l.charId===c.id):[];
   const row=(k,label,info,obj)=>h('div',{class:'axr'},
     h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu(k)}},h('span',{class:'axi '+k}),h('span',{class:'tx'},h('b',{text:label}),h('small',{text:info}))),
     SW(obj.on,v=>{obj.on=v;save();auxDot()},label+' 프롬프트에 넣기'));
   const ic=$('#auxp');ic.replaceChildren(
     row('mem','메모리','카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':''),m),
     row('rel','관계',r.people.length+'명 · 관계 '+r.links.length+'개',r),
+    h('div',{class:'axr'},h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openPlFor(c)}},h('span',{class:'axi pl'},mico('note')),
+      h('span',{class:'tx'},h('b',{text:'플리'}),h('small',{text:c?(pl.length?'플리 '+pl.length+'개 · '+pl.reduce((n,l)=>n+l.songs.length,0)+'곡':c.name+' 플리 만들기'):'노래 묶음 보기'})))),
     h('p',{class:'axn',text:'켜 두면 AI에게 같이 보내요'}));
   ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.rel').innerHTML=AUXI.rel;
 }
@@ -1226,7 +1229,7 @@ async function restoreBackup(){
   bk.busy=false;
   const n=(d.chats||[]).length,c=(d.chars||[]).length;
   if(!confirm('백업으로 바꿀까요? 지금 있는 대화·캐릭터·설정이 전부 백업 내용(대화 '+n+'개, 캐릭터 '+c+'명)으로 바뀌어요.')){renderPane();return}
-  const keep=S.cfg.keys,keepS=S.cfg.servers;
+  const keep=S.cfg.keys,keepS=S.cfg.servers;mpStop();
   S=d&&d.v===3?norm(d):fresh(d||{});
   for(const p in keep)if(!S.cfg.keys[p])S.cfg.keys[p]=keep[p];
   /* 키는 주소가 똑같은 서버에만 옮겨 줘요 (이름표(id)만 같고 주소가 다르면 키가 엉뚱한 곳으로 갈 수 있어서) */
@@ -1238,7 +1241,7 @@ async function restoreBackup(){
 function paneBackup(){
   const pw=(label,key,ph)=>{const i=h('input',{type:'password',autocomplete:'new-password',placeholder:ph||null});i.value=bk[key];i.oninput=()=>{bk[key]=i.value};return h('label',{class:'f'},h('span',{text:label}),i)};
   return{body:[
-    NOTE('대화·캐릭터·페르소나·로어북·프리셋·메모리·관계도·테마를 파일 하나로 저장해요. 파일은 백업 비밀번호로 잠겨서, 비밀번호 없이는 아무도 못 열어요. 폰을 바꾸거나 데이터가 지워졌을 때 되살릴 수 있어요.'),
+    NOTE('대화·캐릭터·페르소나·로어북·프리셋·메모리·관계도·플리·테마를 파일 하나로 저장해요. 플리는 목록과 노래 이름만 담기고, 노래 파일은 용량이 커서 빠져요. 파일은 백업 비밀번호로 잠겨서, 비밀번호 없이는 아무도 못 열어요. 폰을 바꾸거나 데이터가 지워졌을 때 되살릴 수 있어요.'),
     SEC('백업 만들기'),
     pw('백업 비밀번호','pw','4자 이상'),pw('비밀번호 확인','pw2'),
     SWROW('API 키도 넣기',bk.keys?'파일에 API 키도 같이 담아요':'API 키는 빼고 담아요 (더 안전해요)',bk.keys,v=>{bk.keys=v;renderPane()}),
@@ -1252,14 +1255,14 @@ function paneBackup(){
 
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기']];
+const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기'],['music','플리']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
 const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계'};
 function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,favs:paneFavs,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel})[view.tab]();
+  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,favs:paneFavs,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel,music:paneMusic})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
@@ -2409,6 +2412,329 @@ function entryEd(b,e){
     SWROW('항상 넣기','키워드 없이도 매번 넣어요',e.constant,v=>{e.constant=v;save()}),
     NOTE('대소문자는 구분하지 않아요. 프리셋의 "로어북" 블록 자리에 들어가요.'),
     h('div',{class:'tools'},BTN('항목 삭제',()=>{if(confirm('이 항목을 지울까요?')){b.entries.splice(b.entries.indexOf(e),1);save();view.sub=null;renderPane()}},1))]};
+}
+
+/* ---------- 플레이리스트: 캐릭터마다 노래 묶음 ----------
+   노래 파일은 이 기기 IndexedDB에만 있어요. 노래마다 따로 만든 열쇠로 잠그고, 열쇠는 잠긴 보관함(S) 안에 둬요.
+   그래서 앱 잠금 비밀번호를 바꿔도 노래는 그대로 열리고, 잠겨 있을 땐 아무도 못 열어요. */
+const fixSong=x=>({id:str(x.id)||uid(),title:str(x.title).trim()||'제목 없음',artist:str(x.artist),fid:str(x.fid),k:str(x.k),type:str(x.type),dur:Math.max(0,+x.dur||0),cover:okAv(x.cover)});
+const fixList=l=>({id:str(l.id)||uid(),name:str(l.name).trim()||'새 플리',charId:str(l.charId),who:str(l.who),
+  songs:Array.isArray(l.songs)?l.songs.filter(Boolean).map(fixSong).filter(s=>s.fid&&s.k):[],at:+l.at||Date.now()});
+const REP=['off','all','one'],REP_N=[0,2,3,5];
+const fixPlay=p=>{p=p||{};return{rep:REP.includes(p.rep)?p.rep:'all',shuf:!!p.shuf,repN:REP_N.includes(+p.repN)?+p.repN:0}};
+const plWho=l=>{const c=l.charId&&S.chars.find(x=>x.id===l.charId);return c?c.name:l.who.trim()};
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const plLen=l=>{const t=l.songs.reduce((n,s)=>n+s.dur,0);return t?(t>=3600?Math.floor(t/3600)+'시간 '+Math.round(t%3600/60)+'분':Math.max(1,Math.round(t/60))+'분'):''};
+
+/* 노래 파일 저장소 (보관함과 같은 IndexedDB, 이름표만 'snd:'로 따로) */
+const snd={
+  put:(id,v)=>tx('readwrite',s=>s.put(v,'snd:'+id)),
+  get:id=>tx('readonly',s=>s.get('snd:'+id)),
+  del:id=>tx('readwrite',s=>s.delete('snd:'+id)).catch(()=>{}),
+  keys:()=>tx('readonly',s=>s.getAllKeys(IDBKeyRange.bound('snd:','snd:\uffff')))
+};
+async function sndSave(buf,type){
+  const raw=crypto.getRandomValues(new Uint8Array(32)),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf);
+  const fid=uid();await snd.put(fid,{i:iv.buffer,c,t:type});return{fid,k:toB(raw)};
+}
+async function sndLoad(s){
+  const v=await snd.get(s.fid);if(!v)return null;
+  const key=await crypto.subtle.importKey('raw',fromB(s.k),'AES-GCM',false,['decrypt']);
+  const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(v.i)},key,v.c);
+  return new Blob([p],{type:s.type||v.t||'audio/mpeg'});
+}
+/* 어느 플리에도 없는 노래 파일은 지워요 (keep을 비우면 전부) */
+async function sndTidy(all){
+  try{const used=new Set(all||!S?[]:S.lists.flatMap(l=>l.songs.map(s=>'snd:'+s.fid)));
+    for(const k of await snd.keys())if(!used.has(k))await tx('readwrite',s=>s.delete(k))}catch(e){}
+}
+const AUD_T={mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',aac:'audio/aac',flac:'audio/flac',wav:'audio/wav',ogg:'audio/ogg',opus:'audio/ogg'};
+const audType=f=>f.type&&/^audio\//.test(f.type)?f.type:AUD_T[(f.name.split('.').pop()||'').toLowerCase()]||'audio/mpeg';
+
+/* MP3 안의 제목·가수·앨범 사진 읽기 (ID3v2.3 / 2.4) */
+function id3(u){
+  const o={};if(u.length<10||u[0]!==73||u[1]!==68||u[2]!==51||u[3]<3)return o;
+  const ver=u[3],ss=i=>(u[i]&127)<<21|(u[i+1]&127)<<14|(u[i+2]&127)<<7|(u[i+3]&127),be=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0;
+  const end=Math.min(u.length,10+ss(6));let p=10;
+  if(u[5]&64)p+=ver===4?ss(10):be(10)+4;
+  const td=(e,b)=>{try{return new TextDecoder(e).decode(b)}catch(x){return ''}};
+  const dec=(b,e)=>{
+    if(e===3)return td('utf-8',b);if(e===2)return td('utf-16be',b);
+    if(e===1)return b[0]===0xfe&&b[1]===0xff?td('utf-16be',b.subarray(2)):td('utf-16le',b[0]===0xff&&b[1]===0xfe?b.subarray(2):b);
+    if(b.some(x=>x>127)){try{return new TextDecoder('euc-kr',{fatal:true}).decode(b)}catch(x){}}  /* 옛 한국어 MP3 */
+    return latin1(b)};
+  const clean=s=>s.replace(/\u0000/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+  while(p+10<=end){
+    const id=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+    const n=ver===4?ss(p+4):be(p+4),b=u.subarray(p+10,Math.min(end,p+10+n));p+=10+n;if(!n||!b.length)continue;
+    if(id==='TIT2'&&!o.title)o.title=clean(dec(b.subarray(1),b[0]));
+    else if(id==='TPE1'&&!o.artist)o.artist=clean(dec(b.subarray(1),b[0]));
+    else if(id==='APIC'&&!o.pic){const e=b[0];let i=1;while(i<b.length&&b[i])i++;const mime=latin1(b.subarray(1,i)).toLowerCase();i+=2;
+      if(e===1||e===2){while(i+1<b.length&&(b[i]||b[i+1]))i+=2;i+=2}else{while(i<b.length&&b[i])i++;i++}
+      if(i<b.length)o.pic={mime:/png/.test(mime)?'image/png':'image/jpeg',data:b.subarray(i)}}
+  }
+  return o;
+}
+
+const MI={
+  play:'<svg viewBox="0 0 24 24" class="fill"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.8l-10-6.4A1 1 0 0 0 8 5.6z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" class="fill"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" class="fill"><path d="M11.5 6.4v11.2a.8.8 0 0 1-1.3.6L3.9 12.6a.8.8 0 0 1 0-1.2l6.3-5.6a.8.8 0 0 1 1.3.6z"/><path d="M20.3 6.4v11.2a.8.8 0 0 1-1.3.6l-6.3-5.6a.8.8 0 0 1 0-1.2L19 5.8a.8.8 0 0 1 1.3.6z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" class="fill"><path d="M12.5 6.4v11.2a.8.8 0 0 0 1.3.6l6.3-5.6a.8.8 0 0 0 0-1.2l-6.3-5.6a.8.8 0 0 0-1.3.6z"/><path d="M3.7 6.4v11.2a.8.8 0 0 0 1.3.6l6.3-5.6a.8.8 0 0 0 0-1.2L5 5.8a.8.8 0 0 0-1.3.6z"/></svg>',
+  rep:'<svg viewBox="0 0 24 24"><path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/></svg>',
+  rep1:'<svg viewBox="0 0 24 24"><path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/><path d="M11 10.6l1.4-.9v4.8"/></svg>',
+  shuf:'<svg viewBox="0 0 24 24"><path d="M3.5 7h3.2c2 0 3.2 1 4.3 2.8l2 3.4c1.1 1.8 2.3 2.8 4.3 2.8h3"/><path d="M3.5 17h3.2c1.6 0 2.7-.6 3.6-1.8M13.7 8.8c.9-1.2 2-1.8 3.6-1.8h3"/><path d="M18 4.5 20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5"/></svg>',
+  queue:'<svg viewBox="0 0 24 24"><path d="M4 6.5h11M4 11.5h11M4 16.5h6"/><path d="M15 14.5v5.2"/><circle cx="13" cy="19.7" r="2"/><path d="M15 14.5l4.5-1.2"/></svg>',
+  note:'<svg viewBox="0 0 24 24"><path d="M9 17.5V5.8l10.5-2v11.7"/><circle cx="6.6" cy="17.5" r="2.4"/><circle cx="17.1" cy="15.5" r="2.4"/></svg>',
+  file:'<svg viewBox="0 0 24 24"><path d="M13.5 3.5h-6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3.5v5h5"/><path d="M10.5 17.2v-4.6l3.6-.7v3.9"/><circle cx="9.4" cy="17.2" r="1.1"/><circle cx="13" cy="15.8" r="1.1"/></svg>'
+};
+const mico=(n,cls)=>{const s=h('span',{class:'ic'+(cls?' '+cls:''),'aria-hidden':'true'});s.innerHTML=MI[n];return s};
+/* 표지: 노래 사진 → 캐릭터 사진 → 음표 */
+function plCover(o,size,cls){
+  const e=h('span',{class:'plc'+(cls?' '+cls:''),'aria-hidden':'true',style:size?'width:'+size+'px;height:'+size+'px':null});
+  const src=o&&(o.cover||(o.songs&&(o.songs.find(s=>s.cover)||{}).cover)||(o.charId&&(S.chars.find(c=>c.id===o.charId)||{}).avatar));
+  if(src)e.append(h('img',{src,alt:''}));else e.innerHTML=MI.note;
+  return e;
+}
+
+/* ---------- 재생기: 앱 어디로 가도 계속 들려요 ---------- */
+const mp={a:null,url:'',list:null,i:-1,cur:null,order:[],pos:0,left:0,busy:false,seek:false,ui:null};
+/* 아이폰은 손가락으로 누른 순간에만 소리를 틀게 해 줘요. 누르자마자 아주 짧은 무음을 틀어서 재생기를 깨워 둬요 */
+let silentURL='';
+function silent(){if(silentURL)return silentURL;const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return silentURL=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const P=()=>S.play||(S.play=fixPlay());
+const mpList=()=>S&&S.lists.find(l=>l.id===mp.list)||null;
+const mpSong=()=>{const l=mpList();return l&&l.songs[mp.i]||null};
+function mpAudio(){
+  if(mp.a)return mp.a;const a=mp.a=new Audio();a.preload='auto';
+  a.addEventListener('timeupdate',mpTick);
+  a.addEventListener('loadedmetadata',()=>{const s=mpSong();if(s&&a.src===mp.url&&Number.isFinite(a.duration)&&Math.abs(s.dur-a.duration)>.5){s.dur=a.duration;saveSoon()}mpTick()});
+  a.addEventListener('play',mpState);a.addEventListener('pause',mpState);
+  a.addEventListener('ended',()=>{if(a.src!==mp.url)return;mpEnded()});
+  a.addEventListener('error',()=>{if(mp.url&&a.src===mp.url){toast('이 노래를 재생하지 못했어요');mp.busy=false;mpState()}});
+  if('mediaSession' in navigator){const ms=navigator.mediaSession,on=(k,f)=>{try{ms.setActionHandler(k,f)}catch(e){}};
+    on('play',()=>mpToggle(true));on('pause',()=>mpToggle(false));on('previoustrack',()=>mpPrev());on('nexttrack',()=>mpGo(1));
+    on('seekto',d=>{if(mp.url&&d&&Number.isFinite(d.seekTime))a.currentTime=d.seekTime})}
+  return a;
+}
+/* 듣는 순서: 셔플이면 지금 곡을 맨 앞에 두고 나머지를 섞어요 */
+function mpOrder(l,start){
+  const n=l.songs.length,ids=[...Array(n).keys()];
+  if(P().shuf){const rest=ids.filter(i=>i!==start);for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}mp.order=[start,...rest];mp.pos=0}
+  else{mp.order=ids;mp.pos=Math.max(0,start)}
+}
+/* 플리가 바뀌었을 때(노래 추가·삭제·순서) 순서표를 다시 맞춰요 */
+function mpSync(l){if(mp.list!==l.id)return;const s=mp.cur;mp.i=s?l.songs.indexOf(s):-1;if(mp.i<0){mpStop();return}
+  if(P().shuf&&mp.order.length===l.songs.length)mp.pos=Math.max(0,mp.order.indexOf(mp.i));else mpOrder(l,mp.i)}
+async function mpPlay(l,i){
+  const s=l.songs[i];if(!s)return;const a=mpAudio();
+  if(mp.list!==l.id||!mp.order.length||mp.order.length!==l.songs.length)mpOrder(l,i);else{const k=mp.order.indexOf(i);mp.pos=k<0?0:k}
+  mp.list=l.id;mp.i=i;mp.cur=s;mp.left=P().repN;mp.busy=true;
+  try{a.src=silent();a.play().catch(()=>{})}catch(e){}   /* 손가락이 닿은 이 순간에 재생기를 깨워요 */
+  mpState();
+  let b=null;try{b=await sndLoad(s)}catch(e){}
+  if(mp.cur!==s)return;   /* 그새 다른 곡을 눌렀어요 */
+  if(!b){mp.busy=false;mpState();toast('이 기기에 노래 파일이 없어요. 다시 불러와 주세요',3000);return}
+  if(mp.url)URL.revokeObjectURL(mp.url);mp.url=URL.createObjectURL(b);a.src=mp.url;
+  try{await a.play()}catch(e){if(e&&e.name!=='AbortError')toast('재생 버튼을 한 번 더 눌러 주세요')}
+  mp.busy=false;mpMeta();mpState();
+}
+function mpToggle(want){
+  const a=mp.a,s=mpSong();if(!s)return;
+  if(!mp.url){const l=mpList();if(l)mpPlay(l,mp.i);return}
+  const go=want===undefined?a.paused:want;if(go)a.play().catch(()=>toast('재생 버튼을 한 번 더 눌러 주세요'));else a.pause();
+}
+/* 다음 곡: 끝까지 가면 전체 반복일 땐 처음으로, 아니면 멈춰요 (직접 누르면 처음으로 돌아가요) */
+function mpGo(d,auto){
+  const l=mpList();if(!l||!l.songs.length)return;let p=mp.pos+d;
+  if(p>=mp.order.length){if(auto&&P().rep==='off'){mp.a.pause();mp.a.currentTime=0;mpState();return}
+    if(P().shuf)mpOrder(l,Math.floor(Math.random()*l.songs.length));p=0}
+  if(p<0)p=mp.order.length-1;
+  mp.pos=p;mpPlay(l,mp.order[p]);
+}
+function mpPrev(){if(mp.a&&mp.a.currentTime>3){mp.a.currentTime=0;return}mpGo(-1)}
+/* 한 곡이 끝났을 때: 한 곡 반복은 정한 횟수만큼 듣고 다음 곡으로 (횟수가 '계속'이면 계속 그 곡) */
+function mpEnded(){
+  const a=mp.a,p=P();
+  if(p.rep==='one'){if(!p.repN||mp.left>1){if(p.repN)mp.left--;a.currentTime=0;a.play().catch(()=>{});return}}
+  mpGo(1,true);
+}
+function mpStop(){
+  if(mp.a){mp.a.pause();mp.a.removeAttribute('src');try{mp.a.load()}catch(e){}}
+  if(mp.url)URL.revokeObjectURL(mp.url);
+  Object.assign(mp,{url:'',list:null,i:-1,cur:null,order:[],pos:0,busy:false});
+  if('mediaSession' in navigator)try{navigator.mediaSession.metadata=null}catch(e){}
+  mpState();
+}
+function mpMeta(){if(!('mediaSession' in navigator)||!window.MediaMetadata)return;const s=mpSong(),l=mpList();if(!s)return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||plWho(l),album:l.name,artwork:s.cover?[{src:s.cover,sizes:'200x200',type:'image/jpeg'}]:[]})}catch(e){}}
+const mpOn=()=>!!(mp.a&&mp.url&&!mp.a.paused);
+function mpState(){
+  drawMini();const u=mp.ui;
+  if(u&&u.el.isConnected){const on=mpOn()||mp.busy;u.play.innerHTML=on?MI.pause:MI.play;u.play.setAttribute('aria-label',on?'일시 정지':'재생')}
+  if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=mp.url?(mpOn()?'playing':'paused'):'none'}catch(e){}
+  if(!dlg.open||view.tab!=='music'||mus.busy)return;
+  const fe=document.activeElement;if(fe&&/^(INPUT|TEXTAREA|SELECT)$/.test(fe.tagName)&&fe.type!=='range')return;   /* 글 쓰는 중엔 화면을 안 바꿔요 */
+  if(view.sub!=='play'||!u||u.list!==mp.list||u.i!==mp.i)renderPane();
+}
+function mpTick(){
+  const a=mp.a;if(!a)return;const s=mpSong(),d=Number.isFinite(a.duration)&&a.duration?a.duration:(s?s.dur:0),t=a.currentTime||0,pc=d?Math.min(100,t/d*100):0;
+  const m=$('#mini');if(m)m.style.setProperty('--p',pc+'%');
+  const u=mp.ui;if(u&&u.el.isConnected&&!mp.seek&&u.list===mp.list&&u.i===mp.i){u.r.value=Math.round(pc*10);u.r.style.setProperty('--p',pc+'%');u.cur.textContent=mmss(t);u.tot.textContent=mmss(d)}
+}
+
+/* 입력창 위 작은 재생기 */
+function drawMini(){
+  const m=$('#mini');if(!m)return;const s=mpSong(),l=mpList();
+  if(!s||!S){m.hidden=true;m.replaceChildren();measure();return}
+  const on=mpOn()||mp.busy,ib=(n,label,f)=>{const b=h('button',{class:'ib',type:'button','aria-label':label,onclick:f});b.innerHTML=MI[n];return b};
+  m.replaceChildren(
+    h('button',{class:'mm',type:'button','aria-label':'재생기 열기',onclick:()=>openPlayer(l)},plCover(s),h('span',{class:'tx'},h('b',{text:s.title}),h('small',{text:s.artist||plWho(l)||l.name}))),
+    ib(on?'pause':'play',on?'일시 정지':'재생',()=>mpToggle()),
+    ib('next','다음 곡',()=>mpGo(1)));
+  const was=m.hidden;m.hidden=false;if(was)measure();
+}
+function openPlayer(l){if(!S||!l)return;if(!$('#auxp').hidden)auxPop(false);openMenu('music');view.edit=l.id;view.sub='play';renderPane()}
+
+/* ---------- 플리 화면 (메뉴 > 플리) ---------- */
+const mus={busy:null,who:new Set(),forChar:null};
+function paneMusic(){
+  if(view.edit){const l=S.lists.find(x=>x.id===view.edit);
+    if(l){if(view.sub==='play')return playerView(l);if(view.sub==='queue')return queueView(l);if(view.sub==='add')return addView(l);
+      const s=view.sub&&l.songs.find(x=>x.id===view.sub);if(s)return songEd(l,s);view.sub=null;return listEd(l)}
+    view.edit=null;view.sub=null}
+  const fc=mus.forChar&&S.chars.find(c=>c.id===mus.forChar);
+  const make=c=>{const l=fixList({name:c?c.name+' 플리':'새 플리',charId:c?c.id:''});S.lists.unshift(l);mus.forChar=null;save();view.edit=l.id;view.sub=null;renderPane()};
+  return{body:[
+    h('div',{class:'tools'},fc?BTN('+ '+fc.name+' 플리 만들기',()=>make(fc)):null,BTN(fc?'+ 빈 플리':'+ 새 플리',()=>make(null),!!fc)),
+    NOTE('캐릭터마다 노래 묶음을 만들어요. 노래 파일은 이 기기에만 저장돼요.'),
+    S.lists.length?h('div',{class:'list'},S.lists.map(l=>{const w=plWho(l),now=mp.list===l.id;
+      return h('div',{class:'it'+(now?' on':'')},
+        h('button',{class:'main',type:'button',onclick:()=>{view.edit=l.id;view.sub=null;renderPane()}},plCover(l,48),
+          h('span',{class:'tx'},h('b',{},l.name,now?h('i',{class:'tag',text:mpOn()?'재생 중':'멈춤'}):null),h('small',{text:[w||'캐릭터 없음',l.songs.length+'곡',plLen(l)].filter(Boolean).join(' · ')}))),
+        l.songs.length?AB('재생',()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);openPlayer(l)}):null)})):
+    NOTE('아직 플리가 없어요.')]};
+}
+/* 캐릭터 고르기: 캐릭터 카드에서 고르거나 이름을 직접 써요 */
+function charPick(l){
+  const sel=h('select',{'aria-label':'캐릭터'}),opt=(v,t)=>h('option',{value:v,text:t});
+  sel.append(opt('','연결 안 함'),...S.chars.map(c=>opt('c:'+c.id,c.name)),opt('w','직접 쓰기'));
+  const isChar=l.charId&&S.chars.some(c=>c.id===l.charId),manual=!isChar&&(l.who.trim()||mus.who.has(l.id));
+  sel.value=isChar?'c:'+l.charId:manual?'w':'';
+  sel.onchange=()=>{const v=sel.value;if(v.slice(0,2)==='c:'){l.charId=v.slice(2);l.who='';mus.who.delete(l.id)}else if(v==='w'){l.charId='';mus.who.add(l.id)}else{l.charId='';l.who='';mus.who.delete(l.id)}save();renderPane()};
+  return[h('label',{class:'f'},h('span',{text:'캐릭터'}),sel),manual?fld('캐릭터 이름',l,'who',{ph:'예: 피피'}):null];
+}
+function listEd(l){
+  const w=plWho(l);
+  return{title:l.name,body:[
+    h('div',{class:'plh'},plCover(l,76),h('span',{class:'tx'},h('b',{text:l.name}),h('small',{text:[w||'캐릭터 없음',l.songs.length+'곡',plLen(l)].filter(Boolean).join(' · ')}))),
+    h('div',{class:'tools'},
+      l.songs.length?BTN('재생',()=>{mpPlay(l,P().shuf?Math.floor(Math.random()*l.songs.length):0);view.sub='play';renderPane()}):null,
+      BTN('노래 추가',()=>{view.sub='add';renderPane()},!!l.songs.length)),
+    SEC('노래 '+l.songs.length+'곡'),
+    l.songs.length?h('div',{class:'list'},l.songs.map((s,i)=>{const now=mp.list===l.id&&mp.i===i;
+      return h('div',{class:'it'+(now?' on':'')},
+        h('button',{class:'main',type:'button',onclick:()=>{mpPlay(l,i);view.sub='play';renderPane()}},plCover(s,44),
+          h('span',{class:'tx'},h('b',{},s.title,now?h('i',{class:'tag',text:mpOn()||mp.busy?'재생 중':'멈춤'}):null),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||' '}))),
+        AB('편집',()=>{view.sub=s.id;renderPane()}))})):NOTE('노래 추가를 눌러서 노래 파일을 넣어 봐요.'),
+    SEC('플리 정보'),
+    fld('플리 이름',l,'name',{after:()=>{$('#dt').textContent=l.name||'플리'}}),
+    ...charPick(l),
+    h('div',{class:'tools'},BTN('플리 지우기',async()=>{if(!confirm('「'+l.name+'」 플리와 노래 '+l.songs.length+'곡을 지울까요? 되돌릴 수 없어요.'))return;
+      if(mp.list===l.id)mpStop();S.lists.splice(S.lists.indexOf(l),1);for(const s of l.songs)snd.del(s.fid);save();view.edit=null;view.sub=null;renderPane();toast('플리를 지웠어요')},1))]};
+}
+function addView(l){
+  if(mus.busy)return{title:'노래 추가',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'노래를 넣는 중… '+mus.busy}))]};
+  return{title:'노래 추가',body:[
+    h('div',{class:'list'},h('div',{class:'it'},
+      h('button',{class:'main',type:'button',onclick:()=>pickFiles('audio/*,.mp3,.m4a,.aac,.flac,.wav',fs=>addFiles(l,fs))},
+        h('span',{class:'axi pl'},mico('file')),h('span',{class:'tx'},h('b',{text:'파일에서 불러오기'}),h('small',{text:'MP3 같은 노래 파일, 여러 개도 한 번에'}))))),
+    NOTE('벅스에서 산 노래는 먼저 아이폰 파일 앱에 받아 두면 여기서 골라 넣을 수 있어요. 노래 속에 제목·가수·앨범 사진이 있으면 같이 읽어 와요.')]};
+}
+function pickFiles(accept,cb){const i=$('#fi');i.accept=accept;i.multiple=true;i.value='';i.onchange=()=>{const fs=[...i.files];i.multiple=false;i.value='';if(fs.length)cb(fs)};i.click()}
+async function addFiles(l,files){
+  let ok=0;mus.busy='0/'+files.length;renderPane();
+  for(const f of files){
+    try{
+      if(f.size>300*1024*1024)throw fail('「'+f.name.slice(0,24)+'」은 너무 커요');
+      const buf=await f.arrayBuffer(),t=id3(new Uint8Array(buf)),nm=baseName(f),dash=nm.split(/\s+-\s+/);
+      let cover='';if(t.pic&&t.pic.data.length>64){try{cover=await shrink(await readURL(new Blob([t.pic.data],{type:t.pic.mime})),200)}catch(e){}}
+      const type=audType(f),{fid,k}=await sndSave(buf,type);
+      l.songs.push(fixSong({title:t.title||(dash.length>1?dash.slice(1).join(' - '):nm),artist:t.artist||(dash.length>1?dash[0]:''),fid,k,type,cover}));ok++;
+    }catch(e){toast(e&&e.name==='QuotaExceededError'?'기기 저장 공간이 모자라요':e&&e.ok?e.message:'「'+f.name.slice(0,24)+'」을 넣지 못했어요',3000);if(e&&e.name==='QuotaExceededError')break}
+    mus.busy=(files.indexOf(f)+1)+'/'+files.length;if(view.sub==='add'&&dlg.open)renderPane();
+  }
+  mus.busy=null;if(mp.list===l.id)mpSync(l);save();
+  if(view.edit===l.id&&view.sub==='add')view.sub=null;renderPane();if(ok)toast(ok+'곡을 넣었어요');
+}
+function songEd(l,s){
+  const i=l.songs.indexOf(s),move=d=>{const j=i+d;if(j<0||j>=l.songs.length)return;l.songs.splice(i,1);l.songs.splice(j,0,s);mpSync(l);save();renderPane()};
+  return{title:s.title,body:[
+    h('div',{class:'plh'},plCover(s,76),h('span',{class:'tx'},h('b',{text:s.title}),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||l.name}))),
+    fld('노래 이름',s,'title',{after:()=>{$('#dt').textContent=s.title||'노래';if(mp.cur===s){drawMini();mpMeta()}}}),
+    fld('가수',s,'artist',{after:()=>{if(mp.cur===s){drawMini();mpMeta()}}}),
+    h('div',{class:'tools'},
+      BTN('표지 바꾸기',()=>pickFile('image/*',async f=>{try{s.cover=await shrink(await readURL(f),200);save();renderPane();if(mp.cur===s){drawMini();mpMeta()}}catch(e){toast('사진을 읽지 못했어요')}}),1),
+      s.cover?BTN('표지 지우기',()=>{s.cover='';save();renderPane();if(mp.cur===s)drawMini()},1):null),
+    SEC('순서 · 삭제'),
+    h('div',{class:'tools'},i>0?BTN('위로',()=>move(-1),1):null,i<l.songs.length-1?BTN('아래로',()=>move(1),1):null,
+      BTN('노래 지우기',()=>{if(!confirm('「'+s.title+'」을 플리에서 지울까요? 노래 파일도 같이 지워져요.'))return;
+        const playing=mp.cur===s;l.songs.splice(i,1);snd.del(s.fid);if(playing)mpStop();else mpSync(l);save();view.sub=null;renderPane()},1))]};
+}
+/* 재생기 화면 */
+function playerView(l){
+  if(!l.songs.length)return{title:l.name,body:[NOTE('플리에 노래가 없어요.'),h('div',{class:'tools'},BTN('노래 추가',()=>{view.sub='add';renderPane()}))]};
+  const mine=mp.list===l.id&&mp.i>=0,i=mine?mp.i:0,s=l.songs[i],p=P();
+  const a=mp.a,dur=mine&&a&&Number.isFinite(a.duration)&&a.duration?a.duration:s.dur,t=mine&&a?a.currentTime:0,pc=dur?t/dur*100:0;
+  const r=h('input',{type:'range',min:0,max:1000,step:1,'aria-label':'재생 위치',style:'--p:'+pc+'%'});r.value=Math.round(pc*10);
+  const cur=h('span',{text:mmss(t)}),tot=h('span',{text:mmss(dur)});
+  r.oninput=()=>{mp.seek=true;const d=mine&&a&&a.duration||s.dur;cur.textContent=mmss(r.value/1000*d);r.style.setProperty('--p',r.value/10+'%')};
+  r.onchange=()=>{mp.seek=false;if(mp.list===l.id&&mp.url&&mp.a.duration)mp.a.currentTime=r.value/1000*mp.a.duration;else{mpPlay(l,i)}};
+  const ib=(n,label,f,cls)=>{const b=h('button',{class:'ib'+(cls?' '+cls:''),type:'button','aria-label':label,title:label,onclick:f});b.innerHTML=MI[n];return b};
+  const on=mine&&(mpOn()||mp.busy);
+  const play=h('button',{class:'btn mpp',type:'button','aria-label':on?'일시 정지':'재생',onclick:()=>{if(mp.list===l.id&&mp.i>=0)mpToggle();else mpPlay(l,i)}});play.innerHTML=on?MI.pause:MI.play;
+  const repL={off:'반복 안 함',all:'전체 반복',one:'한 곡 반복'}[p.rep];
+  const el=h('div',{class:'mpl'},
+    h('div',{class:'mpc'},plCover(s.cover?s:l)),
+    h('b',{class:'mpt',text:s.title}),h('span',{class:'mpa',text:s.artist||plWho(l)||l.name}),
+    h('div',{class:'f mpr'},r,h('div',{class:'mptm'},cur,tot)),
+    h('div',{class:'mpk'},
+      ib(p.rep==='one'?'rep1':'rep',repL,()=>{p.rep=REP[(REP.indexOf(p.rep)+1)%3];mp.left=p.repN;save();toast({off:'반복 안 함',all:'플리 전체 반복',one:p.repN?'한 곡 '+p.repN+'번 듣고 다음 곡':'한 곡 계속 반복'}[p.rep]);renderPane()},'sm'+(p.rep==='off'?' dim':'')),
+      ib('prev','이전 곡',()=>{if(mp.list===l.id)mpPrev();else mpPlay(l,Math.max(0,i-1))}),
+      play,
+      ib('next','다음 곡',()=>{if(mp.list===l.id)mpGo(1);else mpPlay(l,(i+1)%l.songs.length)}),
+      ib('shuf',p.shuf?'셔플 켜짐':'셔플 꺼짐',()=>{p.shuf=!p.shuf;if(mp.list===l.id)mpOrder(l,mp.i);save();toast(p.shuf?'셔플을 켰어요':'셔플을 껐어요');renderPane()},'sm'+(p.shuf?'':' dim'))),
+    h('div',{class:'tools mpq'},BTN('다음 곡 목록',()=>{view.sub='queue';renderPane()},1),BTN('플리 보기',()=>{view.sub=null;renderPane()},1)));
+  mp.ui={el,r,cur,tot,play,list:l.id,i};
+  return{title:l.name,body:[el]};
+}
+/* 다음 곡 목록 + 반복 설정 */
+function queueView(l){
+  const p=P(),mine=mp.list===l.id&&mp.order.length===l.songs.length;
+  const up=mine?[...mp.order.slice(mp.pos+1),...(p.rep==='all'?mp.order.slice(0,mp.pos):[])]:l.songs.map((_,i)=>i);
+  const now=mine?l.songs[mp.i]:null;
+  const seg=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
+  return{title:'다음 곡 목록',body:[
+    seg('반복',[['off','안 함'],['all','전체'],['one','한 곡']],p.rep,v=>{p.rep=v;mp.left=p.repN}),
+    p.rep==='one'?seg('한 곡 반복 횟수',[[0,'계속'],[2,'2번'],[3,'3번'],[5,'5번']],p.repN,v=>{p.repN=v;mp.left=v}):null,
+    p.rep==='one'&&p.repN?NOTE(p.repN+'번 다 들으면 다음 곡으로 넘어가요.'):p.rep==='off'?NOTE('마지막 곡이 끝나면 멈춰요.'):p.rep==='all'?NOTE('마지막 곡이 끝나면 처음부터 다시 들어요.'):NOTE('지금 곡만 계속 들어요.'),
+    SWROW('셔플','순서를 섞어서 들어요',p.shuf,v=>{p.shuf=v;if(mp.list===l.id&&mp.i>=0)mpOrder(l,mp.i);save();renderPane()}),
+    now?SEC('지금 듣는 곡'):null,
+    now?h('div',{class:'list'},h('div',{class:'it on'},h('button',{class:'main',type:'button',onclick:()=>{view.sub='play';renderPane()}},plCover(now,44),h('span',{class:'tx'},h('b',{text:now.title}),h('small',{text:now.artist||' '}))))):null,
+    SEC(mine?'다음에 나올 곡':'이 플리 노래'),
+    up.length?h('div',{class:'list'},up.map(i=>{const s=l.songs[i];return h('div',{class:'it'},
+      h('button',{class:'main',type:'button',onclick:()=>{if(mine){mp.pos=mp.order.indexOf(i)}mpPlay(l,i);view.sub='play';renderPane()}},plCover(s,40),
+        h('span',{class:'tx'},h('b',{text:s.title}),h('small',{text:[s.artist,s.dur?mmss(s.dur):''].filter(Boolean).join(' · ')||' '}))))})):NOTE(p.rep==='off'?'이 곡이 마지막이에요.':'다음 곡이 없어요.')]};
+}
+/* 대화 중 ✦ 창에서 플리 열기: 이 캐릭터 플리가 하나면 바로, 아니면 목록으로 */
+function openPlFor(c){
+  openMenu('music');const ls=c?S.lists.filter(l=>l.charId===c.id):[];
+  if(ls.length===1){view.edit=ls[0].id;view.sub=null}else if(!ls.length&&c)mus.forChar=c.id;
+  renderPane();
 }
 
 function paneTheme(){
