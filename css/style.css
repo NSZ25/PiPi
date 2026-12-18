@@ -1146,7 +1146,8 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 /* ---------- 플리 · 카세트 ---------- */
 .cs{display:block;position:relative;line-height:0}
 .cs svg{display:block;width:100%;height:auto}
-.cs-name{font:600 13px 'Bradley Hand','Noteworthy','Segoe Print','Comic Sans MS',cursive}
+.cs-num{font:800 11px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.02em}
+.cs-tiny{font:700 4.6px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.1em}
 .cs-side{font:700 8.5px -apple-system,system-ui,sans-serif}
 .cs-brand{font:800 8.5px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.12em}
 .cs-len{font:700 9px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.04em}
@@ -1159,8 +1160,16 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .cs-big .cs.spin .cs-reel{animation-play-state:paused}
 .cs-intro.open .cs-big{transform:rotate(0) scale(1.04)}
 .cs-intro.open .cs-big .cs.spin .cs-reel{animation-play-state:running}
-.cs-say{margin:0;font:500 21px 'AppleMyungjo','Nanum Myeongjo','Batang','Noto Serif KR',serif;letter-spacing:.14em;color:var(--ink);opacity:0;transform:translateY(10px);transition:opacity 1s .35s,transform 1s .35s;text-align:center}
-.cs-intro.open .cs-say{opacity:1;transform:none}
+.cs-say{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;color:var(--ink);text-align:center}
+.cs-k{font:500 11px 'Didot','Bodoni 72','Baskerville','Noto Serif KR',serif;letter-spacing:.7em;padding-left:.7em;color:var(--ink-2);opacity:0;transition:opacity 1s .3s,letter-spacing 1.4s .3s cubic-bezier(.2,.8,.2,1),padding 1.4s .3s cubic-bezier(.2,.8,.2,1)}
+.cs-s{font:400 36px/1.15 'Snell Roundhand','Bradley Hand','Segoe Script',cursive;color:var(--pt1,var(--ink));opacity:0;filter:blur(6px);transform:translateY(6px);transition:opacity 1.1s .75s,filter 1.1s .75s,transform 1.1s .75s cubic-bezier(.2,.8,.2,1)}
+.cs-orn{display:flex;align-items:center;gap:9px;width:170px;margin-top:8px;color:var(--ink-3);opacity:0;transform:scaleX(.2);transition:opacity .8s 1.35s,transform 1s 1.35s cubic-bezier(.2,.8,.2,1)}
+.cs-orn::before,.cs-orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor)}
+.cs-orn::after{background:linear-gradient(270deg,transparent,currentColor)}
+.cs-orn i{width:5px;height:5px;border:1px solid currentColor;transform:rotate(45deg)}
+.cs-intro.open .cs-k{opacity:1;letter-spacing:.38em;padding-left:.38em}
+.cs-intro.open .cs-s{opacity:1;filter:none;transform:none}
+.cs-intro.open .cs-orn{opacity:1;transform:none}
 .cs-hint{font-size:12px;color:var(--ink-3);transition:opacity .3s}
 .cs-intro.open .cs-hint{opacity:0}
 .cs-ask{margin:4px 0 16px;text-align:center;font:500 19px 'AppleMyungjo','Nanum Myeongjo','Batang','Noto Serif KR',serif;letter-spacing:.1em;color:var(--ink)}
@@ -1177,6 +1186,7 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .cs-head{width:min(72%,280px);margin:4px auto 10px}
 .cs-head .cs{filter:drop-shadow(0 10px 16px rgba(0,0,0,.28))}
 .cs-info{margin:0 0 12px;text-align:center;font-size:13px;color:var(--ink-2)}
+.seg.w3{flex-wrap:wrap;row-gap:3px}.seg.w3 button{flex:1 0 30%}
 .cs-sw{display:flex;flex-wrap:wrap;gap:10px}
 .cs-sw button{appearance:none;width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);cursor:pointer;padding:0}
 .cs-sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg-0,#fff)}
@@ -1187,4 +1197,4 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .ft-r b{font-weight:500;color:var(--ink)}
 .ft-curve{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:4px}
 .ft-curve span{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--pt1,#a9d4ff),var(--pt2,#c6b2ff));opacity:.85}
-@media (prefers-reduced-motion:reduce){.cs.spin .cs-reel{animation:none}.cs-big,.cs-say{transition:none}}
+@media (prefers-reduced-motion:reduce){.cs.spin .cs-reel{animation:none}.cs-big,.cs-k,.cs-s,.cs-orn{transition:none}}

@@ -2427,7 +2427,8 @@ const fixSong=x=>({id:str(x.id)||uid(),title:str(x.title).trim()||'제목 없음
 const LOOK_SH=['black','clear','cream','smoke'],LOOK_BD=['#b8442f','#d9922b','#3f7a5c','#2f6a86','#5b4a8a','#c9603d','#8a2f3c','#e0b13a','#2b2b2b'],BRANDS=['PIPI','ECHO','MELLOW','VELVET','AURA','RETRO','DREAM','SOUL'];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const fixLook=k=>{k=k||{};return{sh:LOOK_SH.includes(k.sh)?k.sh:rnd(LOOK_SH),bd:LOOK_BD.includes(k.bd)?k.bd:rnd(LOOK_BD),br:BRANDS.includes(k.br)?k.br:rnd(BRANDS),
-  side:k.side==='A'||k.side==='B'?k.side:rnd(['A','B']),st:[0,1,2].includes(k.st)?k.st:rnd([0,1,2])}};
+  side:k.side==='A'||k.side==='B'?k.side:rnd(['A','B']),st:[0,1,2,3,4,5].includes(k.st)?k.st:rnd([0,1,2,3,4,5]),
+  hw:[0,1].includes(k.hw)?k.hw:k.sh?0:(Math.random()<.8?0:1),dd:[0,1,2,3].includes(k.dd)?k.dd:k.sh?0:rnd([0,0,1,2,3])}};  /* 예전 카세트는 펜·그림 없음으로 */
 const fixList=l=>({id:str(l.id)||uid(),name:str(l.name).trim()||'새 플리',charId:str(l.charId),who:str(l.who),
   songs:Array.isArray(l.songs)?l.songs.filter(Boolean).map(fixSong).filter(s=>s.fid&&s.k):[],at:+l.at||Date.now(),look:fixLook(l.look),
   ana:l.ana&&str(l.ana.text).trim()?{text:str(l.ana.text),at:+l.ana.at||Date.now()}:null});
@@ -2615,40 +2616,124 @@ function drawMini(){
 }
 function openPlayer(l){if(!S||!l)return;if(!$('#auxp').hidden)auxPop(false);mus.intro=false;openMenu('music');view.edit=l.id;view.sub='play';renderPane()}
 
-/* ---------- 카세트 그림 (밖에서 받아오는 그림 없이 직접 그려요) ---------- */
-const SHELL={black:{b:'#252220',e:'#3d3936',s:'#171514',t:'#efe6d1'},clear:{b:'rgba(196,202,207,.62)',e:'rgba(110,117,124,.75)',s:'rgba(84,90,97,.55)',t:'#efe6d1'},
-  cream:{b:'#e6dac0',e:'#c7b893',s:'#b09f79',t:'#f6efdd'},smoke:{b:'#67625e',e:'#86807a',s:'#4a4643',t:'#efe6d1'}};
+/* ---------- 카세트 그림 (밖에서 받아오는 그림 없이 직접 그려요) ----------
+   낡은 종이 라벨 + 손글씨 + 흰 톱니 릴 + 금속 나사. 흠집·얼룩은 플리마다 정해진 자리에 생겨요(열 때마다 안 바뀌어요). */
+const SHELL={
+  black:{b1:'#2e2b29',b2:'#1b1918',e:'#45403c',s:'#151312',wear:.13,g:.6},
+  clear:{b1:'rgba(214,219,222,.55)',b2:'rgba(170,177,182,.62)',e:'rgba(120,127,133,.8)',s:'rgba(92,98,104,.5)',wear:0,clear:1},
+  cream:{b1:'#ebe0c6',b2:'#d6c7a5',e:'#bfae88',s:'#b3a17b',wear:.05},
+  smoke:{b1:'#6e6863',b2:'#55504c',e:'#87817b',s:'#45413e',wear:.1,g:.5}};
 const lightBd=c=>['#e0b13a','#d9922b'].includes(c);
+let csN=0;
+/* 같은 플리는 늘 같은 흠집이 나오게 이름표(id)로 씨앗을 만들어요 */
+function csRand(s){let h=1779033703^s.length;for(const c of s){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+/* 종이·플라스틱 결: 작은 잡티 그림을 한 번만 만들어 두고 같이 써요 */
+function csGrain(){
+  if(csGrain.u!==undefined)return csGrain.u;
+  try{const n=96,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
+    for(let i=0;i<d.data.length;i+=4){const r=Math.random(),dark=r<.5;d.data[i]=d.data[i+1]=d.data[i+2]=dark?20:255;d.data[i+3]=Math.floor((dark?r*2:(r-.5)*2)*46)}
+    x.putImageData(d,0,0);csGrain.u=c.toDataURL('image/png')}catch(e){csGrain.u=''}
+  return csGrain.u;
+}
+const CS_PEN="'Bradley Hand','Snell Roundhand','Segoe Script','Segoe Print','Nanum Pen Script','AppleMyungjo',cursive",
+  CS_MK="'Marker Felt','Chalkboard SE','Nanum Pen Script','Apple SD Gothic Neo',sans-serif";
+/* 손글씨 폭을 실제 글꼴로 재요 (하트·별이 글씨 바로 옆에 붙게) */
+function csW(t,font){try{const x=csW.c||(csW.c=document.createElement('canvas').getContext('2d'));x.font=font;const v=x.measureText(t).width;return v>0?v:null}catch(e){return null}}
+const CS_TINY=['LOW NOISE','NORMAL BIAS','TYPE I','HIGH POSITION','NORMAL POSITION'];
+const CS_RAIN=['#b8442f','#d9922b','#e0b13a','#3f7a5c','#2f6a86','#5b4a8a'];
 function csSVG(l,o={}){
   const k=l.look,sh=SHELL[k.sh]||SHELL.black,bd=k.bd,name=o.name??(l.name||'새 플리'),tc=lightBd(bd)?'#2a2421':'#f3ecdc';
-  const mins=l.songs?l.songs.reduce((n,s)=>n+s.dur,0)/60:0,len=o.len||(mins>45?'C-90':'C-60');
-  const w=[...name].reduce((n,c)=>n+(c.charCodeAt(0)>0x2e80?1:.56),0)*13,fit=w>136?' textLength="136" lengthAdjust="spacingAndGlyphs"':'';
+  const R=csRand(String(l.id||name)),u='cs'+(++csN),gr=csGrain(),mk=k.hw===1;
+  const mins=l.songs?l.songs.reduce((n,s)=>n+s.dur,0)/60:0,n=mins>45?'90':'60',tiny=CS_TINY[Math.floor(R()*CS_TINY.length)];
+  const len=f=>o.len||f.replace('#',n);
+  const fs=mk?15:13.5,ff=mk?CS_MK:CS_PEN,w=csW(name,'700 '+fs+'px '+ff)??[...name].reduce((a,c)=>a+(c.charCodeAt(0)>0x2e80?1:mk?.62:.5),0)*fs,max=138,fit=w>max?' textLength="'+max+'" lengthAdjust="spacingAndGlyphs"':'';
+  const T=(x,y,cls,fill,t,end)=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" fill="'+fill+'"'+(end?' text-anchor="end"':'')+'>'+t+'</text>';
+  const C='clip-path="url(#'+u+'l)"';
+  /* 띠 모양 6가지 */
   let band='';
-  if(k.st===1)band='<rect x="14" y="48" width="172" height="5" fill="'+bd+'"/><rect x="14" y="56" width="172" height="5" fill="'+bd+'" opacity=".72"/><rect x="14" y="64" width="172" height="5" fill="'+bd+'" opacity=".48"/>'+
-    '<text x="22" y="79" class="cs-brand" fill="#3a332e">'+k.br+'</text><text x="178" y="79" text-anchor="end" class="cs-len" fill="#3a332e">'+len+'</text>';
-  else if(k.st===2)band='<rect x="14" y="62" width="172" height="21" fill="'+bd+'"/><text x="22" y="77" class="cs-brand" fill="'+tc+'">'+k.br+'</text><text x="178" y="77" text-anchor="end" class="cs-len" fill="'+tc+'">'+len+'</text>';
-  else band='<rect x="14" y="44" width="172" height="29" fill="'+bd+'"/><text x="22" y="80.5" class="cs-brand" fill="#3a332e">'+k.br+'</text><text x="178" y="80.5" text-anchor="end" class="cs-len" fill="#3a332e">'+len+'</text>';
-  const reel=x=>'<g class="cs-reel"><circle cx="'+x+'" cy="55" r="9" fill="#f1ece3"/><circle cx="'+x+'" cy="55" r="5.6" fill="none" stroke="#1c1a19" stroke-width="2.2" stroke-dasharray="2.3 3.56"/><circle cx="'+x+'" cy="55" r="2.4" fill="#1c1a19"/></g>';
-  const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="'+sh.e+'"/><path d="M'+(x-1.8)+' '+y+'h3.6" stroke="'+sh.s+'" stroke-width=".9"/>';
-  return '<svg viewBox="0 0 200 128" class="cs-svg" aria-hidden="true">'+
-    '<rect x="1" y="1" width="198" height="126" rx="9" fill="'+sh.b+'" stroke="'+sh.e+'" stroke-width="1.5"/>'+
-    (k.sh==='clear'?'<circle cx="26" cy="108" r="8" fill="none" stroke="'+sh.e+'" stroke-width="1.4"/><circle cx="174" cy="108" r="8" fill="none" stroke="'+sh.e+'" stroke-width="1.4"/>':'')+
-    screw(8,8)+screw(192,8)+screw(8,120)+screw(192,120)+
-    '<rect x="14" y="9" width="172" height="74" rx="5" fill="'+sh.t+'"/>'+
-    '<path d="M36 31.5H180" stroke="#cfc4ad" stroke-width=".7"/>'+band+
-    '<rect x="19" y="14" width="11" height="12" rx="2" fill="#2b2725"/><text x="24.5" y="23.4" text-anchor="middle" class="cs-side" fill="'+sh.t+'">'+k.side+'</text>'+
-    '<text x="37" y="28" class="cs-name" fill="#2b2420" transform="rotate(-1.2 37 28)"'+fit+'>'+esc(name)+'</text>'+
-    '<rect x="50" y="39" width="100" height="32" rx="16" fill="#1c1a19"/>'+
-    '<circle cx="72" cy="55" r="14.5" fill="#3d2f26"/><circle cx="128" cy="55" r="10.5" fill="#3d2f26"/>'+
-    '<rect x="88" y="45" width="24" height="20" rx="2" fill="#4b3b2f" opacity=".9"/><path d="M90 50h20" stroke="#8a7462" stroke-width=".8" opacity=".6"/>'+
+  switch(k.st){
+    case 0: /* 블록: 라벨 아래쪽 전체가 색 */
+      band='<rect x="12" y="40" width="176" height="46" fill="'+bd+'" '+C+'/><rect x="12" y="40" width="176" height="1.2" fill="#000" opacity=".18"/>'+
+        T(20,81,'cs-num',tc,len('C#'))+T(180,80.5,'cs-tiny',tc,tiny,1);break;
+    case 1:{ /* 무지개: 가는 줄 네 개가 창 양옆으로 */
+      const cols=[bd,...CS_RAIN.filter(c=>c!==bd)].slice(0,4);
+      band=cols.map((c,i)=>'<rect x="12" y="'+(47+i*3.4)+'" width="176" height="2.6" fill="'+c+'" '+C+'/>').join('')+
+        T(20,80.5,'cs-tiny','#6b604f',k.br+' · '+tiny)+T(181,82,'cs-num','#2b2420',len('#'),1);break}
+    case 3: /* 두 줄: 아래에 가는 줄 두 개 */
+      band='<rect x="18" y="74.5" width="146" height="1.7" fill="'+bd+'"/><rect x="18" y="78" width="146" height="1.7" fill="'+bd+'"/>'+
+        T(181,81,'cs-num',bd,len('#'),1)+T(20,70,'cs-tiny','#7a6e5b',k.br);break;
+    case 4: /* 검은 띠: 아래에 검은 띠, 상표는 흰 글씨 */
+      band='<rect x="12" y="66" width="176" height="20" fill="#1d1b1a" '+C+'/><rect x="12" y="66" width="176" height=".9" fill="#a9a39a" opacity=".55"/>'+
+        T(20,80,'cs-brand','#efe9df',k.br)+T(180,80,'cs-len',o.len?'#8f8a83':bd==='#2b2b2b'?'#c9c2b6':bd,len('C#'),1);break;
+    case 5: /* 줄무늬 띠: 창 뒤로 넓은 색 띠 + 밝은 줄 */
+      band='<rect x="12" y="42" width="176" height="27" fill="'+bd+'"/><rect x="12" y="45" width="176" height="1.4" fill="#fff" opacity=".32"/>'+
+        '<rect x="12" y="65" width="176" height="1.4" fill="#fff" opacity=".32"/><rect x="12" y="62" width="176" height=".8" fill="#000" opacity=".2"/>'+
+        T(20,80.5,'cs-brand','#3a332e',k.br)+T(181,81.5,'cs-num',bd==='#2b2b2b'?'#3a332e':bd,len('#'),1);break;
+    default: /* 아래 띠 */
+      band='<rect x="12" y="70" width="176" height="16" fill="'+bd+'" '+C+'/><rect x="12" y="70" width="176" height=".9" fill="#000" opacity=".2"/>'+
+        T(20,82,'cs-num',tc,len('C-#'))+T(180,81,'cs-tiny',tc,k.br+' · '+tiny,1);
+  }
+  /* 손글씨 옆 작은 그림 */
+  const dx=Math.min(37+Math.min(w,max)+4,178),dc=bd==='#2b2b2b'?'#b8442f':bd;
+  const dd=k.dd===1?'<path transform="translate('+dx+' 19.5) scale(1.05)" d="M3.4 6.4C1.4 5 0 3.6 0 2.1 0 .9.9 0 2 0c.6 0 1.1.3 1.4.8C3.7.3 4.2 0 4.8 0 5.9 0 6.8.9 6.8 2.1 6.8 3.6 5.4 5 3.4 6.4z" fill="'+dc+'" opacity=".9"/>':
+    k.dd===2?'<path transform="translate('+dx+' 19.5)" d="M3.5 0l1 2.4 2.6.2-2 1.7.6 2.6-2.2-1.4-2.2 1.4.6-2.6-2-1.7 2.6-.2z" fill="none" stroke="'+dc+'" stroke-width="1" stroke-linejoin="round"/>':
+    k.dd===3?'<path transform="translate('+dx+' 19.5)" d="M.6.4L6.4 3.4.6 6.4z" fill="none" stroke="'+dc+'" stroke-width="1.1" stroke-linejoin="round"/>':'';
+  /* 흠집(어두운 몸체만)과 라벨 얼룩 */
+  let wear='';
+  if(sh.wear)for(let i=0;i<11;i++){const x=6+R()*188,y=R()<.5?88+R()*36:4+R()*8,a=(R()-.5)*1.2,ln=4+R()*14;
+    wear+='<path d="M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+(Math.cos(a)*ln).toFixed(1)+' '+(Math.sin(a)*ln).toFixed(1)+'" stroke="#fff" stroke-width=".35" opacity="'+(sh.wear*(.5+R())).toFixed(2)+'"/>'}
+  let stain='';for(let i=0,m=1+Math.floor(R()*2);i<m;i++)stain+='<ellipse cx="'+(24+R()*150).toFixed(1)+'" cy="'+(14+R()*64).toFixed(1)+'" rx="'+(5+R()*9).toFixed(1)+'" ry="'+(3+R()*6).toFixed(1)+'" fill="#8a6a3a" opacity="'+(.05+R()*.06).toFixed(2)+'"/>';
+  /* 흰 톱니 릴 */
+  const reel=x=>'<g class="cs-reel"><circle cx="'+x+'" cy="55" r="9.2" fill="url(#'+u+'h)"/><circle cx="'+x+'" cy="55" r="9.2" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".6"/>'+
+    '<circle cx="'+x+'" cy="55" r="5.4" fill="#1a1817"/>'+[0,60,120,180,240,300].map(a=>'<rect x="'+(x-.85)+'" y="49.3" width="1.7" height="1.7" rx=".3" fill="#ece8e0" transform="rotate('+a+' '+x+' 55)"/>').join('')+
+    '<circle cx="'+x+'" cy="55" r="5.4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/></g>';
+  const screw=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="3.3" fill="url(#'+u+'m)" stroke="#000" stroke-opacity=".35" stroke-width=".4"/><path d="M'+(x-2)+' '+(y+.6)+'L'+(x+2)+' '+(y-.6)+'" stroke="#4a4540" stroke-width=".9"/>';
+  const shellPath='M9 1H191a8 8 0 0 1 8 8V119a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V9a8 8 0 0 1 8-8Z';
+  return '<svg viewBox="0 0 200 128" class="cs-svg" aria-hidden="true"><defs>'+
+    '<linearGradient id="'+u+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sh.b1+'"/><stop offset="1" stop-color="'+sh.b2+'"/></linearGradient>'+
+    '<radialGradient id="'+u+'p" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f4ecd8"/><stop offset=".7" stop-color="#e9ddc1"/><stop offset="1" stop-color="#d3c19a"/></radialGradient>'+
+    '<radialGradient id="'+u+'h" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fbf9f5"/><stop offset="1" stop-color="#cfc9be"/></radialGradient>'+
+    '<radialGradient id="'+u+'m" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e6e1d9"/><stop offset=".6" stop-color="#9c968e"/><stop offset="1" stop-color="#5e5954"/></radialGradient>'+
+    '<radialGradient id="'+u+'t" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6b4a33"/><stop offset=".55" stop-color="#4a3324"/><stop offset=".56" stop-color="#3e2a1d"/><stop offset="1" stop-color="#2e1f15"/></radialGradient>'+
+    '<clipPath id="'+u+'l"><rect x="12" y="8" width="176" height="78" rx="4"/></clipPath>'+
+    '<clipPath id="'+u+'w"><rect x="50.5" y="41.5" width="99" height="27" rx="7"/></clipPath>'+
+    '<clipPath id="'+u+'s"><path d="'+shellPath+'"/></clipPath>'+
+    (gr?'<pattern id="'+u+'g" width="48" height="48" patternUnits="userSpaceOnUse"><image href="'+gr+'" width="48" height="48"/></pattern>':'')+
+    '</defs>'+
+    /* 몸체 */
+    '<path d="'+shellPath+'" fill="url(#'+u+'b)" stroke="'+sh.e+'" stroke-width="1.2"/>'+
+    '<path d="M4.5 10a6 6 0 0 1 6-6H189.5a6 6 0 0 1 6 6" fill="none" stroke="#fff" stroke-opacity="'+(sh.clear?.35:.08)+'" stroke-width=".8"/>'+
+    (sh.clear?'<g fill="none" stroke="'+sh.e+'" stroke-width="1"><rect x="6" y="6" width="188" height="116" rx="5" stroke-opacity=".5"/><circle cx="25" cy="109" r="8.5"/><circle cx="25" cy="109" r="4"/><circle cx="175" cy="109" r="8.5"/><circle cx="175" cy="109" r="4"/>'+
+      '<path d="M33 112H44M156 112H167" stroke-opacity=".6"/></g><path d="M30 92Q100 100 170 92" fill="none" stroke="#3e2a1d" stroke-opacity=".55" stroke-width="1.3"/>':'')+
+    wear+
+    /* 라벨 */
+    '<rect x="12" y="8" width="176" height="78" rx="4" fill="url(#'+u+'p)"/>'+stain+
+    '<path d="M36 30.5H182" stroke="#b9a988" stroke-width=".6"/><path d="M36 36.5H182" stroke="#b9a988" stroke-width=".4" opacity=".5"/>'+band+
+    '<rect x="18.5" y="13.5" width="11" height="12" rx="1.6" fill="#2b2725"/><text x="24" y="23" text-anchor="middle" class="cs-side" fill="#efe6d1">'+esc(String(k.side))+'</text>'+
+    '<text x="37" y="28" font-family="'+ff+'" font-size="'+fs+'" font-weight="700"'+(mk?' letter-spacing=".6"':'')+' fill="'+(mk?'#252220':'#2b2420')+'" transform="rotate('+(mk?-.6:-1.6)+' 37 28)"'+fit+'>'+esc(name)+'</text>'+dd+
+    (gr?'<rect x="12" y="8" width="176" height="78" rx="4" fill="url(#'+u+'g)" opacity=".55"/>':'')+
+    '<rect x="12.3" y="8.3" width="175.4" height="77.4" rx="3.8" fill="none" stroke="#8a7a5c" stroke-opacity=".35" stroke-width=".6"/>'+
+    /* 창 */
+    '<rect x="48" y="39" width="104" height="32" rx="9" fill="#1b1918" stroke="#000" stroke-opacity=".4" stroke-width=".6"/>'+
+    '<g clip-path="url(#'+u+'w)"><rect x="50" y="41" width="100" height="28" fill="#2a2522"/>'+
+      '<circle cx="72" cy="55" r="17" fill="url(#'+u+'t)"/><circle cx="128" cy="55" r="12" fill="url(#'+u+'t)"/>'+
+      '<rect x="87" y="44.5" width="26" height="21" rx="1.5" fill="#000" opacity=".35"/><path d="M89 49H111M89 61H111" stroke="#a08670" stroke-width=".5" opacity=".5"/>'+
+      '<path d="M94 44.5V65.5M101 44.5V65.5" stroke="#fff" stroke-width="2.2" opacity=".05"/></g>'+
     reel(72)+reel(128)+
-    '<path d="M44 127 L55 100 H145 L156 127 Z" fill="'+sh.s+'"/>'+
-    '<circle cx="70" cy="116" r="3" fill="rgba(0,0,0,.45)"/><circle cx="88" cy="112" r="2.4" fill="rgba(0,0,0,.45)"/><circle cx="112" cy="112" r="2.4" fill="rgba(0,0,0,.45)"/><circle cx="130" cy="116" r="3" fill="rgba(0,0,0,.45)"/>'+
-    '<circle cx="100" cy="106" r="2" fill="'+sh.e+'"/>'+
-    '<path d="M2 12 Q100 2 198 12 V30 Q100 20 2 30Z" fill="#fff" opacity=".05"/></svg>';
+    '<path d="M50 50Q100 40 150 47V44Q100 38 50 46Z" fill="#fff" opacity=".07"/>'+
+    /* 아래 머리 부분 */
+    '<path d="M43 127L52.5 99.5Q53.5 97.5 55.5 97.5H144.5Q146.5 97.5 147.5 99.5L157 127Z" fill="'+sh.s+'"/>'+
+    '<path d="M52.5 99.5Q53.5 97.5 55.5 97.5H144.5Q146.5 97.5 147.5 99.5" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".6"/>'+
+    '<circle cx="68" cy="115" r="3.4" fill="#0b0a0a" opacity=".75"/><circle cx="132" cy="115" r="3.4" fill="#0b0a0a" opacity=".75"/>'+
+    '<rect x="83" y="109" width="5" height="5" rx=".8" fill="#0b0a0a" opacity=".7"/><rect x="112" y="109" width="5" height="5" rx=".8" fill="#0b0a0a" opacity=".7"/>'+
+    '<rect x="94" y="119" width="12" height="4" rx="1" fill="#0b0a0a" opacity=".5"/>'+
+    screw(100,104)+screw(8,8)+screw(192,8)+screw(8,120)+screw(192,120)+
+    (gr?'<rect width="200" height="128" fill="url(#'+u+'g)" opacity="'+(sh.g||(sh.clear?.15:.35))+'" clip-path="url(#'+u+'s)"/>':'')+
+    '</svg>';
 }
 function cassette(l,o={}){const e=h('span',{class:'cs'+(o.cls?' '+o.cls:'')});e.innerHTML=csSVG(l,o);return e}
-const INTRO_L={name:'PLAYLIST',songs:[],look:{sh:'black',bd:'#b8442f',br:'PIPI',side:'A',st:2}};
+const INTRO_L={id:'intro',name:'PLAYLIST',songs:[],look:{sh:'black',bd:'#2b2b2b',br:'PIPI',side:'A',st:4,hw:1,dd:0}};
 
 /* ---------- 플리 화면 (대화의 보조 기능 > 플리) ---------- */
 const mus={busy:null,who:new Set(),intro:false,open:false,t:0,lis:null,ana:null};
@@ -2665,8 +2750,8 @@ function paneMusic(){
 function introView(){
   const go=()=>{clearTimeout(mus.t);mus.intro=false;mus.open=false;if(dlg.open&&view.tab==='music'&&!view.edit)renderPane()};
   const box=h('div',{class:'cs-intro'+(mus.open?' open':'')});
-  const b=h('button',{type:'button',class:'cs-big','aria-label':'카세트 열기',onclick:()=>{if(mus.open)return go();mus.open=true;box.classList.add('open');mus.t=setTimeout(go,2600)}},cassette(INTRO_L,{cls:'spin'}));
-  box.append(b,h('p',{class:'cs-say',text:'음악은 영혼의 언어다'}),h('small',{class:'cs-hint',text:'카세트를 눌러 주세요'}));
+  const b=h('button',{type:'button',class:'cs-big','aria-label':'카세트 열기',onclick:()=>{if(mus.open)return go();mus.open=true;box.classList.add('open');mus.t=setTimeout(go,3600)}},cassette(INTRO_L,{cls:'spin',len:'ORIGINAL'}));
+  box.append(b,h('p',{class:'cs-say','aria-label':'Music is the language of the soul'},h('span',{class:'cs-k',text:'MUSIC IS THE'}),h('span',{class:'cs-s',text:'language of the soul'}),h('span',{class:'cs-orn','aria-hidden':'true'},h('i'))),h('small',{class:'cs-hint',text:'카세트를 눌러 주세요'}));
   return{title:'플리',body:[box]};
 }
 /* 카세트 고르기: 이 대화의 플리마다 제 모양 카세트 */
@@ -2691,7 +2776,7 @@ function charPick(l){
   sel.onchange=()=>{const v=sel.value;if(v.slice(0,2)==='c:'){l.charId=v.slice(2);l.who='';mus.who.delete(l.id)}else if(v==='w'){l.charId='';mus.who.add(l.id)}else{l.charId='';l.who='';mus.who.delete(l.id)}save();renderPane()};
   return[h('label',{class:'f'},h('span',{text:'캐릭터'}),sel),manual?fld('캐릭터 이름',l,'who',{ph:'예: 피피'}):null];
 }
-const SEG=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
+const SEG=(label,list,cur,set)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'+(list.length>4?' w3':'')},list.map(([v,t])=>h('button',{type:'button','aria-pressed':String(cur===v),text:t,onclick:()=>{set(v);save();renderPane()}}))));
 const BD_NAME=['빨강','주황','초록','파랑','보라','다홍','자주','노랑','검정'];
 function listEd(l){
   const w=plWho(l),un=l.songs.filter(s=>!s.feat),lis=mus.lis&&mus.lis.id===l.id?mus.lis:null,k=l.look;
@@ -2717,7 +2802,9 @@ function listEd(l){
     SEC('카세트 꾸미기'),
     SEG('몸체',[['black','검정'],['clear','투명'],['cream','크림'],['smoke','회색']],k.sh,v=>{k.sh=v}),
     h('div',{class:'f'},h('span',{text:'띠 색'}),h('div',{class:'cs-sw'},LOOK_BD.map((c,i)=>h('button',{type:'button',style:'--c:'+c,'aria-label':BD_NAME[i],'aria-pressed':String(k.bd===c),onclick:()=>{k.bd=c;save();renderPane()}})))),
-    SEG('띠 모양',[[0,'굵은 띠'],[1,'줄무늬'],[2,'아래 띠']],k.st,v=>{k.st=v}),
+    SEG('띠 모양',[[0,'블록'],[1,'무지개'],[2,'아래 띠'],[3,'두 줄'],[4,'검은 띠'],[5,'줄무늬']],k.st,v=>{k.st=v}),
+    SEG('글씨',[[0,'펜'],[1,'마커']],k.hw,v=>{k.hw=v}),
+    SEG('그림',[[0,'없음'],[1,'하트'],[2,'별'],[3,'재생']],k.dd,v=>{k.dd=v}),
     SEG('면',[['A','A면'],['B','B면']],k.side,v=>{k.side=v}),
     h('div',{class:'tools'},BTN('무작위로',()=>{l.look=fixLook({});save();renderPane()},1)),
     SEC('플리 정보'),
