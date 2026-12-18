@@ -1145,7 +1145,7 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 
 /* ---------- 플리 · 카세트 ---------- */
 .cs{display:block;position:relative;line-height:0}
-.cs svg{display:block;width:100%;height:auto}
+.cs svg{display:block;width:100%;height:auto;stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter}  /* 앱 전체 아이콘용 svg 선(stroke)이 카세트에 번지지 않게 */
 .cs-num{font:800 11px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.02em}
 .cs-tiny{font:700 4.6px 'Futura','Avenir Next',-apple-system,system-ui,sans-serif;letter-spacing:.1em}
 .cs-side{font:700 8.5px -apple-system,system-ui,sans-serif}
