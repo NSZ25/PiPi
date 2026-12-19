@@ -820,24 +820,23 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 @keyframes pp-rise{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-240px,0)}}
 
 /* ---------- 제3권 한여름 밤의 꿈: 요정의 마법이 녹아 흐르는 보랏빛 대리석, 금빛 결 ---------- */
-:where(:root[data-theme=dream]){--glass-tint:rgba(52,20,76,.42);
+:where(:root[data-theme=dream]){--glass-tint:rgba(56,24,82,.32);
   --u-fill:linear-gradient(135deg,rgba(237,171,242,.46),rgba(217,196,148,.38) 55%,rgba(187,237,239,.4)),linear-gradient(var(--glass-tint),var(--glass-tint));
   --login-glow:0 0 26px rgba(237,171,242,.5),0 0 52px rgba(187,237,239,.28);--edge-glow:0 0 26px rgba(237,171,242,.4),0 0 3px rgba(255,255,255,.55);
-  --p-blue:#bbedef;--p-purple:#edabf2;--p-pink:#fbe3f6;--rl-pos:#f6b8f8;--quote:#f0d9a2}
+  --p-blue:#bbedef;--p-purple:#edabf2;--p-pink:#fbe3f6;--rl-pos:#f6b8f8;--quote:#f3e2b0}
 .scene-dream{background:
-  linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,250,240,.07) 48%,rgba(255,255,255,.1) 50%,rgba(255,250,240,.07) 52%,rgba(255,255,255,0) 62%),
-  radial-gradient(72% 56% at 50% 52%,rgba(40,16,60,.34),rgba(40,16,60,.12) 60%,rgba(40,16,60,0) 100%),
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='m' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0055 .009' numOctaves='2' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='92' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e4785'/%3E%3Cstop offset='.14' stop-color='%237b5293'/%3E%3Cstop offset='.215' stop-color='%239c76b0'/%3E%3Cstop offset='.25' stop-color='%23d2b27a'/%3E%3Cstop offset='.262' stop-color='%23a985bb'/%3E%3Cstop offset='.36' stop-color='%23c995d6'/%3E%3Cstop offset='.42' stop-color='%23efd3ec'/%3E%3Cstop offset='.46' stop-color='%23b3dfe2'/%3E%3Cstop offset='.5' stop-color='%23dda3e4'/%3E%3Cstop offset='.528' stop-color='%23d9bd84'/%3E%3Cstop offset='.542' stop-color='%23b989ca'/%3E%3Cstop offset='.66' stop-color='%2386609f'/%3E%3Cstop offset='.745' stop-color='%23a98bb7'/%3E%3Cstop offset='.772' stop-color='%23c9ad7a'/%3E%3Cstop offset='.792' stop-color='%238f69a4'/%3E%3Cstop offset='1' stop-color='%236a4581'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='-60' y='-60' width='520' height='920' fill='url(%23b)' filter='url(%23m)'/%3E%3C/svg%3E") 50% 50%/cover no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='m' x='-10%25' y='-10%25' width='120%25' height='120%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0055 .009' numOctaves='3' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='150' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e4785'/%3E%3Cstop offset='.14' stop-color='%237b5293'/%3E%3Cstop offset='.2' stop-color='%23a27ab4'/%3E%3Cstop offset='.255' stop-color='%23e4c98e'/%3E%3Cstop offset='.27' stop-color='%23b08cc0'/%3E%3Cstop offset='.36' stop-color='%23d79fe2'/%3E%3Cstop offset='.42' stop-color='%23fbe3f6'/%3E%3Cstop offset='.46' stop-color='%23bbedef'/%3E%3Cstop offset='.5' stop-color='%23edabf2'/%3E%3Cstop offset='.535' stop-color='%23f2dc9e'/%3E%3Cstop offset='.55' stop-color='%23c590d4'/%3E%3Cstop offset='.66' stop-color='%238a63a3'/%3E%3Cstop offset='.74' stop-color='%23b896c2'/%3E%3Cstop offset='.775' stop-color='%23d9c494'/%3E%3Cstop offset='.8' stop-color='%23916aa6'/%3E%3Cstop offset='1' stop-color='%236a4581'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='-60' y='-60' width='520' height='920' fill='url(%23b)' filter='url(%23m)'/%3E%3C/svg%3E") 50% 50%/cover no-repeat,
   linear-gradient(150deg,#8b679f 0%,#7b5293 45%,#9a7aa8 70%,#6e4785 100%) #7b5293}
 /* 무지갯빛이 일렁이고 금가루가 반짝여요 */
 :root[data-theme=dream]:not(.felt) #bg::after{inset:-30%;opacity:.55;mix-blend-mode:soft-light;animation:aur 30s ease-in-out infinite alternate;
   background:radial-gradient(26% 20% at 30% 30%,rgba(187,237,239,.9),rgba(187,237,239,0) 70%),radial-gradient(24% 18% at 70% 60%,rgba(255,240,190,.8),rgba(255,240,190,0) 70%),
     radial-gradient(30% 22% at 50% 80%,rgba(251,227,246,.8),rgba(251,227,246,0) 70%)}
-:root[data-theme=dream]:not(.felt) #bg::before{animation:pp-twinkle 5.2s ease-in-out infinite;
-  background:radial-gradient(1.8px 1.8px at 14% 22%,#f1dcaa,rgba(241,220,170,0)),radial-gradient(1.3px 1.3px at 31% 64%,#fff6e6,rgba(255,246,230,0)),
-    radial-gradient(2px 2px at 52% 18%,#e8cf98,rgba(232,207,152,0)),radial-gradient(1.4px 1.4px at 68% 48%,#f1dcaa,rgba(241,220,170,0)),
-    radial-gradient(2.1px 2.1px at 86% 30%,#fff6e6,rgba(255,246,230,0)),radial-gradient(1.3px 1.3px at 9% 82%,#e8cf98,rgba(232,207,152,0)),
-    radial-gradient(1.8px 1.8px at 44% 88%,#f1dcaa,rgba(241,220,170,0)),radial-gradient(1.4px 1.4px at 78% 74%,#fff6e6,rgba(255,246,230,0))}
+:root[data-theme=dream]:not(.felt) #bg::before{animation:spk 2.6s ease-in-out infinite alternate;
+  background:radial-gradient(2.2px 2.2px at 14% 22%,#ffe9a8,rgba(255,233,168,0)),radial-gradient(1.6px 1.6px at 31% 64%,#fff,rgba(255,255,255,0)),
+    radial-gradient(2.4px 2.4px at 52% 18%,#f2dc9e,rgba(242,220,158,0)),radial-gradient(1.8px 1.8px at 68% 48%,#ffe9a8,rgba(255,233,168,0)),
+    radial-gradient(2.6px 2.6px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 9% 82%,#f2dc9e,rgba(242,220,158,0)),
+    radial-gradient(2.2px 2.2px at 44% 88%,#ffe9a8,rgba(255,233,168,0)),radial-gradient(1.8px 1.8px at 78% 74%,#fff,rgba(255,255,255,0)),
+    radial-gradient(2px 2px at 92% 90%,#f2dc9e,rgba(242,220,158,0)),radial-gradient(1.6px 1.6px at 60% 36%,#fff,rgba(255,255,255,0))}
 
 /* ---------- 제4권 폭풍의 언덕: 먹빛 들판 위로 춤추는 옥빛 하늘 ---------- */
 :where(:root[data-theme=heights]){--glass-tint:rgba(4,18,18,.12);
@@ -864,115 +863,35 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 /* ---------- 제5권 유리알 유희: 라벤더 하늘이 분홍·박하빛으로 마르는 새벽, 은빛 유리알 ---------- */
 :where(:root[data-theme=bead]){--glass-tint:rgba(56,40,110,.3);--p-pink:#ffb6d6;--rl-pos:#ffb0d0;--quote:#e6fff4}
 .scene-bead{background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='22' cy='38' r='.9' opacity='.85'/%3E%3Ccircle cx='97' cy='12' r='.7' opacity='.6'/%3E%3Ccircle cx='151' cy='71' r='1.1' opacity='.9'/%3E%3Ccircle cx='276' cy='29' r='.8' opacity='.7'/%3E%3Ccircle cx='58' cy='142' r='.7' opacity='.55'/%3E%3Ccircle cx='211' cy='133' r='.9' opacity='.75'/%3E%3Ccircle cx='302' cy='188' r='.7' opacity='.6'/%3E%3Ccircle cx='121' cy='207' r='.8' opacity='.7'/%3E%3Ccircle cx='18' cy='251' r='1' opacity='.8'/%3E%3Ccircle cx='182' cy='272' r='.7' opacity='.55'/%3E%3Ccircle cx='251' cy='301' r='.9' opacity='.7'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-linecap='round' opacity='.75'%3E%3Cpath d='M151 66v10M146 71h10' stroke-width='.6'/%3E%3Cpath d='M18 246v10M13 251h10' stroke-width='.55'/%3E%3Cpath d='M211 129v8M207 133h8' stroke-width='.5'/%3E%3C/g%3E%3Cg fill='%23d9ccff'%3E%3Ccircle cx='239' cy='84' r='.8' opacity='.8'/%3E%3Ccircle cx='84' cy='298' r='.8' opacity='.7'/%3E%3C/g%3E%3Cg fill='%23ffd9ee'%3E%3Ccircle cx='38' cy='196' r='.8' opacity='.8'/%3E%3Ccircle cx='292' cy='252' r='.7' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0/320px 320px,
-  radial-gradient(circle 4.6px at calc(16% - 19px) calc(10% - 19px),rgba(255,255,255,1.00),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 24px 12px at 16% calc(10% + 23px),rgba(255,236,250,0.38),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 46px at 16% 10%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.14) 58%,rgba(240,234,255,0.34) 80%,rgba(120,100,200,0.30) 92%,rgba(255,255,255,0.42) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 3.4px at calc(46% - 14px) calc(13% - 14px),rgba(255,255,255,0.95),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 18px 9px at 46% calc(13% + 17px),rgba(255,236,250,0.36),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 34px at 46% 13%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.13) 58%,rgba(240,234,255,0.32) 80%,rgba(120,100,200,0.28) 92%,rgba(255,255,255,0.40) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 4.0px at calc(58% - 17px) calc(22% - 17px),rgba(255,255,255,0.88),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 21px 10px at 58% calc(22% + 20px),rgba(255,236,250,0.33),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 40px at 58% 22%,rgba(255,255,255,0.07) 0,rgba(255,255,255,0.12) 58%,rgba(240,234,255,0.30) 80%,rgba(120,100,200,0.26) 92%,rgba(255,255,255,0.37) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 4.0px at calc(10% - 17px) calc(28% - 17px),rgba(255,255,255,1.00),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 21px 10px at 10% calc(28% + 20px),rgba(255,236,250,0.38),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 40px at 10% 28%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.14) 58%,rgba(240,234,255,0.34) 80%,rgba(120,100,200,0.30) 92%,rgba(255,255,255,0.42) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 3.0px at calc(86% - 13px) calc(9% - 13px),rgba(255,255,255,0.88),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 16px 8px at 86% calc(9% + 15px),rgba(255,236,250,0.33),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 30px at 86% 9%,rgba(255,255,255,0.07) 0,rgba(255,255,255,0.12) 58%,rgba(240,234,255,0.30) 80%,rgba(120,100,200,0.26) 92%,rgba(255,255,255,0.37) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 2.6px at calc(30% - 11px) calc(22% - 11px),rgba(255,255,255,0.83),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 14px 7px at 30% calc(22% + 13px),rgba(255,236,250,0.31),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 26px at 30% 22%,rgba(255,255,255,0.07) 0,rgba(255,255,255,0.12) 58%,rgba(240,234,255,0.28) 80%,rgba(120,100,200,0.25) 92%,rgba(255,255,255,0.35) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 3.0px at calc(21% - 13px) calc(62% - 13px),rgba(255,255,255,0.95),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 16px 8px at 21% calc(62% + 15px),rgba(255,236,250,0.36),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 30px at 21% 62%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.13) 58%,rgba(240,234,255,0.32) 80%,rgba(120,100,200,0.28) 92%,rgba(255,255,255,0.40) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 3.6px at calc(38% - 15px) calc(63% - 15px),rgba(255,255,255,1.00),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 19px 9px at 38% calc(63% + 18px),rgba(255,236,250,0.38),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 36px at 38% 63%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.14) 58%,rgba(240,234,255,0.34) 80%,rgba(120,100,200,0.30) 92%,rgba(255,255,255,0.42) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 3.4px at calc(55% - 14px) calc(68% - 14px),rgba(255,255,255,1.00),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 18px 9px at 55% calc(68% + 17px),rgba(255,236,250,0.38),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 34px at 55% 68%,rgba(255,255,255,0.08) 0,rgba(255,255,255,0.14) 58%,rgba(240,234,255,0.34) 80%,rgba(120,100,200,0.30) 92%,rgba(255,255,255,0.42) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 4.0px at calc(4% - 17px) calc(79% - 17px),rgba(255,255,255,0.88),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 21px 10px at 4% calc(79% + 20px),rgba(255,236,250,0.33),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 40px at 4% 79%,rgba(255,255,255,0.07) 0,rgba(255,255,255,0.12) 58%,rgba(240,234,255,0.30) 80%,rgba(120,100,200,0.26) 92%,rgba(255,255,255,0.37) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 2.4px at calc(72% - 10px) calc(44% - 10px),rgba(255,255,255,0.76),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 12px 6px at 72% calc(44% + 12px),rgba(255,236,250,0.29),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 24px at 72% 44%,rgba(255,255,255,0.06) 0,rgba(255,255,255,0.11) 58%,rgba(240,234,255,0.26) 80%,rgba(120,100,200,0.22) 92%,rgba(255,255,255,0.32) 96%,rgba(255,255,255,0) 100%),
-  radial-gradient(circle 2.4px at calc(90% - 9px) calc(75% - 9px),rgba(255,255,255,0.69),rgba(255,255,255,0) 100%),
-  radial-gradient(ellipse 11px 6px at 90% calc(75% + 11px),rgba(255,236,250,0.26),rgba(255,236,250,0) 100%),
-  radial-gradient(circle 22px at 90% 75%,rgba(255,255,255,0.05) 0,rgba(255,255,255,0.09) 58%,rgba(240,234,255,0.23) 80%,rgba(120,100,200,0.20) 92%,rgba(255,255,255,0.28) 96%,rgba(255,255,255,0) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f1' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1.000 0 0 0 0 1.000 0 0 0 0 1.000 14 0 0 0 -9.4'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f1)'/%3E%3Cfilter id='f2' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.851 0 0 0 0 0.788 0 0 0 0 1.000 12 0 0 0 -7.6'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f2)'/%3E%3Cfilter id='f3' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1.000 0 0 0 0 0.776 0 0 0 0 0.918 12 0 0 0 -8'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f3)'/%3E%3Cfilter id='f4' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.66' numOctaves='1' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.769 0 0 0 0 0.863 0 0 0 0 1.000 12 0 0 0 -7.9'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f4)'/%3E%3C/svg%3E") 0 0/240px,
+  radial-gradient(circle 46px at 16% 10%,rgba(255,255,255,0.40) 0,rgba(255,255,255,0.46) 70%,rgba(255,255,255,0.62) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 34px at 46% 13%,rgba(255,255,255,0.28) 0,rgba(255,255,255,0.32) 70%,rgba(255,255,255,0.43) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 58% 22%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 10% 28%,rgba(255,255,255,0.30) 0,rgba(255,255,255,0.35) 70%,rgba(255,255,255,0.47) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 30px at 86% 9%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 26px at 30% 22%,rgba(255,255,255,0.23) 0,rgba(255,255,255,0.26) 70%,rgba(255,255,255,0.35) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 30px at 21% 62%,rgba(255,255,255,0.28) 0,rgba(255,255,255,0.32) 70%,rgba(255,255,255,0.43) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 36px at 38% 63%,rgba(255,255,255,0.30) 0,rgba(255,255,255,0.35) 70%,rgba(255,255,255,0.47) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 34px at 55% 68%,rgba(255,255,255,0.47) 0,rgba(255,255,255,0.55) 70%,rgba(255,255,255,0.74) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 40px at 4% 79%,rgba(255,255,255,0.25) 0,rgba(255,255,255,0.29) 70%,rgba(255,255,255,0.39) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 24px at 72% 44%,rgba(255,255,255,0.20) 0,rgba(255,255,255,0.23) 70%,rgba(255,255,255,0.31) 86%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle 22px at 90% 75%,rgba(255,255,255,0.17) 0,rgba(255,255,255,0.20) 70%,rgba(255,255,255,0.27) 86%,rgba(255,255,255,0) 100%),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E %3Cdefs%3E%3ClinearGradient id='h' x1='0' y1='0' x2='1' y2='.4'%3E%3Cstop offset='0' stop-color='%23ffb3d9'/%3E%3Cstop offset='.2' stop-color='%23ffe3b0'/%3E%3Cstop offset='.38' stop-color='%23c8f5d8'/%3E%3Cstop offset='.56' stop-color='%23b5e6ff'/%3E%3Cstop offset='.76' stop-color='%23c9b8ff'/%3E%3Cstop offset='1' stop-color='%23ffc4ec'/%3E%3C/linearGradient%3E %3Cfilter id='b' x='-40%25' y='-40%25' width='180%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='22'/%3E%3C/filter%3E%3C/defs%3E %3Cpath d='M240 300 C330 280 420 350 400 450 C385 540 300 560 250 520 C200 480 170 420 210 360Z' fill='url(%23h)' opacity='.75' filter='url(%23b)'/%3E %3Cpath d='M60 560 C110 540 170 570 160 620 C150 660 90 660 60 640Z' fill='url(%23h)' opacity='.35' filter='url(%23b)'/%3E %3C/svg%3E") 50% 50%/cover no-repeat,
   radial-gradient(60% 30% at 80% 4%,rgba(255,226,246,.9),rgba(255,226,246,0) 70%),
   radial-gradient(60% 40% at 10% 96%,rgba(170,190,255,.6),rgba(170,190,255,0) 70%),
   radial-gradient(50% 24% at 30% 50%,rgba(196,160,240,.55),rgba(196,160,240,0) 70%),
   linear-gradient(180deg,#eedcf7 0%,#dccaf6 22%,#c3b6f1 48%,#bdb2ef 70%,#b6c0f3 100%) #c3b6f1}
-:root[data-theme=bead]:not(.felt) #bg::after{inset:-20%;opacity:.8;animation:pp-drift 30s ease-in-out infinite alternate;
-  background:radial-gradient(26% 16% at 30% 34%,rgba(255,226,246,.38),rgba(255,226,246,0) 70%),radial-gradient(24% 18% at 72% 58%,rgba(200,245,225,.3),rgba(200,245,225,0) 70%),
-    radial-gradient(22% 14% at 48% 82%,rgba(214,226,255,.34),rgba(214,226,255,0) 70%)}
+:root[data-theme=bead]:not(.felt) #bg::after{inset:-20%;opacity:.9;animation:pp-drift 26s ease-in-out infinite alternate;
+  background:radial-gradient(circle 70px at 30% 34%,rgba(255,255,255,.3),rgba(255,255,255,.22) 70%,rgba(255,255,255,0) 100%),radial-gradient(circle 54px at 70% 58%,rgba(255,240,252,.32),rgba(255,240,252,.2) 72%,rgba(255,240,252,0) 100%),
+    radial-gradient(circle 40px at 50% 80%,rgba(240,246,255,.3),rgba(240,246,255,0) 100%),radial-gradient(30% 20% at 76% 46%,rgba(200,245,225,.25),rgba(200,245,225,0) 70%)}
 /* 은빛·푸른빛 유리알 반짝이 */
-:root[data-theme=bead]:not(.felt) #bg::before{animation:pp-twinkle 5s ease-in-out infinite;
-  background:radial-gradient(2px 2px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 31% 64%,#eef2ff,rgba(238,242,255,0)),
-    radial-gradient(2.2px 2.2px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(1.5px 1.5px at 68% 48%,#fff0f8,rgba(255,240,248,0)),
-    radial-gradient(2px 2px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.4px 1.4px at 9% 82%,#eef2ff,rgba(238,242,255,0)),
-    radial-gradient(1.8px 1.8px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(1.5px 1.5px at 78% 74%,#fff0f8,rgba(255,240,248,0))}
-@keyframes pp-twinkle{0%,100%{opacity:.2;transform:translateY(0)}35%{opacity:.95}55%{opacity:.55;transform:translateY(-3px)}75%{opacity:.85}}
-
-/* 유리알 유희 · 유리 질감: 밝은 새벽 하늘이라 우윳빛 유리에 짙은 보라 글씨를 써요 (털·푸딩은 각자 색을 그대로 써요) */
-:root[data-theme=bead]:not(.felt):not(.pud){
-  --ink:#3b2f5e;--ink-2:rgba(59,47,94,.8);--ink-3:rgba(59,47,94,.6);--quote:#9c2f63;--danger:#b03556;
-  --glass:rgba(255,255,255,.42);--glass-hi:rgba(255,255,255,.66);--glass-tint:rgba(252,248,255,.14);
-  --glass-line:rgba(255,255,255,.92);--glass-line-2:rgba(112,92,184,.2);
-  --sheen:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(112,92,184,.08);
-  --lift:0 10px 28px rgba(84,62,156,.14);--edge-glow:0 0 18px rgba(214,198,255,.32);
-  --u-fill:linear-gradient(135deg,rgba(255,220,240,.8),rgba(222,212,255,.78) 52%,rgba(206,242,230,.78));
-  --login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),linear-gradient(120deg,#ffd3ea,#d8cbff 50%,#c2eedf);
-  --login-glow:0 4px 14px rgba(112,84,200,.2);--login-field:rgba(255,255,255,.42);--login-field-line:rgba(112,92,184,.28);
-  --nav-active:rgba(255,255,255,.72);--nav-bar:#8466d4;
-  /* 메뉴 시트: 자수정빛 유리라 흰 글씨가 잘 읽혀요 */
-  --sheet-fill:linear-gradient(170deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 40%),linear-gradient(rgba(64,46,122,.66),rgba(64,46,122,.66))}
-:root[data-theme=bead]:not(.felt):not(.pud) dialog{--ink:#fff;--ink-2:rgba(255,255,255,.84);--ink-3:rgba(255,255,255,.64);--quote:#ffd6ec;--danger:#ffb8c5;
-  --glass-line:rgba(255,255,255,.55);--glass-line-2:rgba(255,255,255,.24);--sheen:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.08);
-  --glass-fill:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.1) 55%);--tg-fill:var(--glass-fill)}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(#top,footer)::before{background:linear-gradient(rgba(240,230,255,.3),rgba(240,230,255,0))}
-:root[data-theme=bead]:not(.felt):not(.pud) footer::before{background:linear-gradient(rgba(240,230,255,0),rgba(240,230,255,.3))}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(.gnav-it:hover,.gnav-it[aria-current=page]){color:var(--ink)}
-:root[data-theme=bead]:not(.felt):not(.pud) .gnav-it svg{filter:none}
-:root[data-theme=bead]:not(.felt):not(.pud) .gnav-sep{background:linear-gradient(rgba(112,92,184,0),rgba(112,92,184,.35),rgba(112,92,184,0))}
-:root[data-theme=bead]:not(.felt):not(.pud) .gnav-pill::after{box-shadow:0 0 8px rgba(150,120,240,.55)}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(.nm,.user,.ai,#empty h1,.gpick,.ab,.cnt,.glogin,#in){text-shadow:none}
-:root[data-theme=bead]:not(.felt):not(.pud) .user{border-color:rgba(255,255,255,.9);box-shadow:var(--sheen),0 8px 20px rgba(140,110,220,.16)}
-:root[data-theme=bead]:not(.felt):not(.pud) .ai .th{--think:#6a4cb4}
-:root[data-theme=bead]:not(.felt):not(.pud) .ai code{background:rgba(112,92,184,.12)}
-:root[data-theme=bead]:not(.felt):not(.pud) .dots i{background:#8466d4;box-shadow:none}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(.btn:not(.ghost),#go,.glow-btn,.tabs button[aria-pressed=true],.tag,#empty .em,.bar #aux.lit){color:#3b2f5e;border-color:rgba(255,255,255,.95);text-shadow:0 1px 0 rgba(255,255,255,.55)}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(#go,.bar #aux) svg{filter:none}
-:root[data-theme=bead]:not(.felt):not(.pud) footer .ib{color:var(--ink-2);background:rgba(255,255,255,.38);border-color:rgba(112,92,184,.22)}
-:root[data-theme=bead]:not(.felt):not(.pud) #in::placeholder{color:rgba(59,47,94,.5)}
-:root[data-theme=bead]:not(.felt):not(.pud) .bar:focus-within{border-color:rgba(255,255,255,.95);box-shadow:var(--sheen),var(--lift),0 0 0 4px rgba(150,120,230,.16)}
-:root[data-theme=bead]:not(.felt):not(.pud) .mini{color:var(--ink)}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(.ed,.edb .ab){color:var(--ink)}
-:root[data-theme=bead]:not(.felt):not(.pud) .ed{background:rgba(255,255,255,.5);border-color:rgba(112,92,184,.25)}
-:root[data-theme=bead]:not(.felt):not(.pud) .gpick .ga{background:rgba(255,255,255,.42)}
-:root[data-theme=bead]:not(.felt):not(.pud) .act .ab{color:var(--ink);background:rgba(255,255,255,.5);border-color:rgba(112,92,184,.2)}
-:root[data-theme=bead]:not(.felt):not(.pud) .act .ab:hover{background:rgba(255,255,255,.68)}
-:root[data-theme=bead]:not(.felt):not(.pud) .act .ab.del{color:#b03556}
-:root[data-theme=bead]:not(.felt):not(.pud) .act .cnt{color:var(--ink);background:rgba(255,255,255,.34)}
-:root[data-theme=bead]:not(.felt):not(.pud) :is(.gfield input,.gfield-eye,.glogin-link){color:var(--ink)}
-:root[data-theme=bead]:not(.felt):not(.pud) .gfield input::placeholder{color:rgba(59,47,94,.5)}
-:root[data-theme=bead]:not(.felt):not(.pud) .gfield:focus-within{border-color:rgba(132,102,212,.6);box-shadow:0 0 0 4px rgba(150,120,230,.16)}
-:root[data-theme=bead]:not(.felt):not(.pud) .gcheck>i{border-color:rgba(112,92,184,.34);background:rgba(255,255,255,.42)}
-:root[data-theme=bead]:not(.felt):not(.pud) .glogin-link{text-decoration-color:rgba(59,47,94,.38)}
-:root[data-theme=bead]:not(.felt):not(.pud) .glogin-err{color:#b03556}
-:root[data-theme=bead]:not(.felt):not(.pud) .glogin{color:var(--ink);box-shadow:var(--sheen),0 24px 60px rgba(84,62,156,.16)}
-
-/* 한여름 밤의 꿈 · 유리 질감: 버튼은 금박에 짙은 자두색 글씨 */
-:root[data-theme=dream]{--login-btn:radial-gradient(60% 120% at 50% 0%,rgba(255,250,235,.6),rgba(255,250,235,0) 70%),linear-gradient(120deg,#efdcae,#d9bc80 52%,#c9a467)}
-:root[data-theme=dream]:not(.felt):not(.pud){--login-glow:0 4px 16px rgba(60,24,80,.28),0 0 22px rgba(232,206,150,.25)}
-:root[data-theme=dream]:not(.felt):not(.pud) :is(.btn:not(.ghost),#go,.glow-btn,.tabs button[aria-pressed=true],.tag,#empty .em,.bar #aux.lit){color:#3a2346;border-color:rgba(255,244,214,.9);text-shadow:0 1px 0 rgba(255,248,230,.45)}
-:root[data-theme=dream]:not(.felt):not(.pud) :is(#go,.bar #aux.lit) svg{filter:none}
-/* 표지 맨 윗줄(피피 문고 · 제3권)이 금빛 결에 묻히지 않게 옅은 어둠 띠 */
-.gtc-card.book.scene-dream .gtc-cap{background:linear-gradient(rgba(36,14,54,.5),rgba(36,14,54,0) 24%),radial-gradient(90% 50% at 55% 30%,rgba(15,20,45,.32),rgba(15,20,45,0) 75%),linear-gradient(rgba(15,20,45,0) 58%,rgba(15,20,45,.42))}
-.gtc-card.book.scene-dream .gtc-cap em{color:#fff;text-shadow:0 1px 3px rgba(20,6,30,.7)}
+:root[data-theme=bead]:not(.felt) #bg::before{animation:spk 1.8s ease-in-out infinite alternate;
+  background:radial-gradient(2.4px 2.4px at 14% 22%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 31% 64%,#e2edff,rgba(226,237,255,0)),
+    radial-gradient(2.6px 2.6px at 52% 18%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 68% 48%,#ffe6f6,rgba(255,230,246,0)),
+    radial-gradient(2.8px 2.8px at 86% 30%,#fff,rgba(255,255,255,0)),radial-gradient(1.8px 1.8px at 9% 82%,#e2edff,rgba(226,237,255,0)),
+    radial-gradient(2.4px 2.4px at 44% 88%,#fff,rgba(255,255,255,0)),radial-gradient(2px 2px at 78% 74%,#ffe6f6,rgba(255,230,246,0)),
+    radial-gradient(2.2px 2.2px at 92% 90%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 24% 40%,#fff,rgba(255,255,255,0)),
+    radial-gradient(1.8px 1.8px at 62% 34%,#fff,rgba(255,255,255,0)),radial-gradient(1.6px 1.6px at 80% 58%,#e2edff,rgba(226,237,255,0))}
 
 /* ---------- 털 모드: 책마다 펠트 색 ---------- */
 :where(:root[data-theme=faust]){--f-bg:#2e4078;--f-cream:#eef0f6;--f-cream-side:#bfc4d6;--f-me:#a79ae0;--f-me-side:#7a6cb8;--f-acc:#88a5e0;--f-acc-side:#5f7cbb;--f-ink:#2b3250;--f-page:#eef0f6;--f-page-sh:0 1px 2px rgba(0,5,30,.5);--f-cast:rgba(4,10,36,.55);--f-danger:#c0405e;--f-page-danger:#ffc0cc}
