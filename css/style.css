@@ -1204,3 +1204,6 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .ft-curve{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:4px}
 .ft-curve span{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--pt1,#a9d4ff),var(--pt2,#c6b2ff));opacity:.85}
 @media (prefers-reduced-motion:reduce){.cs.spin .cs-reel{animation:none}.cs-big,.cs-k,.cs-s,.cs-orn{transition:none}}
+
+/* 이름 받는 날: 칸마다 접힌 예시 */
+.ex{margin:-2px 20px 10px;font-size:13px;opacity:.85}.ex summary{cursor:pointer;opacity:.8}.ex p{white-space:pre-wrap;line-height:1.6;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08)}
