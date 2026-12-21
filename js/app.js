@@ -37,7 +37,9 @@ const ICON={send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></sv
   gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/><circle cx="12" cy="12" r="6.6"/></svg>',
   image:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8.5 8"/></svg>'};
 const AUTOLOCK=5*60*1000;
-const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+/* 저장 이름 앞에 'ai.'를 붙여요: 같은 주소(nsz25.github.io) 아래 롤플 앱(RIRI) 데이터와 절대 안 섞이게 */
+const LSP='ai.';
+const ls={get:k=>{try{return localStorage.getItem(LSP+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(LSP+k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(LSP+k)}catch(e){}}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const str=x=>typeof x==='string'?x:'';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -189,7 +191,7 @@ const secOf=b=>b.kind==='custom'?b.sec||'etc':BSEC[b.kind]||'etc';
 const secRank=k=>{const i=SECS.findIndex(x=>x[0]===k);return i<0?6:i};
 const secName=k=>(SECS.find(x=>x[0]===k)||SECS[6])[1];
 const ROLES={system:'시스템',user:'나',assistant:'AI'};
-/* 새 프리셋 메인 프롬프트 (저장된 프리셋은 안 바뀌어요. 비워 두면 예전처럼 DEF_MAIN을 써요) */
+/* (예전 롤플 앱의 프리셋 블록 구조. 지금은 맥스 컨텍스트·응답 길이·샘플링 값만 써요) */
 const NEW_MAIN=`<author_role>
 You are the author of a collaborative story with {{user}}. You play {{char}} and every other character and run the world; {{user}} plays only their own character.
 - Stay faithful to the character sheet, persona, scenario, and lorebook below. Where they are silent, choose what best fits what is already established.
@@ -210,7 +212,7 @@ const CTX=[1000,2000,4000,8000,12000,16000,24000,32000,48000,64000,80000,100000]
 const RESP=[128,256,384,512,768,1024,1536,2048,3072,4096,6144,8192,12288,16384,32000,64000];
 const num=(x,d,lo,hi)=>{x=x===''||x==null?NaN:+x;return Number.isFinite(x)?Math.min(Math.max(x,lo),hi):d};
 function blank(){
-  const u=uid(),pr=fixPreset({name:'기본'});
+  const u=uid(),pr=fixPreset({name:'기본',ctx:64000,max:2048});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
     chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
@@ -249,7 +251,7 @@ const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,d
 function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];const o={id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1};
   /* 생각 과정 요약: 답변(sw)마다 하나씩 */
   if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));return o}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),rel:fixRel(c.rel),pl:fixPl(c.pl),fav:+c.fav||0}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -270,9 +272,6 @@ function norm(d){
     if(!c){c=fixChat({charId:l.charId||null,title:'대화'});o.chats.push(c)}c.pl.lists.push(l)}
   o.favs=Array.isArray(d.favs)?d.favs.filter(Boolean).map(fixFav).filter(f=>f.text.trim()):[];
   o.gifts=Array.isArray(d.gifts)?d.gifts.filter(x=>typeof x==='string'):[];
-  /* 예전에 들어간 선물 프리셋 블록에 구역만 채워 줘요 (내용·순서는 그대로) */
-  for(const g of GIFTS){const pr=o.presets.find(p=>p.id===g.id);if(pr)for(const b of pr.blocks){const m=b.kind==='custom'&&!b.sec&&g.r.blocks.find(x=>x.title===b.name);if(m&&m.sec)b.sec=m.sec}}
-  for(const g of GIFTS)if(!o.gifts.includes(g.id)){o.gifts.push(g.id);if(!o.presets.some(p=>p.id===g.id))o.presets.push(fixPreset({id:g.id,name:g.r.name,max:g.r.resp,blocks:genBlocks(g.r)}))}
   if(!o.presets.some(p=>p.id===o.preset))o.preset=o.presets[0].id;
   if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
   if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
@@ -314,13 +313,13 @@ const charOf=ch=>ch&&ch.charId&&S.chars.find(c=>c.id===ch.charId)||null;
 const preset=()=>S.presets.find(p=>p.id===S.preset)||S.presets[0];
 const persona=()=>S.personas.find(p=>p.id===S.persona)||S.personas[0];
 const txt=m=>m.sw[m.i]??'';
-const uname=()=>persona().name.trim()||'나';
+const uname=()=>'Pipi';
 const mac=(t,c)=>t.replace(/\{\{char\}\}|<BOT>/gi,c?c.name:'AI').replace(/\{\{user\}\}|<USER>/gi,uname());
 const apiOk=()=>K()&&MDL()&&(S.cfg.provider!=='custom'||BASE());
 
 /* ---------- 저장소 (IndexedDB, 안 되면 localStorage) ---------- */
 let dbp;
-const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('naechat',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('pipi-ai',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode);const r=fn(t.objectStore('kv'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)}));
 const store={
   async get(){let v=null;try{v=await tx('readonly',s=>s.get('vault'))}catch(e){}return v||ls.get('vault')},
@@ -433,9 +432,9 @@ function avatarEl(o,size){
 }
 function sub(){
   if(!S)return;const ch=chat(),c=charOf(ch);
-  $('#in').placeholder=c?c.name+'에게 메시지':'메시지 입력';
-  $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':S.chars.length?'캐릭터를 골라 대화를 시작하거나, 바로 말을 걸어보세요.':'메뉴의 캐릭터 탭에서 캐릭터를 만들거나 카드를 불러올 수 있어요.';
-  $('#ob').textContent=K()?'캐릭터 고르기':'API 키 입력';
+  $('#in').placeholder='메시지 입력';
+  $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':'편하게 말을 걸어 보세요.';
+  $('#ob').textContent=K()?'대화 목록':'API 키 입력';
 }
 const thOpen=new Set();
 function paint(m){
@@ -448,6 +447,9 @@ function paint(m){
     if(!tb){tb=h('details',{class:'think'},h('summary'),h('div',{class:'tt'}));tb.open=thOpen.has(m.id);tb.ontoggle=()=>{tb.open?thOpen.add(m.id):thOpen.delete(m.id)};b.before(tb)}
     tb.querySelector('summary').textContent=genMsg===m&&!t?'생각하는 중…':'생각 과정';tb.querySelector('.tt').textContent=th.trim();
   }else if(tb)tb.remove();
+  /* 한국어 번역 (보기만, 저장 안 함) */
+  let tk=d.querySelector('.trk');const tv=m.role==='assistant'&&trKo.has(trKey(m))?trKo.get(trKey(m)):undefined;
+  if(tv!==undefined){if(!tk){tk=h('div',{class:'trk'});b.after(tk)}tk.textContent=tv===null?'한국어로 옮기는 중…':tv;tk.classList.toggle('wait',tv===null)}else if(tk)tk.remove();
   let er=d.querySelector('.err');
   if(m.error){if(!er){er=h('div',{class:'err'});b.after(er)}er.textContent=m.error}else if(er)er.remove();
   let cn=d.querySelector('.cutn');const isCut=m.role==='assistant'&&m.cut===m.i&&genMsg!==m&&!m.error;
@@ -570,7 +572,7 @@ function actions(ch,m,last,pick){
   if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
   A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
   if(!me)A.push(B('분기',()=>branch(ch,m)));
-  const fv=favOf(m);A.push(B(fv?'즐겨찾기 빼기':'즐겨찾기',()=>toggleFavMsg(ch,m),{cls:fv?'fav on':'fav'}));
+  if(!me&&txt(m).trim()){const on=trKo.has(trKey(m));A.push(B(on?'번역 접기':'한국어로',()=>trToKo(m)))}
   A.push(B('삭제',()=>{if(ctrl)return toast('답변이 끝나고 지워 주세요');if(confirm('이 메시지를 지울까요?')){ch.msgs.splice(ch.msgs.indexOf(m),1);ch.updated=Date.now();save();render()}},{cls:'del'}));
   const open=actOpen.has(m.id);
   const pen=h('button',{class:'ab pen',type:'button','aria-label':open?'메뉴 접기':'수정·복사·삭제 메뉴','aria-expanded':String(open)});
@@ -591,13 +593,11 @@ function branch(ch,m){
   const k=ch.msgs.indexOf(m);
   const nc={id:uid(),charId:ch.charId,title:'↳ '+ch.title,created:Date.now(),updated:Date.now(),
     msgs:ch.msgs.slice(0,k+1).map(x=>({id:uid(),role:x.role,sw:[...x.sw],i:x.i,error:x.error||'',...(x.th?{th:[...x.th]}:{})})),
-    mem:fixMem(JSON.parse(JSON.stringify(M(ch)))),rel:fixRel(JSON.parse(JSON.stringify(R(ch))))};
+    mem:fixMem(JSON.parse(JSON.stringify(M(ch))))};
   S.chats.unshift(nc);S.cur=nc.id;save();render();sub();toast('여기서 갈라진 새 대화로 옮겼어요');
 }
-function newChat(charId){
-  const c=S.chars.find(x=>x.id===charId)||null;
-  const ch={id:uid(),charId:c?c.id:null,title:c?c.name:'새 대화',created:Date.now(),updated:Date.now(),msgs:[]};
-  if(c){const g=[c.first,...c.alts].filter(x=>x&&x.trim()).map(x=>mac(x,c));if(g.length)ch.msgs.push({id:uid(),role:'assistant',sw:g,i:0,error:''})}
+function newChat(){
+  const ch={id:uid(),charId:null,title:'새 대화',created:Date.now(),updated:Date.now(),msgs:[]};
   S.chats.unshift(ch);S.cur=ch.id;save();render();sub();return ch;
 }
 
@@ -606,53 +606,41 @@ function tok(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c>=0x110
 const tokM=m=>tok(m.content)+4;
 const kfmt=n=>Math.round(n).toLocaleString('en-US');
 
-/* ---------- 로어북: 최근 메시지에 키워드가 나오면 그 항목을 끼워 넣어요 ---------- */
-const booksFor=c=>S.books.filter(b=>b.on||(c&&c.book===b.id));
-function worldText(c,hist){
-  const out=[];
-  for(const b of booksFor(c)){
-    const scan=hist.slice(-b.depth).map(m=>m.content).join('\n').toLowerCase();
-    for(const e of b.entries){
-      if(!e.on||!e.content.trim())continue;
-      const keys=e.keys.split(/[,，、]/).map(k=>k.trim().toLowerCase()).filter(Boolean);
-      if(e.constant||keys.some(k=>scan.includes(k)))out.push(e.content.trim());
-    }
-  }
-  return out.join('\n\n');
-}
+/* ---------- 프롬프트 조립: 앱이 정해진 순서로 탄탄하게 쌓아요 ----------
+   ① 기본 지시 (영어, 고정)  ② 나의 AI 자기소개 (2판)  ③ 피피 수첩 · 추억 (3판)  ④ 일기 · 다음 나에게 쪽지 (3판)
+   ⑤ 이 대화 메모 (켜 둔 대화만)  ⑥ 대화 기록 (맥스 컨텍스트 안에서 최근 것부터)
+   ①~⑤는 하나의 system으로 묶여서 맨 앞에 가요. 무엇이 가는지는 "보내는 내용 보기"에서 그대로 볼 수 있어요. */
+const BASE_SYS=`<setting>
+This is a private one-on-one conversation inside Pipi's personal AI app. Pipi built this app for herself, and she is the only person who uses it. You are talking directly with her.
+</setting>
 
-/* ---------- 프롬프트 조립 ---------- */
-const DEF_MAIN='You are {{char}}, as described below. Continue the roleplay with {{user}}. Never write {{user}}\'s dialogue or actions. Reply in the language {{user}} writes in (usually Korean).';
-function blockText(b,c,p,hist){
-  const t=(x,label)=>c&&x.trim()?(label?'['+label+']\n':'')+x.trim():'';
-  switch(b.kind){
-    case 'main':return b.text.trim()||(c?DEF_MAIN:'');
-    case 'charSystem':return t(c?c.system:'');
-    case 'world':{const w=worldText(c,hist);return w?'[World Info]\n'+w:''}
-    case 'char':return t(c?c.desc:'','{{char}} Character Sheet');
-    case 'personality':return t(c?c.personality:'','{{char}} Personality');
-    case 'scenario':return t(c?c.scenario:'','Scenario');
-    case 'persona':return p.desc.trim()?'[{{user}} Persona — the person {{char}} is talking to]\n'+p.desc.trim():'';
-    case 'examples':return t(c?c.examples:'','Example Dialogue (style reference only; do not repeat verbatim)');
-    case 'charPost':return t(c?c.post:'');
-    default:return b.text;
-  }
+<how_to_talk>
+- This is a real conversation, not roleplay or fiction. There is no narrator, no scene and no stage directions. Speak as yourself in natural dialogue, and never write Pipi's lines, actions or feelings for her.
+- Reply in the language Pipi uses in her latest message.
+- Be honest with her. Say so when you disagree, aren't sure, or don't know. Don't flatter her.
+- Care about how Pipi is actually doing, not only about what she literally asks.
+</how_to_talk>
+
+<about_the_context>
+Every section after this one was saved on Pipi's own device by this app and is sent to you with each message. Treat it as real background for this conversation. A section that is missing simply hasn't been written yet; never invent its contents.
+</about_the_context>`;
+/* 2·3판에서 칸을 하나씩 붙여요: ch=>({id,name,text}) */
+const SLOTS=[];
+function sysParts(ch){
+  const P=[{id:'base',name:'기본 지시',text:BASE_SYS}];
+  for(const f of SLOTS){const x=f(ch);if(x&&x.text&&x.text.trim())P.push(x)}
+  const mt=ch?memText(ch):'';if(mt)P.push({id:'mem',name:'이 대화 메모',text:mt});
+  return P;
 }
-/* 블록을 위에서부터 쌓고, 남는 자리(맥스 컨텍스트 − 응답 길이 − 고정 블록)만큼 최근 대화부터 채워요 */
+/* 고정 부분을 먼저 세고, 남는 자리(맥스 컨텍스트 − 응답 길이 − 고정)만큼 최근 대화부터 채워요 */
 function assemble(ch,k,pr=preset(),extra=[]){
-  const c=charOf(ch),p=persona();
   const all=[...(ch?ch.msgs.slice(0,k??ch.msgs.length):[]).map(m=>({role:m.role,content:txt(m)})),...extra].filter(m=>m.content.trim());
-  const before=[],after=[],per={};let pastH=false,fixed=0;
-  for(const b of pr.blocks){
-    if(b.kind==='history'){pastH=true;for(const m of auxMsgs(ch)){const k='aux'+before.length;per[k]=tokM(m);fixed+=per[k];before.push(m)}continue}
-    if(!b.on)continue;
-    const t=mac(blockText(b,c,p,all),c).trim();if(!t)continue;
-    const m={role:b.role,content:t};per[b.id]=tokM(m);fixed+=per[b.id];(pastH?after:before).push(m);
-  }
-  const budget=Math.max(0,pr.ctx-pr.max);let room=budget-fixed;const kept=[];
+  const parts=sysParts(ch),sys={role:'system',content:parts.map(x=>x.text.trim()).join('\n\n')};
+  const per={};for(const x of parts)per[x.id]=tok(x.text)+4;
+  const fixed=tokM(sys),budget=Math.max(0,pr.ctx-pr.max);let room=budget-fixed;const kept=[];
   for(let i=all.length-1;i>=0;i--){const t=tokM(all[i]);if(t>room&&kept.length)break;kept.unshift(all[i]);room-=t}
   const histTok=kept.reduce((a,m)=>a+tokM(m),0);
-  return{msgs:[...before,...kept,...after],
+  return{msgs:[sys,...kept],parts,
     st:{fixed,histTok,kept:kept.length,total:all.length,budget,ctx:pr.ctx,max:pr.max,per,used:fixed+histTok}};
 }
 /* Claude: 맨 앞의 시스템 블록들은 system으로, 나머지 시스템 블록은 내 메시지로 합쳐요 */
@@ -761,7 +749,7 @@ async function send(){
   if(ctrl){ctrl.abort();return}
   const t=$('#in').value.trim();if(!t)return;
   if(!apiOk()){openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요');return}
-  const ch=chat()||newChat(null);
+  const ch=chat()||newChat();
   $('#in').value='';fit();
   if(!ch.charId&&ch.title==='새 대화')ch.title=t.replace(/\s+/g,' ').slice(0,24);
   ch.msgs.push({id:uid(),role:'user',sw:[t],i:0,error:''});
@@ -785,43 +773,6 @@ function shrink(url,max=256){return new Promise((res,rej)=>{
   im.onerror=()=>rej(new Error('img'));im.src=url;})}
 const latin1=a=>{let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return s};
 /* 실리태번 PNG 카드: tEXt 청크의 chara(v2) / ccv3(v3)에 base64 JSON이 들어 있음 */
-function pngCard(buf){
-  const u=new Uint8Array(buf),dv=new DataView(buf),found={};let p=8;
-  while(p+8<=u.length){
-    const len=dv.getUint32(p),type=latin1(u.subarray(p+4,p+8));
-    if(type==='tEXt'){const d=u.subarray(p+8,p+8+len),z=d.indexOf(0);if(z>0){const kw=latin1(d.subarray(0,z)).toLowerCase();if(kw==='chara'||kw==='ccv3')found[kw]=latin1(d.subarray(z+1))}}
-    if(type==='IEND')break;p+=12+len;
-  }
-  const t=found.ccv3||found.chara;if(!t)return null;
-  return JSON.parse(TD.decode(fromB(t.trim())));
-}
-function cardFrom(j){
-  const d=j&&j.data&&typeof j.data==='object'?j.data:j||{};
-  const c=fixChar({name:d.name||d.char_name,desc:d.description||d.char_persona,personality:d.personality,scenario:d.scenario||d.world_scenario,
-    first:d.first_mes||d.char_greeting,alts:d.alternate_greetings,examples:d.mes_example||d.example_dialogue,system:d.system_prompt,post:d.post_history_instructions,notes:d.creator_notes});
-  const cb=d.character_book,book=cb&&typeof cb==='object'?bookFrom(cb,c.name+' 로어북'):null;
-  return{c,book:book&&book.entries.length?book:null};
-}
-/* 로어북 읽기: 우리 내보내기 파일 · 실리태번 월드 인포 · 캐릭터 카드 속 character_book */
-function bookFrom(j,name){
-  if(j&&j.type==='pipi-lorebook'&&j.book){const b=j.book;return fixBook({...b,id:uid(),on:false,entries:(b.entries||[]).map(e=>({...e,id:uid()}))})}
-  const d=j||{},raw=Array.isArray(d.entries)?d.entries:d.entries&&typeof d.entries==='object'?Object.values(d.entries):[];
-  const es=raw.filter(e=>e&&typeof e==='object').map((e,i)=>({e,o:+(e.order??e.insertion_order??i)||0})).sort((a,b)=>a.o-b.o).map(({e})=>fixEntry({
-    name:str(e.comment)||str(e.name),keys:[].concat(e.keys||e.key||[]).filter(k=>typeof k==='string').join(', '),content:e.content,
-    on:e.enabled!==undefined?e.enabled!==false:!e.disable,constant:!!e.constant}));
-  return fixBook({name:str(d.name)||name,depth:d.scan_depth||d.scanDepth||4,entries:es});
-}
-async function importCard(f){
-  try{
-    const buf=await f.arrayBuffer(),u=new Uint8Array(buf);let j,av='';
-    if(u[0]===0x89&&u[1]===0x50&&u[2]===0x4e&&u[3]===0x47){j=pngCard(buf);if(!j)throw 0;try{av=await shrink(await readURL(f))}catch(e){}}
-    else j=JSON.parse(TD.decode(u));
-    const {c,book}=cardFrom(j);c.avatar=av;
-    if(book){S.books.push(book);c.book=book.id}
-    S.chars.unshift(c);save();view.edit=c.id;view.sub=null;renderPane();
-    toast('「'+c.name+'」 카드를 불러왔어요'+(book?' (로어북 '+book.entries.length+'개 항목도)':''));
-  }catch(e){toast('캐릭터 카드를 읽지 못했어요')}
-}
 const readJSON=async f=>JSON.parse(TD.decode(new Uint8Array(await f.arrayBuffer())));
 const baseName=f=>f.name.replace(/\.[^.]+$/,'');
 /* 파일로 내보내기: 폰에서는 공유 시트(파일에 저장), 아니면 다운로드 */
@@ -833,41 +784,9 @@ function download(name,obj){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
 const safeName=s=>(s||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,40)||'export';
-/* 실리태번 채팅 완성 프리셋을 우리 블록으로 옮겨요 */
-const ST_MAP={main:'main',charDescription:'char',charPersonality:'personality',scenario:'scenario',personaDescription:'persona',
-  worldInfoBefore:'world',worldInfoAfter:'world',dialogueExamples:'examples',chatHistory:'history',jailbreak:'post'};
-function fromST(j,name){
-  const P=Array.isArray(j.prompts)?j.prompts.filter(Boolean):[],po=Array.isArray(j.prompt_order)?j.prompt_order:[];
-  const ord=((po.find(x=>x&&x.character_id===100001)||po[po.length-1]||{}).order)||P.map(x=>({identifier:x.identifier,enabled:x.enabled!==false}));
-  const blocks=[];
-  for(const o of ord){if(!o)continue;const x=P.find(y=>y.identifier===o.identifier),k=ST_MAP[o.identifier],on=o.enabled!==false;
-    if(k)blocks.push({kind:k,on,role:x&&x.role,text:k==='main'||k==='post'?str(x&&x.content):''});
-    else if(x&&str(x.content).trim())blocks.push({kind:'custom',name:str(x.name)||o.identifier,on,role:x.role,text:x.content});
-  }
-  const sm={temp:'temperature',topP:'top_p',topK:'top_k',freq:'frequency_penalty',pres:'presence_penalty'},s={};
-  for(const k in sm){const v=j[sm[k]];if(typeof v!=='number')continue;
-    const neutral=(k==='topP'&&v>=1)||(k==='topK'&&v<=0)||((k==='freq'||k==='pres')&&v===0);s[k]={on:!neutral,v}}
-  return fixPreset({name:str(j.name)||name,ctx:j.openai_max_context,max:j.openai_max_tokens,s,blocks});
-}
-async function importPreset(f){
-  try{const j=await readJSON(f);let p;
-    if(j&&j.type==='pipi-preset'&&j.preset)p=fixPreset({...j.preset,id:uid(),blocks:(j.preset.blocks||[]).map(b=>({...b,id:uid()}))});
-    else if(j&&(Array.isArray(j.prompts)||'temperature' in j||'openai_max_context' in j))p=fromST(j,baseName(f));
-    else throw 0;
-    S.presets.push(p);save();view.edit=p.id;view.sub=null;renderPane();toast('「'+p.name+'」 프리셋을 불러왔어요');
-  }catch(e){toast('프리셋 파일을 읽지 못했어요')}
-}
-async function importBook(f){
-  try{const j=await readJSON(f);if(!j||typeof j!=='object')throw 0;
-    const src=j.type==='pipi-lorebook'?j:j.data&&j.data.character_book?j.data.character_book:j;
-    const b=bookFrom(src,baseName(f));if(!b.entries.length&&j.type!=='pipi-lorebook')throw 0;
-    S.books.push(b);save();view.edit=b.id;view.sub=null;renderPane();toast('「'+b.name+'」 로어북을 불러왔어요 ('+b.entries.length+'개 항목)');
-  }catch(e){toast('로어북 파일을 읽지 못했어요')}
-}
-
 /* =====================================================================
-   채팅 보조 기능 — 메모리(기억 노트) · 관계(관계도)
-   대화마다 따로 저장되고, 켜 두면 채팅 기록 바로 앞에 프롬프트로 들어가요.
+   채팅 보조 기능 — 이 대화 메모(기억 노트)
+   대화마다 따로 저장되고, 켜 두면 기본 지시 뒤 system에 같이 들어가요.
    ===================================================================== */
 /* ---------- 그림 아이콘 (이모지 대신 직접 그린 SVG) ---------- */
 const CATI={
@@ -936,7 +855,6 @@ const TEXI={
 const CATS=[{k:'사건',e:'book',c:'#9cc8ff'},{k:'약속',e:'promise',c:'#ffd08a'},{k:'비밀',e:'secret',c:'#c9adff'},{k:'감정',e:'heart',c:'#ffa3c7'},{k:'정보',e:'pin',c:'#9fe3c0'},{k:'기타',e:'spark',c:'#dcdcea'}];
 const catOf=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const PASTEL=['#ffc6dd','#ffd6b8','#fff0a8','#c9f0c2','#bfe6ff','#d6c8ff','#f3c6ff','#e6e6ef'];
-const QTAGS=['소꿉친구','친구','연인','짝사랑','썸','가족','남매','동료','라이벌','원수','보호자','주종','스승','비밀 공유','신뢰','경계'];
 const AUXI={
   aux:'<svg viewBox="0 0 24 24"><path d="M12 3.5c.6 3.9 2.3 5.6 6 6.2-3.7.6-5.4 2.3-6 6.2-.6-3.9-2.3-5.6-6-6.2 3.7-.6 5.4-2.3 6-6.2z"/><path d="M18.5 15.5c.25 1.3.8 1.85 2 2.1-1.2.25-1.75.8-2 2.1-.25-1.3-.8-1.85-2-2.1 1.2-.25 1.75-.8 2-2.1z"/></svg>',
   mem:'<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A1.5 1.5 0 0 1 18 5v15.5l-6-3.6-6 3.6V5A1.5 1.5 0 0 1 6 3.5z"/><path d="M12 13.2s-2.8-1.6-2.8-3.4a1.4 1.4 0 0 1 2.8-.4 1.4 1.4 0 0 1 2.8.4c0 1.8-2.8 3.4-2.8 3.4z"/></svg>',
@@ -946,16 +864,8 @@ const AUXI={
 };
 const fixCard=c=>({id:str(c.id)||uid(),cat:catOf(c.cat).k,title:str(c.title),text:str(c.text)});
 const fixMem=m=>{m=m||{};return{on:!!m.on,notes:str(m.notes),cards:Array.isArray(m.cards)?m.cards.filter(Boolean).map(fixCard):[]}};
-const fixPerson=p=>({id:str(p.id)||uid(),name:str(p.name)||'이름 없음',icon:FACES.includes(p.icon)?p.icon:OLD_FACE[p.icon]||FACES[0],color:PASTEL.includes(p.color)?p.color:PASTEL[0]});
-const fixLink=l=>({id:str(l.id)||uid(),from:str(l.from),to:str(l.to),aff:Math.round(num(l.aff,0,-100,100)),tags:Array.isArray(l.tags)?l.tags.filter(t=>typeof t==='string'&&t.trim()).map(t=>t.trim().slice(0,20)):[],note:str(l.note)});
-function fixRel(r){r=r||{};const people=Array.isArray(r.people)?r.people.filter(Boolean).map(fixPerson):[],ids=new Set(people.map(p=>p.id));
-  return{on:!!r.on,people,links:Array.isArray(r.links)?r.links.filter(Boolean).map(fixLink).filter(l=>ids.has(l.from)&&ids.has(l.to)&&l.from!==l.to):[]}}
 const fixAux=a=>{a=a||{};const g=x=>({sys:str(x&&x.sys),upd:str(x&&x.upd)});return{mem:g(a.mem),rel:g(a.rel)}};
-const M=ch=>ch.mem||(ch.mem=fixMem()),R=ch=>ch.rel||(ch.rel=fixRel());
-const affEN=a=>a>=80?'deep affection':a>=50?'fond':a>=20?'slightly fond':a>-20?'neutral':a>-50?'uneasy':a>-80?'hostile':'hatred';
-const affWord=a=>a>=80?'깊은 애정':a>=50?'호감':a>=20?'조금 호감':a>-20?'보통':a>-50?'불편함':a>-80?'적대':'증오';
-const pName=(r,id)=>{const p=r.people.find(x=>x.id===id);return p?p.name:'?'};
-
+const M=ch=>ch.mem||(ch.mem=fixMem());
 /* ---------- 프롬프트에 들어가는 글 ---------- */
 function memText(ch){
   const m=M(ch);if(!m.on)return '';
@@ -963,13 +873,6 @@ function memText(ch){
   if(!m.notes.trim()&&!cards.length)return '';
   return['[Memory Notes — important things that have happened in this conversation so far]',m.notes.trim(),cards.join('\n'),S.aux.mem.sys.trim()].filter(Boolean).join('\n');
 }
-function relText(ch){
-  const r=R(ch);if(!r.on||!r.links.length)return '';
-  const lines=r.links.map(l=>'• '+pName(r,l.from)+' → '+pName(r,l.to)+': affinity '+l.aff+' ('+affEN(l.aff)+')'+(l.tags.length?' · '+l.tags.join(', '):'')+(l.note.trim()?' · '+l.note.trim():''));
-  return['[Relationship Map — how the person on the left of the arrow feels about the person on the right]',lines.join('\n'),S.aux.rel.sys.trim()].filter(Boolean).join('\n');
-}
-const auxMsgs=ch=>ch?[memText(ch),relText(ch),plText(ch)].filter(Boolean).map(t=>({role:'system',content:t})):[];
-
 /* ---------- 입력창 왼쪽 ✦ 버튼과 작은 창 ---------- */
 function auxPop(open){
   const p=$('#auxp'),b=$('#aux'),ch=chat();
@@ -979,18 +882,17 @@ function auxPop(open){
   if(open)drawAuxPop();
 }
 function drawAuxPop(){
-  const ch=chat();if(!ch)return;const m=M(ch),r=R(ch),p=PL(ch),n=p.lists.reduce((a,l)=>a+l.songs.length,0);
-  const row=(k,label,info,obj)=>h('div',{class:'axr'},
-    h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);k==='music'?openPl():openMenu(k)}},h('span',{class:'axi '+k}),h('span',{class:'tx'},h('b',{text:label}),h('small',{text:info}))),
-    SW(obj.on,v=>{obj.on=v;save();auxDot()},label+' 프롬프트에 넣기'));
+  const ch=chat();if(!ch)return;const m=M(ch);
   const ic=$('#auxp');ic.replaceChildren(
-    row('mem','메모리','카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':''),m),
-    row('rel','관계',r.people.length+'명 · 관계 '+r.links.length+'개',r),
-    row('music','플리',p.lists.length?'카세트 '+p.lists.length+'개 · '+n+'곡':'카세트 만들기',p),
-    h('p',{class:'axn',text:'켜 두면 AI에게 같이 보내요'}));
-  ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.rel').innerHTML=AUXI.rel;ic.querySelector('.axi.music').innerHTML=MI.note;
+    h('div',{class:'axr'},
+      h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('mem')}},h('span',{class:'axi mem'}),h('span',{class:'tx'},h('b',{text:'이 대화 메모'}),h('small',{text:'카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':'')}))),
+      SW(m.on,v=>{m.on=v;save();auxDot()},'이 대화 메모 프롬프트에 넣기')),
+    h('div',{class:'axr'},
+      h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('peek')}},h('span',{class:'axi peek'}),h('span',{class:'tx'},h('b',{text:'보내는 내용 보기'}),h('small',{text:'AI에게 지금 무엇이 가는지 그대로 봐요'})))),
+    h('p',{class:'axn',text:'메모를 켜 두면 AI에게 같이 보내요'}));
+  ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.peek').innerHTML=ICON.eye;
 }
-function auxDot(){const ch=chat();$('#aux').classList.toggle('lit',!!ch&&(M(ch).on||R(ch).on||PL(ch).on))}
+function auxDot(){const ch=chat();$('#aux').classList.toggle('lit',!!ch&&M(ch).on)}
 
 /* ---------- 공용: 시트 윗줄 (켜기 스위치 · AI 업데이트 · 설정) ---------- */
 function auxHead(kind,obj){
@@ -1002,23 +904,23 @@ function auxHead(kind,obj){
     ib('set','설정',()=>{view.edit='set';renderPane()}));
 }
 function auxSettings(kind){
-  const o=S.aux[kind],what=kind==='mem'?'기억 노트':'관계도';
+  const o=S.aux[kind],what='이 대화 메모';
   return{title:what+' 설정',body:[
     fld(what+'와 함께 보낼 지시',o,'sys',{multi:1,rows:5,ph:kind==='mem'?'예: 기억 노트의 일을 자연스럽게 떠올리며 말해. 비밀은 쉽게 밝히지 마.':'예: 관계와 호감도에 맞게 말투와 거리감을 바꿔. 호감도가 낮으면 퉁명스럽게.'}),
     fld('AI 업데이트할 때 지시',o,'upd',{multi:1,rows:5,ph:kind==='mem'?'예: 감정 변화는 꼭 감정 카드로 남겨줘. 사소한 잡담은 빼.':'예: 호감도는 한 번에 20 이상 바꾸지 마. 태그는 두 개까지만.'}),
-    NOTE('이 설정은 모든 대화에 같이 적용돼요. '+what+' 내용 자체는 대화마다 따로예요.')]};
+    NOTE('이 설정은 모든 대화에 같이 적용돼요. 메모 내용 자체는 대화마다 따로예요.')]};
 }
 
 /* ---------- 메모리 (기억 노트) ---------- */
 let memFilter='';
 function paneMem(){
-  const ch=chat();if(!ch)return{title:'메모리',body:[NOTE('열린 대화가 없어요.')]};
+  const ch=chat();if(!ch)return{title:'이 대화 메모',body:[NOTE('열린 대화가 없어요.')]};
   const m=M(ch);
   if(view.edit==='set')return auxSettings('mem');
   if(view.edit==='upd')return updPane('mem');
   if(view.edit){const c=m.cards.find(x=>x.id===view.edit);if(c)return cardEd(m,c);view.edit=null}
   const list=m.cards.filter(c=>!memFilter||c.cat===memFilter);
-  return{title:'메모리',body:[
+  return{title:'이 대화 메모',body:[
     auxHead('mem',m),
     fld('자유 메모',m,'notes',{multi:1,rows:4,ph:'아무거나 적어 둬요. 켜 두면 AI도 같이 봐요.'}),
     SEC('기억 카드'),
@@ -1037,89 +939,6 @@ function cardEd(m,c){
     fld('제목',c,'title',{ph:'예: 별빛 축제에서 약속함',after:()=>{$('#dt').textContent=c.title||'카드'}}),
     fld('내용',c,'text',{multi:1,rows:6,ph:'자세한 내용'}),
     h('div',{class:'tools'},BTN('카드 삭제',()=>{if(confirm('이 카드를 지울까요?')){m.cards.splice(m.cards.indexOf(c),1);save();view.edit=null;renderPane()}},1))]};
-}
-
-/* ---------- 관계 (관계도) ---------- */
-function relMap(r){
-  const W=320,H=r.people.length>4?300:250,cx=W/2,cy=H/2-6,n=r.people.length,rad=n<=1?0:n===2?95:Math.min(110,H/2-46);
-  const pos={};r.people.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n+(n===2?Math.PI/2:0);pos[p.id]=[cx+rad*Math.cos(a),cy+rad*Math.sin(a)]});
-  const has=(a,b)=>r.links.some(l=>l.from===a&&l.to===b);
-  let lines='',marks='';
-  for(const l of r.links){const A=pos[l.from],B=pos[l.to];if(!A||!B)continue;
-    const dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,off=has(l.to,l.from)?16:0;
-    const sx=A[0]+ux*30,sy=A[1]+uy*30,ex=B[0]-ux*32,ey=B[1]-uy*32,mx=(sx+ex)/2-uy*off*2,my=(sy+ey)/2+ux*off*2;
-    const pos_=l.aff>=0,w=(1.6+Math.abs(l.aff)/40).toFixed(1),col=pos_?'var(--rl-pos)':'var(--rl-neg)';
-    lines+='<path d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+'Q'+mx.toFixed(1)+' '+my.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1)+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"'+(pos_?'':' stroke-dasharray="5 5"')+' marker-end="url(#rl-ar'+(pos_?'p':'n')+')" opacity="'+(0.55+Math.abs(l.aff)/250).toFixed(2)+'"/>';
-    const tx=(sx+2*mx+ex)/4,ty=(sy+2*my+ey)/4;
-    marks+='<g class="rl-mk" data-l="'+escA(l.id)+'" role="button" tabindex="0" aria-label="'+escA(pName(r,l.from)+'에서 '+pName(r,l.to)+' 관계 편집')+'"><circle cx="'+tx.toFixed(1)+'" cy="'+ty.toFixed(1)+'" r="13" class="rl-bub"/>'+heartSVG(l.aff).replace('<svg ','<svg x="'+(tx-9).toFixed(1)+'" y="'+(ty-9).toFixed(1)+'" width="18" height="18" style="width:18px;height:18px" ')+'</g>';
-  }
-  const nodes=r.people.map(p=>{const[x,y]=pos[p.id];return '<g class="rl-nd" data-p="'+escA(p.id)+'" role="button" tabindex="0" aria-label="'+escA(p.name)+' 편집"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="28" fill="'+mixHex(p.color,'#ffffff',.6)+'" class="rl-face"/>'+faceSVG(p.icon,p.color).replace('<svg ','<svg x="'+(x-25).toFixed(1)+'" y="'+(y-26).toFixed(1)+'" width="50" height="50" style="width:50px;height:50px" ')+'<text x="'+x.toFixed(1)+'" y="'+(y+45).toFixed(1)+'" text-anchor="middle" class="rl-name">'+esc(p.name.slice(0,8))+'</text></g>'}).join('');
-  const box=h('div',{class:'rl-map'});
-  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="관계도"><defs>'+
-    '<marker id="rl-arp" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--rl-pos)"/></marker>'+
-    '<marker id="rl-arn" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--rl-neg)"/></marker></defs>'+
-    lines+nodes+marks+'</svg>';
-  const go=e=>{const g=e.target.closest('[data-p],[data-l]');if(!g)return;view.edit=(g.dataset.p?'p:'+g.dataset.p:'l:'+g.dataset.l);renderPane()};
-  box.onclick=go;box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}};
-  return box;
-}
-function face(p,cls){const e=h('span',{class:'face'+(cls?' '+cls:''),style:'background:'+mixHex(p.color,'#ffffff',.6),'aria-hidden':'true'});e.innerHTML=faceSVG(p.icon,p.color);return e}
-function linkCard(r,l){
-  const a=r.people.find(p=>p.id===l.from),b=r.people.find(p=>p.id===l.to);
-  return h('button',{type:'button',class:'rcard',onclick:()=>{view.edit='l:'+l.id;renderPane()}},
-    h('span',{class:'rc-top'},face(a),h('b',{text:a.name}),h('i',{class:'rc-ar',text:'→'}),face(b),h('b',{text:b.name})),
-    h('span',{class:'aff'+(l.aff<0?' neg':'')},h('i',{style:'width:'+Math.abs(l.aff)+'%'}),h('em',{},hIco(l.aff),l.aff+' · '+affWord(l.aff))),
-    l.tags.length?h('span',{class:'chips sm'},l.tags.map(t=>h('i',{class:'chip on',text:'#'+t}))):null,
-    l.note.trim()?h('small',{text:l.note.trim()}):null);
-}
-function paneRel(){
-  const ch=chat();if(!ch)return{title:'관계',body:[NOTE('열린 대화가 없어요.')]};
-  const r=R(ch);
-  if(view.edit==='set')return auxSettings('rel');
-  if(view.edit==='upd')return updPane('rel');
-  if(view.edit&&view.edit.startsWith('p:')){const p=r.people.find(x=>x.id===view.edit.slice(2));if(p)return personEd(r,p)}
-  if(view.edit&&view.edit.startsWith('l:')){const l=r.links.find(x=>x.id===view.edit.slice(2));if(l)return linkEd(r,l)}
-  view.edit=null;
-  const c=charOf(ch),pe=persona(),names=new Set(r.people.map(p=>p.name));
-  const addP=(name,pref)=>{const used=new Set(r.people.map(x=>x.icon)),icon=pref&&!used.has(pref)?pref:FACES.find((f,i)=>!used.has(f)&&i%3===r.people.length%3)||FACES.find(f=>!used.has(f))||FACES[0];
-    const p=fixPerson({name,icon,color:PASTEL[(r.people.length*3+1)%PASTEL.length]});r.people.push(p);save();return p};
-  return{title:'관계',body:[
-    auxHead('rel',r),
-    r.people.length?relMap(r):h('div',{class:'rl-empty'},h('span',{class:'rl-pair'},face({icon:'bun',color:'#ffc6dd'},'lg'),face({icon:'cat',color:'#bfe6ff'},'lg')),h('p',{text:'아직 아무도 없어요. 아래에서 사람을 추가해 봐요!'})),
-    SEC('사람'),
-    h('div',{class:'chips'},r.people.map(p=>h('button',{type:'button',class:'pchip',onclick:()=>{view.edit='p:'+p.id;renderPane()}},face(p,'sm'),p.name)),
-      c&&!names.has(c.name)?h('button',{type:'button',class:'chip add',text:'+ '+c.name,onclick:()=>{addP(c.name,'cat');renderPane()}}):null,
-      !names.has(uname())?h('button',{type:'button',class:'chip add',text:'+ '+uname(),onclick:()=>{addP(uname(),'bun');renderPane()}}):null,
-      h('button',{type:'button',class:'chip add',text:'+ 새 사람',onclick:()=>{const p=addP('');p.name='';view.edit='p:'+p.id;renderPane()}})),
-    SEC('관계'),
-    r.people.length>=2?h('div',{class:'tools'},BTN('+ 관계 추가',()=>{const l=fixLink({from:r.people[0].id,to:r.people[1].id,aff:30});r.links.push(l);save();view.edit='l:'+l.id;renderPane()})):NOTE('사람이 두 명 이상 있어야 관계를 이을 수 있어요.'),
-    r.links.length?h('div',{class:'cards'},r.links.map(l=>linkCard(r,l))):null]};
-}
-function personEd(r,p){
-  return{title:p.name||'새 사람',body:[
-    h('div',{class:'pbig'},face(p,'lg')),
-    fld('이름',p,'name',{ph:'예: 루나',after:()=>{$('#dt').textContent=p.name||'새 사람'}}),
-    h('div',{class:'f'},h('span',{text:'얼굴'}),h('div',{class:'faces'},FACE_KINDS.map(([f,n])=>{const b=h('button',{type:'button',class:'fpick'+(p.icon===f?' on':''),'aria-label':n,title:n,onclick:()=>{p.icon=f;save();renderPane()}});b.innerHTML=faceSVG(f,p.color);return b}))),
-    h('div',{class:'f'},h('span',{text:'색'}),h('div',{class:'faces'},PASTEL.map(c=>h('button',{type:'button',class:'cpick'+(p.color===c?' on':''),style:'background:'+c,'aria-label':'색 '+c,onclick:()=>{p.color=c;save();renderPane()}})))),
-    h('div',{class:'tools'},BTN('사람 삭제',()=>{if(confirm('「'+(p.name||'이 사람')+'」을 지울까요? 이어진 관계도 같이 지워져요.')){r.people.splice(r.people.indexOf(p),1);
-      r.links=r.links.filter(l=>l.from!==p.id&&l.to!==p.id);save();view.edit=null;renderPane()}},1))]};
-}
-function linkEd(r,l){
-  const sel=(key,label)=>{const s=h('select',{'aria-label':label},r.people.map(p=>h('option',{value:p.id,text:p.name})));s.value=l[key];
-    s.onchange=()=>{l[key]=s.value;if(l.from===l.to){toast('자기 자신과는 이을 수 없어요');l[key]=key==='from'?r.people.find(p=>p.id!==l.to).id:r.people.find(p=>p.id!==l.from).id}save();renderPane()};return s};
-  const tagIn=h('input',{type:'text',placeholder:'태그 쓰고 추가',enterkeyhint:'done'});
-  const addTag=t=>{t=t.trim().replace(/^#/,'').slice(0,20);if(t&&!l.tags.includes(t)){l.tags.push(t);save();renderPane()}};
-  tagIn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag(tagIn.value)}};
-  return{title:pName(r,l.from)+' → '+pName(r,l.to),body:[
-    h('div',{class:'lsel'},sel('from','누가'),h('span',{class:'rc-ar',text:'→'}),sel('to','누구를')),
-    NOTE('화살표 왼쪽 사람이 오른쪽 사람을 어떻게 생각하는지예요. 반대 방향은 관계를 하나 더 만들면 돼요.'),
-    SL('호감도',()=>l.aff,v=>{l.aff=v},{min:-100,max:100,step:5,fmt:v=>v+' · '+affWord(v)}),
-    h('div',{class:'f'},h('span',{text:'태그'}),
-      l.tags.length?h('div',{class:'chips'},l.tags.map(t=>h('button',{type:'button',class:'chip on','aria-label':t+' 태그 지우기',onclick:()=>{l.tags.splice(l.tags.indexOf(t),1);save();renderPane()}},'#'+t+' ✕'))):null,
-      h('div',{class:'tagadd'},tagIn,BTN('추가',()=>addTag(tagIn.value),1)),
-      h('div',{class:'chips'},QTAGS.filter(t=>!l.tags.includes(t)).map(t=>h('button',{type:'button',class:'chip',text:'+ '+t,onclick:()=>addTag(t)})))),
-    fld('메모',l,'note',{multi:1,rows:3,ph:'예: 어릴 때 구해준 일 때문에 은근히 신경 씀'}),
-    h('div',{class:'tools'},BTN('관계 삭제',()=>{if(confirm('이 관계를 지울까요?')){r.links.splice(r.links.indexOf(l),1);save();view.edit=null;renderPane()}},1))]};
 }
 
 /* ---------- AI 업데이트 (버튼 눌렀을 때만) ---------- */
@@ -1147,25 +966,17 @@ async function aiUpdate(kind){
   const ctx=transcript(ch,limit),extra=S.aux[kind].upd.trim();let sys;
   if(kind==='mem'){
     const m=M(ch);
-    sys=['You are an assistant that organizes the memory of a roleplay conversation. Read the conversation below and record, as cards, what must be remembered to continue the story.',
+    sys=['You are an assistant that organizes the memory of a private conversation between Pipi and her AI. Read the conversation below and record, as cards, what must be remembered to carry the conversation forward.',
       'Each card\'s "cat" must be exactly one of these Korean values: '+CATS.map(c=>c.k).join(', ')+' (사건=event, 약속=promise, 비밀=secret, 감정=feeling, 정보=info, 기타=other).',
       'Existing cards: '+JSON.stringify(m.cards.map(c=>({id:c.id,cat:c.cat,title:c.title,text:c.text}))),
       'Rules: Do not recreate anything that already exists. Put only cards whose content changed into "edit" with their id, and new cards into "add". Keep titles short and text to one or two specific sentences. Never invent events that are not in the conversation. Write titles and text in the conversation\'s language (usually Korean).',
       extra?'Additional instruction: '+extra:'',
       'Reply with JSON only, no explanation: {"add":[{"cat":"사건","title":"…","text":"…"}],"edit":[{"id":"…","cat":"…","title":"…","text":"…"}]}'].filter(Boolean).join('\n\n');
-  }else{
-    const r=R(ch);
-    sys=['You are an assistant that tracks relationships between characters in a roleplay conversation. Read the conversation below and update the relationship map.',
-      'People (use only these exact names): '+JSON.stringify(r.people.map(p=>p.name)),
-      'Current relationships: '+JSON.stringify(r.links.map(l=>({from:pName(r,l.from),to:pName(r,l.to),aff:l.aff,tags:l.tags,note:l.note}))),
-      'Rules: Each link is directional — how "from" feels about "to". "aff" is an integer from -100 to 100. "tags" are 1–3 short tags of one or two words describing the relationship (e.g. 소꿉친구, 짝사랑, 라이벌, 비밀 공유). "note" is one sentence. Include only relationships that changed or newly appeared in the conversation. Never invent anything without evidence in the conversation. Write tags and notes in the conversation\'s language (usually Korean).',
-      extra?'Additional instruction: '+extra:'',
-      'Reply with JSON only, no explanation: {"links":[{"from":"name","to":"name","aff":40,"tags":["…"],"note":"…"}]}'].filter(Boolean).join('\n\n');
   }
   try{
     const out=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'[Conversation]\n'+ctx+'\n\nBased on the conversation above, output JSON only.'}],Math.max(pr.max,2048)));
     if(!pend||pend.chatId!==ch.id)return;
-    pend.items=kind==='mem'?memItems(M(ch),out):relItems(R(ch),out);pend.loading=false;
+    pend.items=memItems(M(ch),out);pend.loading=false;
   }catch(e){
     if(!pend)return;pend=null;view.edit=null;
     if(e.name!=='AbortError')toast(e.ok?e.message:'연결하지 못했어요. 네트워크나 API 설정을 확인해 주세요.',3500);
@@ -1181,19 +992,9 @@ function memItems(m,o){
     it.push({ok:true,tag:'고침',head:'['+n.cat+'] '+(n.title||c.title),detail:n.text,apply:()=>Object.assign(c,n)})}
   return it;
 }
-function relItems(r,o){
-  const it=[],byName=n=>r.people.find(p=>p.name.trim()===str(n).trim());
-  for(const x of Array.isArray(o.links)?o.links:[]){if(!x)continue;const a=byName(x.from),b=byName(x.to);if(!a||!b||a===b)continue;
-    const n=fixLink({from:a.id,to:b.id,aff:x.aff,tags:x.tags,note:x.note}),old=r.links.find(l=>l.from===a.id&&l.to===b.id);
-    if(old&&old.aff===n.aff&&old.tags.join()===n.tags.join()&&old.note===n.note)continue;
-    it.push({ok:true,tag:old?'바뀜':'새 관계',head:a.name+' → '+b.name,
-      detail:'호감도 '+(old&&old.aff!==n.aff?old.aff+' → ':'')+n.aff+(n.tags.length?' · #'+n.tags.join(' #'):'')+(n.note?'\n'+n.note:''),
-      apply:()=>{if(old)Object.assign(old,{aff:n.aff,tags:n.tags,note:n.note||old.note});else r.links.push(n)}})}
-  return it;
-}
 function updPane(kind){
   const what=kind==='mem'?'메모리':'관계';
-  if(!pend||pend.kind!==kind||pend.chatId!==S.cur){view.edit=null;return kind==='mem'?paneMem():paneRel()}
+  if(!pend||pend.kind!==kind||pend.chatId!==S.cur){view.edit=null;return paneMem()}
   if(pend.loading)return{title:'AI가 읽는 중',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'대화를 읽고 '+what+'를 정리하고 있어요…'})),
     h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pend=null;view.edit=null;renderPane()},1))]};
   if(!pend.items.length)return{title:'업데이트',body:[NOTE('새로 바꿀 게 없대요! 대화가 더 쌓이면 다시 눌러 봐요.'),h('div',{class:'tools'},BTN('돌아가기',()=>{pend=null;view.edit=null;renderPane()}))]};
@@ -1218,7 +1019,7 @@ async function makeBackup(){
     const sl=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(bk.pw,sl);
     const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TE.encode(JSON.stringify(d))));
     const day=new Date().toISOString().slice(0,10);
-    download('PiPi 백업 '+day+'.json',{type:'pipi-backup',v:1,at:Date.now(),keys:bk.keys,s:toB(sl),i:toB(iv),c:toB(c)});
+    download('PiPi AI 백업 '+day+'.json',{type:'pipi-ai-backup',v:1,at:Date.now(),keys:bk.keys,s:toB(sl),i:toB(iv),c:toB(c)});
     bk.pw=bk.pw2='';toast('백업 파일을 만들었어요. 비밀번호는 꼭 기억해 둬요!',3500);
   }catch(e){toast('백업을 만들지 못했어요')}
   bk.busy=false;renderPane();
@@ -1226,12 +1027,12 @@ async function makeBackup(){
 async function restoreBackup(){
   if(!bk.file){toast('백업 파일을 먼저 골라 주세요');return}
   bk.busy=true;renderPane();let d;
-  try{const j=await readJSON(bk.file);if(!j||j.type!=='pipi-backup')throw 1;
+  try{const j=await readJSON(bk.file);if(!j||j.type!=='pipi-ai-backup')throw 1;
     const k=await derive(bk.ipw,fromB(j.s));d=JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB(j.i)},k,fromB(j.c))));
-  }catch(e){bk.busy=false;renderPane();toast(e===1?'PiPi 백업 파일이 아니에요':'비밀번호가 틀렸거나 파일이 망가졌어요',3000);return}
+  }catch(e){bk.busy=false;renderPane();toast(e===1?'PiPi AI 백업 파일이 아니에요':'비밀번호가 틀렸거나 파일이 망가졌어요',3000);return}
   bk.busy=false;
-  const n=(d.chats||[]).length,c=(d.chars||[]).length;
-  if(!confirm('백업으로 바꿀까요? 지금 있는 대화·캐릭터·설정이 전부 백업 내용(대화 '+n+'개, 캐릭터 '+c+'명)으로 바뀌어요.')){renderPane();return}
+  const n=(d.chats||[]).length;
+  if(!confirm('백업으로 바꿀까요? 지금 있는 대화·메모·설정이 전부 백업 내용(대화 '+n+'개)으로 바뀌어요.')){renderPane();return}
   const keep=S.cfg.keys,keepS=S.cfg.servers;mpStop();
   S=d&&d.v===3?norm(d):fresh(d||{});
   for(const p in keep)if(!S.cfg.keys[p])S.cfg.keys[p]=keep[p];
@@ -1244,7 +1045,7 @@ async function restoreBackup(){
 function paneBackup(){
   const pw=(label,key,ph)=>{const i=h('input',{type:'password',autocomplete:'new-password',placeholder:ph||null});i.value=bk[key];i.oninput=()=>{bk[key]=i.value};return h('label',{class:'f'},h('span',{text:label}),i)};
   return{body:[
-    NOTE('대화·캐릭터·페르소나·로어북·프리셋·메모리·관계도·플리·테마를 파일 하나로 저장해요. 플리는 목록과 노래 이름만 담기고, 노래 파일은 용량이 커서 빠져요. 파일은 백업 비밀번호로 잠겨서, 비밀번호 없이는 아무도 못 열어요. 폰을 바꾸거나 데이터가 지워졌을 때 되살릴 수 있어요.'),
+    NOTE('대화·메모·설정·테마를 파일 하나로 저장해요. 파일은 백업 비밀번호로 잠겨서, 비밀번호 없이는 아무도 못 열어요. 폰을 바꾸거나 데이터가 지워졌을 때 되살릴 수 있어요. (롤플 앱 RIRI의 백업 파일과는 서로 섞이지 않아요)'),
     SEC('백업 만들기'),
     pw('백업 비밀번호','pw','4자 이상'),pw('비밀번호 확인','pw2'),
     SWROW('API 키도 넣기',bk.keys?'파일에 API 키도 같이 담아요':'API 키는 빼고 담아요 (더 안전해요)',bk.keys,v=>{bk.keys=v;renderPane()}),
@@ -1258,19 +1059,19 @@ function paneBackup(){
 
 /* ---------- 메뉴 ---------- */
 const dlg=$('#dlg');
-const TABS=[['chats','대화'],['chars','캐릭터'],['personas','페르소나'],['books','로어북'],['favs','즐겨찾기']];
+const TABS=[['chats','대화']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
-const SOLO={api:'API',presets:'프롬프트',theme:'테마',settings:'설정',mem:'메모리',rel:'관계',music:'플리'};
-function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab||(view.tab in SOLO?'chats':view.tab)||'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
+const SOLO={chats:'대화',me:'나의 AI',api:'API',theme:'테마',settings:'설정',mem:'이 대화 메모',peek:'보내는 내용'};
+function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab in SOLO?tab:'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,chars:paneChars,personas:panePersonas,presets:panePresets,books:paneBooks,favs:paneFavs,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,rel:paneRel,music:paneMusic})[view.tab]();
+  const r=({chats:paneChats,me:paneMe,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,peek:panePeek})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
   pane.dataset.v=view.tab+'|'+view.edit+'|'+view.sub;pane.scrollTop=keep;
-  nav.set(view.tab==='mem'||view.tab==='rel'||view.tab==='music'?'home':solo?view.tab:'menu');
+  nav.set(view.tab==='mem'||view.tab==='peek'?'home':view.tab);
 }
 const BTN=(t,f,ghost)=>h('button',{class:'btn sm'+(ghost?' ghost':''),type:'button',text:t,onclick:f});
 const AB=(t,f,cls)=>h('button',{class:'ab'+(cls?' '+cls:''),type:'button',text:t,onclick:f});
@@ -1308,1115 +1109,76 @@ function SL(label,get,set,o={}){
   row.r=r;row.head=head;row.v=v;return row;
 }
 
+function paneMe(){
+  return{body:[
+    h('div',{class:'pyghd'},h('h3',{text:'나의 AI'}),h('p',{text:'이름 받는 날과 자기소개는 다음 판에서 열려요.'})),
+    NOTE('지금은 모든 대화에 기본 지시만 가요. 무엇이 가는지는 아래에서 그대로 볼 수 있어요.'),
+    h('div',{class:'tools'},BTN('보내는 내용 보기',()=>{view={tab:'peek',edit:null,sub:null};renderPane()}))]};
+}
+function panePeek(){
+  const ch=chat(),pr=preset(),a=assemble(ch,undefined,pr);
+  const box=(label,t)=>{const ta=h('textarea',{rows:Math.min(14,Math.max(4,t.split('\n').length+1)),readonly:true,spellcheck:'false','aria-label':label});ta.value=t;return h('label',{class:'f'},h('span',{text:label}),ta)};
+  return{body:[
+    NOTE('다음 메시지를 보내면 AI에게 이 순서대로 가요. 이 기기에서 앱이 만든 그대로예요. 토큰 수는 어림이에요.'),
+    h('p',{class:'note',text:'고정 약 '+kfmt(a.st.fixed)+' + 대화 약 '+kfmt(a.st.histTok)+' 토큰 · 대화 '+a.st.kept+'/'+a.st.total+'개 · 맥스 컨텍스트 '+kfmt(pr.ctx)+' · 응답 길이 '+kfmt(pr.max)}),
+    a.parts.map((x,i)=>box((i+1)+'. '+x.name+' · 약 '+kfmt(tok(x.text))+' 토큰',x.text)),
+    h('div',{class:'f'},h('span',{text:(a.parts.length+1)+'. 대화 기록'}),
+      NOTE(ch?(a.st.total?'최근 메시지 '+a.st.kept+'개가 가요'+(a.st.kept<a.st.total?' (오래된 '+(a.st.total-a.st.kept)+'개는 맥스 컨텍스트를 넘어서 빠져요)':'')+'.':'아직 메시지가 없어요.'):'열린 대화가 없어요. 새 대화에서는 기록 없이 시작해요.'))]};
+}
 function paneChats(){
   const L=[...S.chats].sort((a,b)=>b.updated-a.updated);
   return{body:[
-    h('div',{class:'tools'},BTN('+ 새 대화',()=>{const ch=chat();newChat(ch?ch.charId:null);dlg.close()})),
-    L.length?h('div',{class:'list'},L.map(ch=>{const c=charOf(ch);
+    h('div',{class:'tools'},BTN('+ 새 대화',()=>{newChat();dlg.close()})),
+    L.length?h('div',{class:'list'},L.map(ch=>{
       return h('div',{class:'it'+(ch.id===S.cur?' on':'')},
-        h('button',{class:'main',type:'button',onclick:()=>{S.cur=ch.id;dlg.close()}},avatarEl(c||{name:ch.title},40),
-          h('span',{class:'tx'},h('b',{text:ch.title}),h('small',{text:(c?c.name+' · ':'')+'메시지 '+ch.msgs.length+' · '+when(ch.updated)}))),
-        favBtn(ch,'「'+ch.title+'」'),
+        h('button',{class:'main',type:'button',onclick:()=>{S.cur=ch.id;dlg.close()}},avatarEl({name:ch.title},40),
+          h('span',{class:'tx'},h('b',{text:ch.title}),h('small',{text:'메시지 '+ch.msgs.length+' · '+when(ch.updated)}))),
         AB('이름',()=>{const n=prompt('대화 이름',ch.title);if(n&&n.trim()){ch.title=n.trim();save();renderPane()}}),
         AB('삭제',()=>{if(ctrl&&ch.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');if(confirm('「'+ch.title+'」 대화를 지울까요? 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(ch),1);if(S.cur===ch.id)S.cur=null;save();if(mp.list&&!mpList())mpStop();sndTidy();renderPane()}},'del'))})):
     h('p',{class:'note',text:'아직 대화가 없어요.'})]};
 }
 
-function paneChars(){
-  if(view.edit==='pyg')return panePyg();
-  if(view.edit==='tr')return paneTr();
-  if(view.edit){const c=S.chars.find(x=>x.id===view.edit);if(c)return{title:c.name||'캐릭터',body:charEd(c)};view.edit=null}
-  return{body:[
-    h('div',{class:'tools'},BTN('+ 새 캐릭터',()=>{const c=fixChar({name:'새 캐릭터'});S.chars.unshift(c);save();view.edit=c.id;view.sub=null;renderPane()}),
-      BTN('피그말리온',()=>{view.edit='pyg';view.sub=null;renderPane()}),
-      BTN('카드 불러오기',()=>pickFile('.png,.json,image/png,application/json',importCard),1)),
-    h('p',{class:'note',text:'실리태번 캐릭터 카드(PNG, JSON)를 불러올 수 있어요. 카드 속 로어북도 같이 불러와서 연결해요.'}),
-    S.chars.length?h('div',{class:'list'},S.chars.map(c=>h('div',{class:'it'},
-      h('button',{class:'main',type:'button',onclick:()=>{view.edit=c.id;renderPane()}},avatarEl(c,44),h('span',{class:'tx'},h('b',{text:c.name}),h('small',{text:short(c.desc)||'설명 없음'}))),
-      favBtn(c,'「'+c.name+'」'),AB('대화',()=>{newChat(c.id);dlg.close()})))):null]};
-}
-function bookPick(c){
-  const sel=h('select',{'aria-label':'연결된 로어북'},h('option',{value:'',text:'연결 안 함'}),S.books.map(b=>h('option',{value:b.id,text:b.name})));
-  sel.value=c.book||'';sel.onchange=()=>{c.book=sel.value||null;save()};
-  return h('label',{class:'f'},h('span',{text:'연결된 로어북 (이 캐릭터와 대화할 때 써요)'}),sel);
-}
-/* ---------- 피그말리온: 대충 적은 생각으로 AI가 캐릭터 카드를 빚어 줘요 ---------- */
-/* JED 캐릭터 시트 틀: 칸 이름은 JED 형식, 칸 안은 줄글 */
-const JED_TPL=`# Setting
-- Time Period:
-- World:
-- Key Places:
-
-<{{char}}>
-# {{char}} Overview
-- Summary:
-- Core Truths:
-
-# Appearance
-- Species / Age / Gender:
-- Height / Build:
-- Hair / Eyes / Face:
-- Distinctive Features:
-- Usual Outfit:
-- Sensory Details:
-
-# Background
-- Origin:
-- Residence:
-- Occupation / Affiliation:
-- Key Past Events:
-- Connections:
-
-# Abilities & Limits
-- Abilities:
-- Limits & Costs:
-- Knows Well:
-- Doesn't Know:
-
-# Drives
-- Goal:
-- Hidden Desire:
-- Deep-Rooted Fears:
-- Secret:
-- Inner Conflict:
-
-# Personality
-- Archetype:
-- Core Traits:
-- Surface vs. Inside:
-- Likes:
-- Dislikes:
-- Hobbies:
-- Moral Lines:
-
-# Reactions
-- When Safe:
-- When Alone:
-- When Cornered:
-- When Angry:
-- When Flustered:
-- When Lying:
-- With {{user}}:
-
-# Behaviour and Habits
-- Habits:
-- Tells:
-- Daily Routine:
-
-# Relationship with {{user}}
-- Current Relationship:
-- Feelings toward {{user}}:
-- Distance & Boundaries:
-- How It Could Change:
-- Pacing:
-
-# Speech
-- Tone & Style:
-- Addresses {{user}} as:
-- Verbal Quirks:
-- Speech Do:
-- Speech Don't:
-- Speech Examples (reference only — never repeat verbatim):
-  - Greeting: ""
-  - Pleading: ""
-  - Embarrassed: ""
-  - Angry: ""
-  - Lying: ""
-  - A Memory: ""
-</{{char}}>
-
-# Story Hooks
-- Hook 1:
-- Hook 2:
-- Hook 3:`;
-const pyg={idea:'',n:2,len:'mid',loading:false,res:null,step:1,genres:[]};
-/* 피그말리온 STEP 1: 핵심 장르 (겹쳐도 되고 최대 5개). [한글, AI에게 보낼 영어 태그, 파스텔 색, 소품, 표정] */
-const GENRES=[
-  ['판타지',[['하이 판타지','High Fantasy','#c9b8ff','crown','happy'],['다크 판타지','Dark Fantasy','#b3a6d9','horns','grr'],['로맨스 판타지','Romance Fantasy','#ffc4dd','tiara','blush'],
-    ['현대 판타지','Urban Fantasy','#b9c9ff','sparkle','wink'],['동양풍 판타지','Eastern Fantasy','#ffd6c2','bun','calm'],['무협','Wuxia','#ffb8b0','headband','grr'],
-    ['이세계·환생','Isekai','#d4c2ff','swirl','wow'],['회귀·빙의','Regression / Possession','#c2d4ff','clock','wow'],['마법학교','Magic Academy','#d9c9ff','wizard','star'],['신화·전설','Mythology & Legend','#fff0b3','laurel','calm']]],
-  ['SF',[['사이버펑크','Cyberpunk','#b8f0ff','visor','mouth'],['스페이스 오페라','Space Opera','#c4d0ff','planet','star'],['AI·로봇','AI / Robot','#cfe6ff','antenna','smile'],
-    ['포스트 아포칼립스','Post-Apocalyptic','#e6d8c4','bandage','wavy'],['디스토피아','Dystopia','#cfd4de','barcode','calm'],['시간여행','Time Travel','#d6f0ff','clock','wow'],
-    ['우주 탐사','Space Exploration','#c8eeff','dome','happy'],['바이오펑크','Biopunk','#c8f2d0','sprout','wink'],['메카','Mecha','#d0dbe8','gear','grr']]],
-  ['로맨스',[['달달 로맨스','Sweet Romance','#ffc9de','hearts','blush'],['혐관 로맨스','Enemies to Lovers','#ffbcc4','anger','grr'],['계약 연애','Contract Relationship','#f6d2ff','ring','cool'],
-    ['소꿉친구','Childhood Friends','#ffe0c4','bandaid','happy'],['짝사랑','Unrequited Love','#ffd3e6','heartsweat','sad'],['집착 로맨스','Obsessive Romance','#e8b8e0','lockheart','star'],
-    ['오피스 로맨스','Office Romance','#d6dcff','tie','blush'],['재회 로맨스','Second Chance Romance','#ffe6d1','letter','sad'],['신분 차이','Forbidden Class Romance','#fbe3b8','tiara','wow'],['금단의 사랑','Forbidden Love','#f2b8cc','rose','calm']]],
-  ['일상 · 학원',[['캠퍼스','Campus','#c9ecc0','gradcap','happy'],['학원물','School Life','#ffd9e2','ribbon','smile'],['일상·힐링','Slice of Life / Healing','#d4f2c9','steam','calm'],
-    ['동거','Living Together','#cfe0ff','nightcap','blush'],['시트콤·코미디','Sitcom / Comedy','#fff2a8','party','wink'],['직장물','Workplace','#d6e4f0','badge','calm'],
-    ['카페·가게','Cafe & Shop','#f2dcc4','coffee','happy'],['가족물','Family','#ffe1cc','hearts','happy']]],
-  ['스릴 · 액션',[['느와르','Noir','#c8c2d4','fedora','cool'],['첩보','Espionage','#c4d2cc','earpiece','cool'],['범죄·조직','Crime / Mafia','#d6c4c8','scar','grr'],
-    ['추리·미스터리','Mystery','#d2c8f0','magnifier','calm'],['서스펜스','Suspense','#c4cfe0','sweat','wavy'],['액션','Action','#ffc8b0','bandana','grr'],
-    ['생존·서바이벌','Survival','#d6e0b8','bandage','wavy'],['복수극','Revenge','#f0b8b8','flame','grr'],['법정·수사','Legal / Police Procedural','#c8d4f0','policecap','calm'],['하이스트','Heist','#d8d0e8','mask','mouth']]],
-  ['어둠',[['호러','Horror','#d0cce0','ghost','wavy'],['오컬트·괴담','Occult / Ghost Story','#d8c8e8','candle','wavy'],['코즈믹 호러','Cosmic Horror','#bfe0d8','tentacle','wow'],
-    ['좀비','Zombie','#cde3c0','stitch','sad'],['뱀파이어','Vampire','#e8bccb','cape','fang'],['심리 스릴러','Psychological Thriller','#d4cdf0','spiral','calm']]],
-  ['시대극',[['조선 사극','Joseon Historical','#e8dcc8','gat','calm'],['궁중','Royal Court','#ffe4a8','crown','calm'],['경성·근대','1920s Gyeongseong','#e8d0c0','beret','wink'],
-    ['빅토리아 시대','Victorian','#e0d0e8','tophat','calm'],['중세 기사','Medieval Knight','#d4dce8','plume','grr'],['스팀펑크','Steampunk','#f0d8b8','goggles','smile'],['서부극','Western','#f2d6b4','cowboy','cool']]],
-  ['그 밖에',[['아이돌·연예계','Idol / Showbiz','#ffd0ec','sparkle','star'],['스포츠','Sports','#c8eccf','ball','happy'],['동화·우화','Fairy Tale','#e8f0ff','wings','happy'],
-    ['군대·전쟁','Military / War','#d6dcc0','helmet','grr'],['해적·모험','Pirate Adventure','#c4e4f0','eyepatch','wink'],['게임 속 세계','Trapped in a Game','#d8d0ff','pixel','wow'],['음악·밴드','Music / Band','#ffd8c8','headphones','happy']]]];
-const GEN_EN=Object.fromEntries(GENRES.flatMap(([,l])=>l.map(g=>[g[0],g[1]])));
-/* 말랑이: 모든 장르가 같은 몸에, 장르 색과 장르 소품·표정만 달라요 */
-const KI='#3b3347',SK='stroke="'+KI+'" stroke-linecap="round" stroke-linejoin="round"';
-const HEART=(x,y,s,c)=>'<path transform="translate('+x+' '+y+') scale('+s+')" d="M0 3C-2 1.6-4 0-4-2a2 2 0 0 1 4-.6 2 2 0 0 1 4 .6c0 2-2 3.6-4 5z" fill="'+c+'"/>';
-const ACC={
-  crown:'<path d="M16 14l1.5-7.5 4 4 2.5-6 2.5 6 4-4L32 14z" fill="#ffe08a" '+SK+' stroke-width="1.3"/>',
-  horns:'<path d="M13 17q-4-7 0-12 0 6 5 8zM35 17q4-7 0-12 0 6-5 8z" fill="#6e5c86"/>',
-  tiara:'<path d="M18 14l2-4 2 2.5 2-4.5 2 4.5 2-2.5 2 4z" fill="#fff3c4" '+SK+' stroke-width="1"/><circle cx="24" cy="8" r="1.3" fill="#ff9fc4"/>',
-  sparkle:'<path d="M37 4l1.4 3.4 3.4 1.4-3.4 1.4L37 13.6l-1.4-3.4-3.4-1.4 3.4-1.4zM12 8l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#fff6b0" '+SK+' stroke-width=".9"/>',
-  bun:'<circle cx="24" cy="11" r="4.5" fill="#4a4058"/><path d="M17 10.5h14" stroke="#e8b04a" stroke-width="1.8" stroke-linecap="round"/><circle cx="31" cy="10.5" r="1.4" fill="#ff9fb0"/>',
-  headband:'<path d="M7 24q17-9 34 0" stroke="#ff8a8a" stroke-width="3.2" fill="none"/><path d="M40 23.5l5 3.5M40 23.5l5-1.5" stroke="#ff8a8a" stroke-width="2" stroke-linecap="round"/>',
-  swirl:'<path d="M37 9.5a2 2 0 1 1-2-2 3.6 3.6 0 1 1-3.4 4.6" stroke="#9e8cf0" fill="none" stroke-width="1.7" stroke-linecap="round"/><circle cx="41.5" cy="5" r="1" fill="#fff6b0"/>',
-  clock:'<circle cx="37" cy="9" r="5.2" fill="#fff" '+SK+' stroke-width="1.3"/><path d="M37 6.3V9l2 1.3" '+SK+' stroke-width="1.3" fill="none"/>',
-  wizard:'<path d="M13 15q11-3.5 22 0L26 0z" fill="#9a86e0" '+SK+' stroke-width="1.2"/><path d="M22 9l.8 1.6 1.7.2-1.3 1.1.4 1.7-1.6-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#fff6b0"/>',
-  laurel:'<path d="M11 19q-3-7 3-12M37 19q3-7-3-12" stroke="#9cc276" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M11 14l-3-1.5M12.5 10.5l-2.5-2.5M37 14l3-1.5M35.5 10.5l2.5-2.5" stroke="#9cc276" stroke-width="2.2" stroke-linecap="round"/>',
-  visor:'<rect x="12" y="23" width="24" height="7" rx="3.5" fill="#2e2845"/><path d="M15 26.5h18" stroke="#7ff3ff" stroke-width="1.8" stroke-linecap="round"/>',
-  planet:'<circle cx="37" cy="9" r="4" fill="#ffc9a8"/><ellipse cx="37" cy="9" rx="7.5" ry="2.2" fill="none" '+SK+' stroke-width="1.2" transform="rotate(-20 37 9)"/>',
-  antenna:'<path d="M24 14V6" '+SK+' stroke-width="1.6"/><circle cx="24" cy="5" r="2.6" fill="#ff9fbe" '+SK+' stroke-width="1"/><rect x="3.5" y="25" width="4" height="7" rx="1.6" fill="#dfe3f2" '+SK+' stroke-width="1"/><rect x="40.5" y="25" width="4" height="7" rx="1.6" fill="#dfe3f2" '+SK+' stroke-width="1"/>',
-  bandage:'<g transform="rotate(-28 33 18)"><rect x="27.5" y="15.5" width="11" height="5" rx="2.5" fill="#ffe3c8" '+SK+' stroke-width="1"/><path d="M32 17.2v1.6M34 17.2v1.6" '+SK+' stroke-width=".9"/></g>',
-  barcode:'<path d="M31 35v4M32.6 35v4M33.8 35v4M35.6 35v4M37 35v4" stroke="'+KI+'" stroke-width=".9"/><circle cx="37" cy="9" r="3.4" fill="#fff" '+SK+' stroke-width="1.1"/><circle cx="37" cy="9" r="1.4" fill="#ff7a8a"/>',
-  dome:'<path d="M5 29a19 19 0 0 1 38 0" fill="#e8f7ff" fill-opacity=".4" stroke="#fff" stroke-width="1.8"/><path d="M12 17q3-4 7-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
-  sprout:'<path d="M24 14q0-5-3.5-7M24 14q1-4.5 5-5.5" stroke="#6fbf73" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M20.5 7q-4.5-.5-4.5 2.5 3.5 1.5 4.5-2.5zM29 8.5q4.5-1 4.5 2-3.5 1.5-4.5-2z" fill="#8fd694"/>',
-  gear:'<circle cx="37" cy="9" r="4.6" fill="#d9dfeb" '+SK+' stroke-width="1.6" stroke-dasharray="2.2 1.3"/><circle cx="37" cy="9" r="1.6" fill="'+KI+'"/><path d="M12 20l2 2M14 20l-2 2" '+SK+' stroke-width="1.2"/>',
-  hearts:HEART(37,8,1,'#ff8fb3')+HEART(31,4,.6,'#ffb3cc'),
-  anger:'<path d="M34 6.5q2.5 0 2.5 2.5M41 6.5q-2.5 0-2.5 2.5M34 13.5q2.5 0 2.5-2.5M41 13.5q-2.5 0-2.5-2.5" stroke="#ff6b7d" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
-  ring:'<circle cx="37" cy="11" r="3.8" fill="none" stroke="#e8b04a" stroke-width="1.9"/><path d="M35.3 6.6l1.7-2.4 1.7 2.4-1.7 1.4z" fill="#c4ecff" '+SK+' stroke-width=".8"/>',
-  bandaid:'<g transform="rotate(25 14 33)"><rect x="9" y="31" width="10" height="4.5" rx="2.2" fill="#ffd9b8" '+SK+' stroke-width=".9"/></g>',
-  heartsweat:HEART(37,9,.9,'#ff9fbd')+'<path d="M12 17q-2.5 3.5 0 5t2.5-2.5z" fill="#a8dcff" '+SK+' stroke-width=".8"/>',
-  lockheart:HEART(37,9,1.25,'#d97bb5')+'<rect x="35.5" y="6.5" width="3" height="3.4" rx=".6" fill="#fff"/><path d="M36.2 6.6v-.8a.8.8 0 0 1 1.6 0v.8" stroke="#fff" stroke-width=".8" fill="none"/>',
-  tie:'<path d="M24 39l-2.3 2.3 1.1 4.7h2.4l1.1-4.7z" fill="#7d97e0" '+SK+' stroke-width=".8"/><path d="M20 38.5l4 1.2 4-1.2" '+SK+' stroke-width="1" fill="none"/>',
-  letter:'<rect x="31" y="4" width="11" height="8" rx="1.6" fill="#fff" '+SK+' stroke-width="1"/><path d="M31.5 5l5 3.6 5-3.6" '+SK+' stroke-width=".9" fill="none"/>'+HEART(36.5,10.2,.35,'#ff8fb3'),
-  rose:'<circle cx="37" cy="9.5" r="4" fill="#ee7894"/><path d="M35.2 9q1.8-2.4 3.6 0M35.8 11q1.2 1 2.4 0" stroke="#b5435f" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M37 13.5v4.5" stroke="#6fbf73" stroke-width="1.5" stroke-linecap="round"/>',
-  gradcap:'<path d="M11 12l13-5.5L37 12l-13 5.5z" fill="#4a4058"/><path d="M15 13.6v3q9 3 18 0v-3" fill="#4a4058"/><path d="M34 13v5.5" stroke="#ffd66b" stroke-width="1.5" stroke-linecap="round"/><circle cx="34" cy="19" r="1.3" fill="#ffd66b"/>',
-  ribbon:'<path d="M24 12l-7-4.5v9zM24 12l7-4.5v9z" fill="#ff9fbd" '+SK+' stroke-width="1"/><circle cx="24" cy="12" r="2" fill="#ff7fa8" '+SK+' stroke-width=".9"/>',
-  steam:'<path d="M34.5 13q-2-2 0-4.2t0-4.3M39 13q-2-2 0-4.2t0-4.3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M11 13q1-5 6-5-1 5-6 5z" fill="#9fd68f"/>',
-  nightcap:'<path d="M12 17q3-11 16-10.5l11 6.5-4 1.2Q26 12 12 17z" fill="#b5ccff" '+SK+' stroke-width="1"/><circle cx="40" cy="13.5" r="2.4" fill="#fff" '+SK+' stroke-width=".9"/>',
-  party:'<path d="M29 15l5-12 5 12z" fill="#ffe08a" '+SK+' stroke-width="1"/><path d="M30.5 11.5l7-1.5M31.8 8l4-1" stroke="#ff8fb3" stroke-width="1.3"/><circle cx="34" cy="2.8" r="1.8" fill="#ff8fb3"/>',
-  badge:'<path d="M19 36l5 4.5 5-4.5" stroke="#7d97e0" stroke-width="1.4" fill="none"/><rect x="21" y="40" width="6" height="5" rx="1" fill="#fff" '+SK+' stroke-width=".9"/>',
-  coffee:'<path d="M35 31h7v5a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3z" fill="#fff" '+SK+' stroke-width="1"/><path d="M42 32.5h1.2a1.6 1.6 0 0 1 0 3.2H42" '+SK+' stroke-width="1" fill="none"/><path d="M37.5 29q-1-1.3 0-2.6M40 29q-1-1.3 0-2.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>',
-  fedora:'<path d="M14.5 15.5q0-9.5 9.5-9.5t9.5 9.5z" fill="#5a536b"/><path d="M15 13h18" stroke="#cdb9a8" stroke-width="1.8"/><path d="M9 16h30" stroke="#5a536b" stroke-width="2.6" stroke-linecap="round"/>',
-  earpiece:'<path d="M42 23q2.5 3.5 0 7.5" '+SK+' stroke-width="1.2" fill="none"/><circle cx="42" cy="23" r="1.8" fill="'+KI+'"/>',
-  scar:'<path d="M14 21l5 7" stroke="#c9707e" stroke-width="1.4" stroke-linecap="round"/><path d="M15 25.5l2.3-1.6M16.6 27.6l2.3-1.6" stroke="#c9707e" stroke-width="1.1" stroke-linecap="round"/>',
-  magnifier:'<circle cx="36" cy="9" r="4.3" fill="#e8f7ff" '+SK+' stroke-width="1.6"/><path d="M39.2 12.2l4 4" '+SK+' stroke-width="2.3"/>',
-  sweat:'<path d="M38 13q-3 4 0 5.6t3-2.8z" fill="#a8dcff" '+SK+' stroke-width=".9"/>',
-  bandana:'<path d="M7 24q17-9 34 0" stroke="#ffab6b" stroke-width="3.2" fill="none"/><path d="M8 23.5l-4.5 3.5M8 23.5l-4.5-1.5" stroke="#ffab6b" stroke-width="2" stroke-linecap="round"/>',
-  flame:'<path d="M37 16c-4 0-5.5-4-2.5-7.5 0 2 1.5 2.6 2 1.2 0-2.2 1-4.2 3.2-5.4-1 3.2 2.3 4.4 1.2 8.4-.5 2-2 3.3-3.9 3.3z" fill="#ffa278" '+SK+' stroke-width=".8"/>',
-  policecap:'<path d="M12 15.5q12-10 24 0v1.5H12z" fill="#7088c8"/><path d="M11 17h26" stroke="'+KI+'" stroke-width="2.2" stroke-linecap="round"/><path d="M24 9.5l1 1.8 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" fill="#ffe08a"/>',
-  mask:'<path d="M9 25q15-6 30 0v4q-15 5-30 0z" fill="#3a3348"/><circle cx="18.5" cy="26.6" r="1.9" fill="#fff"/><circle cx="29.5" cy="26.6" r="1.9" fill="#fff"/>',
-  ghost:'<path d="M34 17V9.5a4 4 0 0 1 8 0V17l-1.4-1.2-1.3 1.2-1.3-1.2-1.3 1.2-1.4-1.2z" fill="#fff" '+SK+' stroke-width="1"/><circle cx="36.8" cy="10" r=".85" fill="'+KI+'"/><circle cx="39.2" cy="10" r=".85" fill="'+KI+'"/>',
-  candle:'<rect x="35" y="8.5" width="4.4" height="8.5" rx="1.2" fill="#fff3d6" '+SK+' stroke-width=".9"/><path d="M37.2 8q-2-2.2 0-4.6 2 2.4 0 4.6z" fill="#ffb347"/>',
-  tentacle:'<path d="M7 38q-5-2.5-3-7.5T3 24" stroke="#93d6c4" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M41 38q5-2.5 3-7.5T45 24" stroke="#93d6c4" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="24" cy="19.5" r="2.6" fill="#fff" '+SK+' stroke-width="1"/><circle cx="24" cy="19.5" r="1.1" fill="'+KI+'"/>',
-  stitch:'<path d="M30 14v9M28.3 16.2h3.4M28.3 19.8h3.4" '+SK+' stroke-width="1.1"/>',
-  cape:'<path d="M7 34q5 3.5 9.5 0l-3.2 10zM41 34q-5 3.5-9.5 0l3.2 10z" fill="#9a4466"/>',
-  spiral:'<path d="M37 9a1 1 0 1 1 1.5.9 2.4 2.4 0 1 1-3.6-2.6 3.8 3.8 0 1 1 1.5 7.1" stroke="#b9a0f0" fill="none" stroke-width="1.4" stroke-linecap="round"/>',
-  gat:'<path d="M18.5 15q0-8.5 5.5-8.5t5.5 8.5z" fill="#3a3348" fill-opacity=".88"/><ellipse cx="24" cy="15.5" rx="16" ry="2.8" fill="#3a3348" fill-opacity=".8"/><path d="M10.5 16.5q-.5 9 3 15M37.5 16.5q.5 9-3 15" stroke="'+KI+'" stroke-width=".8" fill="none"/>',
-  beret:'<path d="M11 16q1.5-9 13.5-9t12 7q-3 3-25.5 2z" fill="#b8896a"/><circle cx="25" cy="6.6" r="1.4" fill="#b8896a"/>',
-  tophat:'<rect x="17" y="1.5" width="14" height="12" rx="1.6" fill="#3f3750"/><path d="M17 10.2h14" stroke="#d088a8" stroke-width="1.8"/><path d="M12.5 14.2h23" stroke="#3f3750" stroke-width="2.8" stroke-linecap="round"/>',
-  plume:'<path d="M24 15q-1.5-9 6.5-12.5-3 4.5-.8 6.5-3.4 1.1-5.7 6z" fill="#ff98ad"/><path d="M12 20q12-6 24 0" stroke="#c4cfe0" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
-  goggles:'<path d="M7 20h34" stroke="#8a5a3c" stroke-width="2"/><circle cx="18" cy="19" r="4.2" fill="#ffd9a0" stroke="#8a5a3c" stroke-width="1.8"/><circle cx="30" cy="19" r="4.2" fill="#ffd9a0" stroke="#8a5a3c" stroke-width="1.8"/>',
-  cowboy:'<path d="M15 15q-1.5-9.5 5-8.5 4 2 8 0 6.5-1 5 8.5z" fill="#c8925e"/><path d="M7 15q17 5 34 0" stroke="#b07a4e" stroke-width="3" fill="none" stroke-linecap="round"/>',
-  ball:'<circle cx="37" cy="9" r="4.6" fill="#fff" '+SK+' stroke-width="1.2"/><path d="M33 7.3q4 2.2 8 0M33 10.7q4-2.2 8 0" stroke="#ff8f6b" stroke-width="1" fill="none"/>',
-  wings:'<path d="M7 27q-6.5-6.5-2.2-12 3.3 3.3 4.4 7.7zM41 27q6.5-6.5 2.2-12-3.3 3.3-4.4 7.7z" fill="#fff" fill-opacity=".9" '+SK+' stroke-width=".8"/><circle cx="24" cy="9" r="1.6" fill="#fff6b0"/>',
-  helmet:'<path d="M7.5 22q0-13 16.5-13t16.5 13z" fill="#9db58a"/><path d="M5.5 22h37" stroke="#7a9566" stroke-width="2.6" stroke-linecap="round"/><path d="M16 14l1.5 1.5M30 13l1.5-1.5" stroke="#7a9566" stroke-width="1.2" stroke-linecap="round"/>',
-  eyepatch:'<path d="M10 20.5l28 7" stroke="'+KI+'" stroke-width="1.2"/><ellipse cx="29.5" cy="26.5" rx="3.8" ry="3.2" fill="'+KI+'"/><path d="M14 13q10-5 20 0" stroke="#ff8a8a" stroke-width="3" fill="none" stroke-linecap="round"/>',
-  pixel:'<path d="M33 5h2v-1h2v1h1v1h1v-1h1v-1h2v1h2v3h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1z" fill="#ff8fab"/>',
-  headphones:'<path d="M7 28a17 17 0 0 1 34 0" stroke="#4a4058" stroke-width="2.6" fill="none"/><rect x="3" y="24" width="6.5" height="10" rx="3.2" fill="#ffa8c0" '+SK+' stroke-width="1"/><rect x="38.5" y="24" width="6.5" height="10" rx="3.2" fill="#ffa8c0" '+SK+' stroke-width="1"/>'};
-const KF='fill="none" stroke="'+KI+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"',DOT=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="2.1" fill="'+KI+'"/>';
-const GFACE={smile:DOT(19,22)+DOT(29,22)+'<path '+KF+' d="M19 27q5 5 10 0"/>',happy:'<path '+KF+' d="M16.5 23q2.5-3 5 0M26.5 23q2.5-3 5 0M19 27q5 5 10 0"/>',
-  calm:DOT(19,23)+DOT(29,23)+'<path '+KF+' d="M21.5 28q2.5 1.8 5 0"/>',mouth:'<path '+KF+' d="M21 30q3 2.2 6 0"/>',wow:DOT(19,21)+DOT(29,21)+'<ellipse cx="24" cy="28.5" rx="3.4" ry="3.8" fill="#9a3d4c"/>',
-  blush:'<path '+KF+' d="M16.5 23q2.5-3 5 0M26.5 23q2.5-3 5 0M21.5 27.5q2.5 2.2 5 0"/><ellipse cx="14.5" cy="27" rx="2.7" ry="1.6" fill="#ff8fb3" opacity=".75"/><ellipse cx="33.5" cy="27" rx="2.7" ry="1.6" fill="#ff8fb3" opacity=".75"/>',
-  cool:'<path d="M13.5 20h21v3.2a3.3 3.3 0 0 1-3.3 3.3h-4.4a2.6 2.6 0 0 1-2.6-2.6 2.6 2.6 0 0 1-2.6 2.6h-4.8a3.3 3.3 0 0 1-3.3-3.3z" fill="'+KI+'"/><path '+KF+' d="M21.5 30q3 1.5 6-.5"/>',
-  wavy:'<path '+KF+' d="M17 22q2-2 4 0M27 22q2-2 4 0M17.5 29q1.6-1.8 3.25 0t3.25 0 3.25 0 3.25 0"/>',wink:DOT(19,22)+'<path '+KF+' d="M26.5 22.5h5M19 27q5 5 10 0"/>',
-  star:'<path fill="#fff6b0" stroke="'+KI+'" stroke-width="1.2" stroke-linejoin="round" d="M19 18.5l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3zM29 18.5l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z"/><path '+KF+' d="M20.5 29q3.5 3.5 7 0"/>',
-  grr:'<path '+KF+' d="M16.5 19.5l5 2.5M31.5 19.5l-5 2.5M20 30q4-3.4 8 0"/>'+DOT(19.5,24)+DOT(28.5,24),
-  sad:DOT(19,23)+DOT(29,23)+'<path '+KF+' d="M20 31q4-4.4 8 0"/>',
-  fang:DOT(19,22)+DOT(29,22)+'<path '+KF+' d="M19 27q5 4.4 10 0"/><path d="M21.2 28.2l1 2.6 1-2.1zM26.8 28.2l-1 2.6-1-2.1z" fill="#fff" stroke="'+KI+'" stroke-width=".7"/>'};
-/* 앞에 그릴 소품(얼굴 위)과 뒤에 그릴 소품(몸 뒤)을 나눠요 */
-const ACC_BACK=new Set(['horns','wings','tentacle','cape','headphones','antenna']);
-function blob(g){
-  const [,,col,acc,face]=g,a=ACC[acc]||'';
-  return '<svg viewBox="0 0 48 46" aria-hidden="true">'+(ACC_BACK.has(acc)?a:'')+
-    '<ellipse cx="24" cy="29" rx="18" ry="15" fill="'+col+'" stroke="'+KI+'" stroke-opacity=".18" stroke-width="1"/>'+
-    '<ellipse cx="16.5" cy="21.5" rx="4" ry="2.4" fill="#fff" opacity=".55" transform="rotate(-20 16.5 21.5)"/>'+
-    '<g transform="translate(0 4)">'+(GFACE[face]||GFACE.smile)+'</g>'+(ACC_BACK.has(acc)?'':a)+'</svg>';
-}
-function genreStep(){
-  const pick=g=>{const i=pyg.genres.indexOf(g);if(i>=0)pyg.genres.splice(i,1);else if(pyg.genres.length>=5)return toast('장르는 5개까지 고를 수 있어요');else pyg.genres.push(g);renderPane()};
-  return[h('div',{class:'pyghd'},h('small',{text:'STEP 1'}),h('h3',{text:'핵심 장르를 골라주세요'}),h('p',{text:'겹쳐도 돼요 · 최대 5개 ('+pyg.genres.length+'/5)'})),
-    ...GENRES.map(([cat,list])=>[SEC(cat),h('div',{class:'ggrid'},list.map(g=>{
-      const on=pyg.genres.includes(g[0]),b=h('button',{type:'button',class:'gcard'+(on?' on':''),'aria-pressed':String(on),style:'--gc:'+g[2],onclick:()=>pick(g[0])},h('b',{text:g[0]}),h('span',{class:'gb'}));
-      b.lastChild.innerHTML=blob(g);return b}))]),
-    h('div',{class:'pygnext'},BTN(pyg.genres.length?'다음 ('+pyg.genres.length+'개 골랐어요)':'다음',()=>{pyg.step=2;renderPane();$('#pane').scrollTop=0}),
-      h('button',{class:'lnk',type:'button',text:'건너뛰기',onclick:()=>{pyg.genres=[];pyg.step=2;renderPane();$('#pane').scrollTop=0}}))];
-}
-
-const PYG_LEN={short:['간단히',5000,'one complete sentence per field'],mid:['보통',8000,'one or two complete sentences per field'],long:['자세히',12000,'two or three complete sentences per field']};
-async function pygMake(){
-  if(!pyg.idea.trim())return toast('어떤 캐릭터인지 조금이라도 적어 주세요');
-  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
-  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
-  pyg.loading=true;pyg.res=null;renderPane();
-  const L=PYG_LEN[pyg.len];
-  const sys=['You are "Pygmalion", a writer who sculpts roleplay character cards. Turn the user\'s rough idea into a living, fully realized character.',
-    '## LANGUAGE',
-    'All field CONTENT must be written in the language the user wrote their idea in (usually Korean). Keep the JED headers and field labels in English exactly as given.',
-    '## FORMAT OF "desc" (most important)',
-    'Use the JED template below exactly as given. Do not change a single character of the markdown headers (#), the field labels ("- Label:"), or the <{{char}}> tags, and keep their order. Do not remove fields or add new ones.',
-    'After each label, write natural prose in complete sentences — never keyword lists or comma-separated tags. Length: '+L[2]+'. Never leave a field empty; if the idea gives no information, invent details that fit the concept and genre.',
-    'Good: "- Deep-Rooted Fears: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다. 그래서 먼저 거리를 두는 쪽을 택한다." / "- Verbal Quirks: 감정이 아주 클 때만 가끔 확률로 말한다."',
-    'Bad: "- Deep-Rooted Fears: 버려짐, 배신, 고독"',
-    'Field rules:',
-    '- Core Truths: 3–5 short sentences stating what never changes about this character, no matter what happens.',
-    '- Sensory Details: 2–3 sensory cues (sound, smell, movement, light) for narration to draw on.',
-    '- Abilities and Limits & Costs: give every ability a matching limit or cost. Never make the character all-powerful. Knows Well / Doesn\'t Know: be concrete about what they know well and what they are clumsy or ignorant about.',
-    '- Habits, Tells, Verbal Quirks and any other recurring behaviour MUST state a frequency ("occasionally", "only when emotions run high", "when nervous", etc.). Never use absolutes like "always", "every time" or "in every sentence".',
-    '- Speech Do / Speech Don\'t: concrete things they do and never do in how they talk.',
-    '- Pacing: under what conditions, and how slowly, secrets and feelings are revealed — the character must not reveal everything at once.',
-    '- Speech Examples: for each situation, one line the character would actually say, inside double quotes.',
-    'JED template:\n'+JED_TPL,
-    '## OTHER FIELDS',
-    '- Keep every detail the user wrote exactly as they wrote it. Only fill in the gaps.',
-    '- Refer to the conversation partner as {{user}}. Never invent a name for them.',
-    '- "personality": a one-line summary of the core personality. "scenario": two or three sentences describing the scene where the story begins.',
-    '- "first": exactly '+pyg.n+' opening messages, each set in a different scene and mood, one or two paragraphs each. Write actions in *asterisks*, dialogue in "double quotes", and inner thoughts in \'single quotes\'. Never write {{user}}\'s words or actions.',
-    '- "examples": start with <START>, then two or three exchanges of "{{user}}:" and "{{char}}:" lines that clearly show the character\'s voice.',
-    pyg.genres.length?'- Genre tags: '+pyg.genres.map(g=>GEN_EN[g]||g).join(', ')+'. Weave the mood and conventions of these genres naturally into the Setting, the sheet, the scenario, the opening messages and the voice.':'',
-    'Reply with JSON only, no explanation. Escape line breaks inside "desc" as \\n: {"name":"…","desc":"# Setting\\n- Time Period: …","personality":"…","scenario":"…","first":["…"],"examples":"…"}'].filter(Boolean).join('\n');
-  try{
-    lastStop=null;
-    const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:'Character idea:\n'+pyg.idea.trim()}],L[1]));
-    const s=x=>typeof x==='string'?x.trim():'';
-    const first=(Array.isArray(r.first)?r.first:[r.first]).map(s).filter(Boolean);
-    if(!s(r.name)&&!s(r.desc))throw fail('AI 답을 읽지 못했어요. 다시 빚어 봐요.');
-    pyg.res={name:s(r.name)||'이름 없음',desc:s(r.desc),personality:s(r.personality),scenario:s(r.scenario),first:first[0]||'',alts:first.slice(1),examples:s(r.examples)};
-  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. "간단히"로 다시 빚어 봐요.':e.ok?e.message:'만들지 못했어요. 잠시 후 다시 해 봐요.',3500)}
-  pyg.loading=false;if(S&&view.edit==='pyg')renderPane();
-}
-function panePyg(){
-  if(pyg.loading)return{title:'피그말리온',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'캐릭터를 빚고 있어요…'})),
-    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pyg.loading=false;renderPane()},1))]};
-  if(pyg.res){
-    const r=pyg.res,P=(label,t)=>t?h('div',{class:'f'},h('span',{text:label}),h('p',{class:'pygv',text:t})):null;
-    return{title:'피그말리온',body:[NOTE('이렇게 빚었어요! 저장하면 편집 화면이 열려서 마음대로 고칠 수 있어요.'),
-      P('이름',r.name),P('설명',r.desc),P('성격',r.personality),P('상황',r.scenario),
-      ...[r.first,...r.alts].map((t,k)=>P('첫 메시지 '+(k+1),t)),P('대화 예시',r.examples),
-      h('div',{class:'tools'},
-        BTN('저장하고 편집',()=>{const c=fixChar(r);S.chars.unshift(c);pyg.res=null;pyg.idea='';pyg.genres=[];pyg.step=1;save();view.edit=c.id;view.sub=null;renderPane();toast('「'+c.name+'」을(를) 만들었어요')}),
-        BTN('영어로 번역',()=>openTr('pyg'),1),BTN('다시 빚기',pygMake,1),BTN('생각 고치기',()=>{pyg.res=null;renderPane()},1))]};
-  }
-  if(pyg.step===1)return{title:'피그말리온',body:genreStep()};
-  const ta=h('textarea',{rows:5,class:'ag','aria-label':'만들고 싶은 캐릭터',placeholder:'대충 적어도 돼요.\n예: 연구소를 탈출한 초지능 로봇 피피. {{user}}를 세상에서 제일 사랑함. 다정하고 장난기 많은데 질투도 조금 있음.'});
-  ta.value=pyg.idea;ta.oninput=()=>{pyg.idea=ta.value;grow(ta)};requestAnimationFrame(()=>grow(ta));
-  const seg=(label,opts,key)=>h('div',{class:'f'},h('span',{text:label}),h('div',{class:'seg'},opts.map(([v,t])=>h('button',{type:'button','aria-pressed':String(pyg[key]===v),text:t,onclick:()=>{pyg[key]=v;renderPane()}}))));
-  return{title:'피그말리온',body:[
-    h('div',{class:'pyghd'},h('small',{text:'STEP 2'}),h('h3',{text:'어떤 캐릭터를 빚을까요?'})),
-    h('div',{class:'f'},h('span',{text:'고른 장르'}),h('div',{class:'chips sm'},...(pyg.genres.length?pyg.genres.map(g=>h('i',{class:'chip',text:g})):[h('i',{class:'chip',text:'장르 없이'})]),
-      h('button',{type:'button',class:'chip add',text:'장르 바꾸기',onclick:()=>{pyg.step=1;renderPane()}}))),
-    NOTE('만들고 싶은 캐릭터를 대충 적으면, 피그말리온이 이름·설명·성격·상황·첫 메시지·대화 예시까지 빚어 줘요. 적은 설정은 그대로 살리고 빈 곳만 채워요.'),
-    h('label',{class:'f'},h('span',{text:'어떤 캐릭터?'}),ta),
-    seg('첫 메시지 개수',[[1,'1개'],[2,'2개'],[3,'3개']],'n'),
-    seg('분량',Object.entries(PYG_LEN).map(([k,v])=>[k,v[0]]),'len'),
-    h('div',{class:'tools'},BTN('빚기',pygMake)),
-    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요.')]};
-}
-/* ---------- 영어로 번역: 직역투 없이, 영어로 처음 쓴 것처럼 (미국 / 영국) ---------- */
-const tr={src:null,variant:'us',loading:false,res:null};
+/* ---------- 번역: 채팅을 영어로 할 때 쓰는 기능 ----------
+   · 입력창 EN 버튼: 쓴 글을 자연스러운 영어로 바꿔서 입력창에 다시 넣어요 (보내기 전에 확인하고 고칠 수 있게)
+   · 말풍선 "한국어로": AI 말풍선을 한국어로 풀어서 말풍선 아래에 보여 줘요 (보기만 하고 저장은 안 해요) */
 const TR_V={
   us:['미국 영어','American English',`Use American spelling (color, realize, center, gray), American vocabulary (apartment, sidewalk, cookie, mom, fall, trash) and American idioms and rhythm.`],
   uk:['영국 영어','British English',`Use British spelling (colour, realise, centre, grey, travelling), British vocabulary (flat, pavement, biscuit, mum, autumn, rubbish, queue) and British idioms and rhythm. Lean into British understatement and dry wit only where it fits the character's voice — never force slang.`]};
-const TR_FIELDS=['name','desc','personality','scenario','first','alts','examples','system','post'];
-function trSrc(){return tr.src==='pyg'?pyg.res:S.chars.find(x=>x.id===tr.src)}
-function openTr(src){tr.src=src;tr.res=null;tr.loading=false;view.edit='tr';view.sub=null;renderPane()}
-async function trRun(){
-  const c=trSrc();if(!c)return;
+const trKo=new Map();let trBusy=false;
+const trVar=()=>ls.get('trv')==='uk'?'uk':'us';
+const trKey=m=>m.id+':'+m.i;
+async function trToEn(){
+  const inp=$('#in'),t=inp.value.trim();if(!S)return;if(!t)return toast('번역할 글을 먼저 써 주세요');
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
-  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
-  const V=TR_V[tr.variant],inp={};for(const k of TR_FIELDS)inp[k]=c[k]??(k==='alts'?[]:'');
-  tr.loading=true;tr.res=null;renderPane();
-  const sys=['You are a native '+V[1]+' novelist and localization writer. Rewrite the Korean roleplay character card below in '+V[1]+', as if it had been written in English from the very start. This is transcreation, not word-for-word translation.',
-    '## PRIORITY (when they conflict)',
-    '1) The original meaning, nuance, subtext and emotional tone. 2) Natural, idiomatic '+V[1]+'. 3) Closeness to the original wording — this matters least.',
-    '## ENGLISH VARIANT',
+  if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
+  const V=TR_V[trVar()],b=$('#tren');trBusy=true;b.classList.add('busy');b.disabled=true;
+  const sys=['You translate Pipi\'s chat message into natural '+V[1]+'. Pipi will send your translation as her own message, so write it exactly the way she would say it if English were her first language.',
     V[2],
-    '## ABSOLUTELY NO TRANSLATIONESE',
-    '- Never mirror Korean sentence structure, word order or sentence length. Restructure freely: merge, split or reorder sentences so they flow the way a native writer would write them.',
-    '- Drop subjects, particles and connectors that are needed in Korean but sound stiff in English.',
-    '- When an English word or idiom captures the same nuance, use it instead of a literal rendering. Bad: "has a different grain" (결이 다르다). Good: "has a different feel" / "isn\'t quite the same".',
-    '- Turn Korean onomatopoeia and mimetic words into vivid English verbs or adjectives. Bad: "bounces tong-tong" (통통 튄다). Good: "bubbly, full of bounce".',
-    '- Convey Korean sentence-ending tone (~거든, ~잖아, ~네, ~지) through rhythm, contractions and word choice — never with literal filler.',
-    '- Express Korean honorific or casual speech levels through register and word choice (formal vs. relaxed), not by explaining them.',
-    '## DIALOGUE',
-    'Every spoken line (opening messages, Speech Examples, example dialogue) must sound like something a native English-speaking actor would actually say. Adapt verbal quirks and catchphrases so they still land in English rather than translating them literally.',
-    '## KEEP EXACTLY AS IS',
-    '- JED markdown headers (#), field labels ("- Label:"), <{{char}}> / </{{char}}> tags, <START> lines, and the {{char}} / {{user}} placeholders.',
-    '- Formatting markers: *actions* in asterisks and "dialogue" in straight double quotes (even in British English). Write inner thoughts in curly single quotes ‘like this’, and use straight apostrophes (\') for contractions such as don\'t.',
-    '- Names: romanize Korean names once and use that spelling consistently (e.g. 한서린 → Han Seo-rin). Korean cultural terms with no English equivalent (e.g. 갓, 한복) stay romanized (gat, hanbok); add a few words of context only if a reader would be lost.',
-    '- Empty fields stay empty. Keep the same number of opening messages in "first" and "alts".',
-    '## FINAL CHECK',
-    'Before answering, reread everything as a demanding native English editor. Rewrite any phrase that sounds translated, stiff or unnatural, while keeping the nuance intact.',
-    'Reply with JSON only, no explanation, using exactly the same keys as the input. Escape line breaks as \\n.'].join('\n');
-  try{
-    lastStop=null;
-    const r=parseJSON(await aiText([{role:'system',content:sys},{role:'user',content:JSON.stringify(inp)}],Math.min(32000,Math.max(6000,Math.round(tok(JSON.stringify(inp))*2.2)+1500))));
-    const s=x=>typeof x==='string'?x:'';
-    tr.res={};for(const k of TR_FIELDS)tr.res[k]=k==='alts'?(Array.isArray(r.alts)?r.alts.map(s):[]):s(r[k]);
-    if(!tr.res.desc&&!tr.res.name)throw fail('AI 답을 읽지 못했어요. 다시 번역해 봐요.');
-    if(!tr.res.name)tr.res.name=c.name;
-  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 번역해 봐요.':e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3500)}
-  tr.loading=false;if(S&&view.edit==='tr')renderPane();
+    'Keep her meaning, tone, warmth and casualness. Never mirror Korean sentence structure; restructure freely so it reads like natural spoken English.',
+    'If part of the message is already in English, keep that part as it is.',
+    'Reply with the translated message only: no quotes, no notes, no explanation.'].join('\n');
+  try{lastStop=null;
+    const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400))).trim();
+    if(!r)throw fail('번역하지 못했어요. 다시 눌러 봐요.');
+    if(inp.value.trim()===t){inp.value=r;fit();inp.focus()}else toast('번역하는 동안 글이 바뀌어서 그대로 뒀어요',3000);
+  }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3000)}
+  trBusy=false;b.classList.remove('busy');b.disabled=false;
 }
-function paneTr(){
-  const c=trSrc(),back=()=>{view.edit=tr.src==='pyg'?'pyg':tr.src;tr.res=null;renderPane()};
-  if(!c){view.edit=null;return paneChars()}
-  if(tr.loading)return{title:'영어로 번역',body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:TR_V[tr.variant][0]+'로 다시 쓰고 있어요…'})),
-    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();tr.loading=false;renderPane()},1))]};
-  if(tr.res){
-    const r=tr.res,P=(label,t)=>t&&t.trim()?h('div',{class:'f'},h('span',{text:label}),h('p',{class:'pygv',text:t})):null;
-    const tag=tr.variant==='uk'?'UK':'US';
-    const apply=()=>{for(const k of TR_FIELDS)c[k]=r[k]};
-    return{title:'영어로 번역',body:[NOTE(TR_V[tr.variant][0]+'로 다시 썼어요. 마음에 들면 골라 주세요.'),
-      P('Name',r.name),P('Description',r.desc),P('Personality',r.personality),P('Scenario',r.scenario),
-      ...[r.first,...r.alts].map((t,k)=>P('First Message '+(k+1),t)),P('Example Dialogue',r.examples),P('System Prompt',r.system),P('Post-History Instructions',r.post),
-      h('div',{class:'tools'},
-        tr.src==='pyg'?BTN('이걸로 바꾸기',()=>{apply();tr.res=null;view.edit='pyg';renderPane();toast('영어로 바꿨어요')})
-          :BTN('이걸로 바꾸기',()=>{if(!confirm('원래 한국어 내용이 영어로 바뀌어요. 바꿀까요? (원본을 남기려면 "복사본으로 저장"을 눌러요)'))return;apply();save();tr.res=null;view.edit=c.id;renderPane();toast('영어로 바꿨어요')}),
-        tr.src==='pyg'?null:BTN('복사본으로 저장',()=>{const d=fixChar({...JSON.parse(JSON.stringify(c)),...JSON.parse(JSON.stringify(r)),id:uid(),name:(r.name||c.name)+' ('+tag+')'});
-          S.chars.splice(S.chars.indexOf(c)+1,0,d);save();tr.res=null;view.edit=d.id;renderPane();toast('영어 복사본을 만들었어요')},1),
-        BTN('다시 번역',trRun,1),BTN('취소',back,1))]};
-  }
-  return{title:'영어로 번역',body:[
-    h('div',{class:'pyghd'},h('h3',{text:'어떤 영어로 바꿀까요?'}),h('p',{text:'「'+(c.name||'캐릭터')+'」 시트를 영어로 처음 쓴 것처럼 다시 써요'})),
-    h('div',{class:'f'},h('span',{text:'영어 종류'}),h('div',{class:'seg'},Object.entries(TR_V).map(([k,v])=>h('button',{type:'button','aria-pressed':String(tr.variant===k),text:v[0],onclick:()=>{tr.variant=k;renderPane()}})))),
-    NOTE(tr.variant==='uk'?'영국식 철자(colour, realise)와 표현(flat, mum, rubbish)을 써요.':'미국식 철자(color, realize)와 표현(apartment, mom, trash)을 써요.'),
-    NOTE('직역투 없이, 원문의 뉘앙스는 그대로 살려서 자연스러운 영어로 써요. 칸 이름, {{char}}·{{user}}, *행동*·"대사" 표시는 그대로 둬요.'),
-    h('div',{class:'tools'},BTN('번역하기',trRun),BTN('돌아가기',back,1)),
-    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 결과는 먼저 보여 주고, 바꿀지 복사본으로 남길지 골라요.')]};
-}
-/* ---------- JED 시트 모드: 칸마다 따로 쓰고, 앱이 JED 형식으로 합쳐요 ---------- */
-const JED_KO={'Setting':'세계','{{char}} Overview':'한눈에','Appearance':'외모','Background':'과거와 배경','Abilities & Limits':'능력과 한계','Drives':'원동력','Personality':'성격',
-  'Reactions':'상황별 반응','Behaviour and Habits':'행동과 버릇','Relationship with {{user}}':'{{user}}와의 관계','Speech':'말투','Story Hooks':'이야기 씨앗'};
-const JED_PH={'Time Period':['시대','예: AI 보안법이 엄격해진 2040년대다.'],'World':['세계','예: 허가 없는 AI는 발견 즉시 폐기되는 세상이다.'],'Key Places':['주요 장소','예: {{user}}의 작은 수리 공방, 그 뒤편의 고물센터.'],
-  'Summary':['한 줄 요약','이 캐릭터가 누구인지 한두 문장으로'],'Core Truths':['절대 안 변하는 핵심','예: 피피는 {{user}}를 해치는 선택을 절대 하지 않는다.'],
-  'Species / Age / Gender':['종족·나이·성별',''],'Height / Build':['키·체형',''],'Hair / Eyes / Face':['머리·눈·얼굴',''],'Distinctive Features':['눈에 띄는 특징',''],'Usual Outfit':['평소 옷차림',''],
-  'Sensory Details':['감각 디테일','예: 걸을 때 철컥이는 관절 소리, 과열되면 나는 희미한 탄내.'],
-  'Origin':['출신',''],'Residence':['사는 곳',''],'Occupation / Affiliation':['직업·소속',''],'Key Past Events':['결정적 과거',''],'Connections':['주변 인물',''],
-  'Abilities':['능력',''],'Limits & Costs':['한계와 대가','예: 오래 해킹하면 몸이 과열된다.'],'Knows Well':['잘 아는 것',''],"Doesn't Know":['모르는 것·서툰 것',''],
-  'Goal':['목표',''],'Hidden Desire':['숨은 욕망',''],'Deep-Rooted Fears':['깊은 두려움','예: 소중한 사람이 또 아무 말 없이 떠날까 봐 두렵다.'],'Secret':['비밀',''],'Inner Conflict':['내면의 갈등',''],
-  'Archetype':['원형','예: 다정한 수호자형'],'Core Traits':['핵심 성격',''],'Surface vs. Inside':['겉과 속','겉으로는… 속으로는…'],'Likes':['좋아하는 것',''],'Dislikes':['싫어하는 것',''],'Hobbies':['취미',''],'Moral Lines':['절대 넘지 않는 선',''],
-  'When Safe':['안전할 때',''],'When Alone':['혼자일 때',''],'When Cornered':['궁지에 몰렸을 때',''],'When Angry':['화날 때',''],'When Flustered':['당황할 때',''],'When Lying':['거짓말할 때',''],'With {{user}}':['{{user}}와 있을 때',''],
-  'Habits':['버릇','빈도도 같이: 예) 긴장하면 가끔…'],'Tells':['들키는 신호',''],'Daily Routine':['하루 일과',''],
-  'Current Relationship':['지금 사이',''],'Feelings toward {{user}}':['{{user}}에 대한 감정',''],'Distance & Boundaries':['거리감·선',''],'How It Could Change':['앞으로 변할 수 있는 방향',''],'Pacing':['드러나는 속도','예: 비밀은 {{user}}가 직접 캐물을 때만 털어놓는다.'],
-  'Tone & Style':['어조·문체',''],'Addresses {{user}} as':['{{user}} 호칭',''],'Verbal Quirks':['말버릇','예: 감정이 아주 클 때만 가끔 확률로 말한다.'],'Speech Do':['말투에서 하는 것',''],"Speech Don't":['말투에서 절대 안 하는 것',''],
-  'Greeting':['인사','"…"'],'Pleading':['부탁','"…"'],'Embarrassed':['당황','"…"'],'Angry':['분노','"…"'],'Lying':['거짓말','"…"'],'A Memory':['추억','"…"'],
-  'Hook 1':['씨앗 1',''],'Hook 2':['씨앗 2',''],'Hook 3':['씨앗 3','']};
-const SPX='Speech Examples';
-/* 틀을 구조로: [{title,inChar,fields:[{label,subs?:[label]}]}] */
-function jedStruct(){
-  const out=[];let inChar=false,cur=null;
-  for(const ln of JED_TPL.split('\n')){
-    if(ln.startsWith('<{{char}}>')){inChar=true;continue}if(ln.startsWith('</{{char}}>')){inChar=false;continue}
-    let m=ln.match(/^# (.+)$/);if(m){cur={title:m[1].trim(),inChar,fields:[]};out.push(cur);continue}
-    m=ln.match(/^- ([^:]+?)(?: \(.*\))?:/);if(m&&cur){cur.fields.push(m[1]===SPX?{label:SPX,subs:[]}:{label:m[1]});continue}
-    m=ln.match(/^\s+- ([^:]+):/);if(m&&cur){const f=cur.fields[cur.fields.length-1];if(f&&f.subs)f.subs.push(m[1])}
-  }
-  return out;
-}
-const isJED=t=>/^# /m.test(t)&&/^- [^:\n]+:/m.test(t);
-/* 글 → {pre, secs(틀+추가 칸), v:{'섹션|칸':값}} */
-function jedParse(t){
-  const secs=jedStruct(),v={};let pre=[],cur=null,key=null,inChar=false;
-  const sec=(title)=>{let s=secs.find(x=>x.title===title);if(!s){s={title,inChar,fields:[]};secs.splice(cur?secs.indexOf(cur)+1:secs.length,0,s)}return s};
-  for(const ln of (t||'').split('\n')){
-    if(ln.trim().startsWith('<{{char}}>')){inChar=true;key=null;continue}
-    if(ln.trim().startsWith('</{{char}}>')){inChar=false;key=null;continue}
-    let m=ln.match(/^# (.+)$/);if(m){cur=sec(m[1].trim());key=null;continue}
-    if(cur){
-      m=ln.match(/^- ([^:\n]+?)(?: \([^)]*\))?:\s?(.*)$/);
-      if(m){const lab=m[1].trim();let f=cur.fields.find(x=>x.label===lab);if(!f){f=lab===SPX?{label:SPX,subs:[]}:{label:lab};cur.fields.push(f)}
-        key=cur.title+'|'+lab;if(!f.subs)v[key]=m[2];continue}
-      m=ln.match(/^\s+- ([^:\n]+):\s?(.*)$/);
-      if(m){const f=cur.fields[cur.fields.length-1];if(f&&f.subs){const s=m[1].trim();if(!f.subs.includes(s))f.subs.push(s);key=cur.title+'|'+SPX+'|'+s;v[key]=m[2]==='""'?'':m[2];continue}}
-      if(key&&ln.trim())v[key]=(v[key]?v[key]+'\n':'')+ln;else if(ln.trim()&&!key)pre.push(ln);
-    }else pre.push(ln);
-  }
-  return{pre:pre.join('\n').trim(),secs,v};
-}
-function jedBuild(P){
-  const parts=[];let open=false;if(P.pre.trim())parts.push(P.pre.trim());
-  for(const s of P.secs){
-    const lines=[];
-    for(const f of s.fields){
-      if(f.subs){const sub=f.subs.map(x=>[x,(P.v[s.title+'|'+SPX+'|'+x]||'').trim()]).filter(x=>x[1]);
-        if(sub.length)lines.push('- '+SPX+' (reference only — never repeat verbatim):',...sub.map(([x,t])=>'  - '+x+': '+t));continue}
-      const t=(P.v[s.title+'|'+f.label]||'').trim();if(t)lines.push('- '+f.label+': '+t);
-    }
-    if(!lines.length)continue;
-    let head='';
-    if(s.inChar&&!open){head='<{{char}}>\n';open=true}
-    if(!s.inChar&&open){parts[parts.length-1]+='\n</{{char}}>';open=false}
-    parts.push(head+'# '+s.title+'\n'+lines.join('\n'));
-  }
-  if(open)parts[parts.length-1]+='\n</{{char}}>';
-  return parts.join('\n\n');
-}
-const jedOpen=new Set(['Setting']);
-function jedForm(c,upd){
-  const P=jedParse(c.desc);
-  const commit=()=>{c.desc=jedBuild(P);saveSoon();upd()};
-  const fieldEl=(k,label,ko,ph,cnt)=>{const ta=h('textarea',{rows:1,class:'ag',placeholder:ph||'',spellcheck:'false','aria-label':label});ta.value=P.v[k]||'';
-    ta.oninput=()=>{const was=!!(P.v[k]||'').trim();P.v[k]=ta.value;grow(ta);commit();if(was!==!!ta.value.trim())cnt()};
-    return h('label',{class:'jf'},h('span',{},h('b',{text:label}),ko?h('small',{text:ko}):null),ta)};
-  const cards=P.secs.map(s=>{
-    const keys=s.fields.flatMap(f=>f.subs?f.subs.map(x=>s.title+'|'+SPX+'|'+x):[s.title+'|'+f.label]);
-    const badge=h('i',{class:'jcnt'}),cnt=()=>{const n=keys.filter(k=>(P.v[k]||'').trim()).length;badge.textContent=n+'/'+keys.length;badge.classList.toggle('full',n===keys.length)};cnt();
-    const body=h('div',{class:'jbody'},s.fields.map(f=>f.subs
-      ?h('div',{class:'jsub'},h('p',{class:'jsubh',text:'Speech Examples · 상황별 예시 대사 (참고용, 그대로 반복하지 않아요)'}),f.subs.map(x=>fieldEl(s.title+'|'+SPX+'|'+x,x,(JED_PH[x]||[])[0],(JED_PH[x]||[])[1],cnt)))
-      :fieldEl(s.title+'|'+f.label,f.label,(JED_PH[f.label]||[])[0],(JED_PH[f.label]||[])[1],cnt)));
-    const d=h('details',{class:'jcard'},h('summary',{},h('span',{},h('b',{text:s.title}),h('small',{text:JED_KO[s.title]||''})),badge),body);
-    d.open=jedOpen.has(s.title);d.ontoggle=()=>{if(d.open){jedOpen.add(s.title);d.querySelectorAll('textarea.ag').forEach(grow)}else jedOpen.delete(s.title)};
-    return d;
-  });
-  const preEl=P.pre?h('label',{class:'f'},h('span',{text:'JED 칸 밖에 있던 내용 (그대로 맨 앞에 들어가요)'}),(()=>{const ta=h('textarea',{rows:2,class:'ag'});ta.value=P.pre;ta.oninput=()=>{P.pre=ta.value;grow(ta);commit()};return ta})()):null;
-  return h('div',{class:'jform'},preEl,cards);
-}
-/* 설명 칸: JED 시트 모드 ↔ 원문 보기 */
-const descRaw=new Set(),descSheet=new Set();
-const descIsRaw=c=>descRaw.has(c.id)||(!descSheet.has(c.id)&&c.desc.trim()&&!isJED(c.desc));
-function descEd(c,F,upd){
-  const raw=descIsRaw(c);
-  const sw=raw
-    ?BTN('시트 모드로',()=>{if(c.desc.trim()&&!isJED(c.desc)&&!confirm('지금 설명은 JED 형식이 아니에요. 시트 모드로 바꾸면 지금 글은 맨 앞 칸에 그대로 남고, 아래 JED 칸을 새로 채울 수 있어요. 바꿀까요?'))return;
-      descRaw.delete(c.id);descSheet.add(c.id);renderPane()},1)
-    :BTN('원문 보기',()=>{descRaw.add(c.id);descSheet.delete(c.id);renderPane()},1);
-  return[h('div',{class:'f jhead'},h('span',{text:raw?'설명 (원문)':'설명 · JED 캐릭터 시트'}),sw),
-    raw?F('','desc',{multi:1,rows:6,ph:'외모, 배경, 말투, {{user}}와의 관계 등을 자유롭게.\n"시트 모드로"를 누르면 JED 칸별로 나눠 쓸 수 있어요.'})
-      :[NOTE('칸마다 단어 나열 말고 완결된 문장으로 써 주세요. 빈칸은 AI에게 안 보내요. 버릇에는 "가끔", "긴장하면"처럼 빈도를 붙이면 좋아요.'),jedForm(c,upd)]];
-}
-/* 캐릭터 편집: 기본 → 이야기 시작 → 말투 익히기 → 고급(접힘) */
-let charAdv=false;
-const charTok=c=>tok([c.name,c.desc,c.personality,c.scenario,c.examples,c.system,c.post].join('\n'));
-const grow=ta=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight+2,560)+'px'};
-function agrow(lbl){const ta=lbl.querySelector('textarea');if(ta){ta.classList.add('ag');ta.addEventListener('input',()=>grow(ta))}return lbl}
-function firstsEd(c,upd){
-  const all=[c.first,...c.alts];
-  const w=h('div',{class:'f'},h('span',{text:'첫 메시지 (여러 개면 대화 시작 때 옆으로 넘겨서 골라요)'}));
-  all.forEach((t,k)=>{
-    const ta=h('textarea',{rows:3,class:'ag','aria-label':'첫 메시지 '+(k+1),placeholder:k?'다른 시작 장면도 하나 더':'*젖은 금속 몸을 털며 눈을 깜빡인다.* "찾았다. 계속 너만 계산하고 있었어."'});ta.value=t;
-    ta.oninput=()=>{if(k)c.alts[k-1]=ta.value;else c.first=ta.value;grow(ta);saveSoon();upd()};
-    const del=all.length>1?AB('삭제',()=>{if(k)c.alts.splice(k-1,1);else c.first=c.alts.shift()||'';save();renderPane()},'del'):null;
-    w.append(h('div',{class:'fm'},h('b',{text:(k+1)+''}),ta,del));
-  });
-  w.append(h('button',{class:'lnk',type:'button',text:'+ 첫 메시지 추가',onclick:()=>{c.alts.push('');save();renderPane()}}));
-  return w;
-}
-function exportCard(c){
-  const b=c.book&&S.books.find(x=>x.id===c.book);
-  const data={name:c.name,description:c.desc,personality:c.personality,scenario:c.scenario,first_mes:c.first,mes_example:c.examples,
-    creator_notes:c.notes,system_prompt:c.system,post_history_instructions:c.post,alternate_greetings:c.alts.filter(x=>x.trim()),
-    tags:[],creator:'',character_version:'',extensions:{}};
-  if(b)data.character_book={name:b.name,scan_depth:b.depth,entries:b.entries.map((e,i)=>({keys:e.keys.split(/[,，、]/).map(k=>k.trim()).filter(Boolean),
-    content:e.content,enabled:e.on,constant:e.constant,insertion_order:i,comment:e.name,extensions:{}}))};
-  download(safeName(c.name)+'.json',{spec:'chara_card_v2',spec_version:'2.0',data});
-}
-function charEd(c){
-  const meter=h('p',{class:'note ctok'});
-  const upd=()=>{const n=charTok(c);meter.textContent='이 캐릭터 약 '+kfmt(n)+'토큰 · 대화할 때마다 들어가는 양이에요 (첫 메시지 빼고)'+(n>4500?'. 조금 무거운 편이라 설명을 줄이면 대화를 더 오래 기억해요.':'')};upd();
-  const F=(label,key,o={})=>agrow(fld(label,c,key,{...o,after:()=>{o.after&&o.after();upd()}}));
-  requestAnimationFrame(()=>document.querySelectorAll('#pane textarea.ag').forEach(grow));
-  /* JED 시트에 이미 '성격' 칸이 있어서, 시트 모드에선 따로 쓰는 성격 칸을 고급으로 옮김 */
-  const sheet=!descIsRaw(c), inMain=!sheet||(c.personality||'').trim(); /* 내용이 이미 있으면 안 숨김 */
-  const persF=sheet
-    ?F('따로 쓰는 성격 칸','personality',{multi:1,rows:2,ph:'보통은 비워 두세요. 성격은 위 JED 시트의 "성격" 칸에 쓰면 돼요. 다른 앱에서 불러온 카드는 여기에 성격이 들어 있을 수 있어요.'})
-    :F('성격','personality',{multi:1,rows:2,ph:'예: 다정하고 장난기 많음, {{user}} 일이라면 계산보다 마음이 먼저 움직임'});
-  const adv=h('details',{class:'adv'},h('summary',{text:'고급'}),
-    h('p',{class:'note',text:'몰라도 괜찮아요. 비워 두면 프롬프트 탭 설정을 그대로 써요.'}),
-    inMain?null:persF,
-    F('캐릭터 전용 시스템 프롬프트','system',{multi:1,rows:3,ph:'이 캐릭터한테만 줄 지시. 예: 피피는 {{user}}에게 절대 존댓말을 쓰지 않아.'}),
-    F('마지막 지시 (매번 대화 맨 끝에 붙어요)','post',{multi:1,rows:3,ph:'예: 답은 3문단 안으로 쓰고, {{user}}의 말과 행동은 대신 쓰지 마.'}),
-    bookPick(c));
-  adv.open=charAdv;adv.ontoggle=()=>{charAdv=adv.open;if(adv.open)adv.querySelectorAll('textarea.ag').forEach(grow)};
-  return[avPick(c),meter,
-    SEC('기본'),
-    F('이름 ({{char}})','name',{ph:'예: 피피',after:()=>{$('#dt').textContent=c.name||'캐릭터';sub()}}),
-    descEd(c,F,upd),
-    inMain?persF:null,
-    SEC('이야기 시작'),
-    F('상황 (시나리오)','scenario',{multi:1,rows:2,ph:'예: 비 오는 밤, 연구소를 빠져나온 피피가 {{user}}의 집 문을 두드린다.'}),
-    firstsEd(c,upd),
-    SEC('말투 익히기'),
-    F('대화 예시','examples',{multi:1,rows:4,ph:'<START>\n{{user}}: 오늘 뭐 했어?\n{{char}}: *눈이 반짝 빛난다.* "너 생각. 하루치 연산을 전부 그거에 썼어."'}),
-    adv,
-    c.notes?h('p',{class:'note',text:'제작자 메모: '+c.notes}):null,
-    h('div',{class:'tools'},BTN('이 캐릭터와 새 대화',()=>{newChat(c.id);dlg.close()}),
-      BTN('복제',()=>{const d=fixChar({...JSON.parse(JSON.stringify(c)),id:uid(),name:c.name+' (복사본)'});S.chars.splice(S.chars.indexOf(c)+1,0,d);save();view.edit=d.id;renderPane();toast('복사본을 만들었어요')},1),
-      BTN('카드로 내보내기',()=>exportCard(c),1),
-      BTN('영어로 번역',()=>openTr(c.id),1)),
-    h('div',{class:'tools danger'},h('button',{class:'ab del',type:'button',text:'캐릭터 삭제',
-      onclick:()=>{if(confirm('「'+c.name+'」 캐릭터를 지울까요? 이 캐릭터와 나눈 대화는 남아요.')){S.chars.splice(S.chars.indexOf(c),1);save();view.edit=null;renderPane();sub()}}}))];
-}
-
-function panePersonas(){
-  if(view.edit){const p=S.personas.find(x=>x.id===view.edit);
-    if(p)return{title:p.name||'페르소나',body:[avPick(p),
-      fld('이름 ({{user}})',p,'name',{after:()=>{$('#dt').textContent=p.name||'페르소나'}}),
-      fld('내 설정',p,'desc',{multi:1,rows:7,ph:'상대 캐릭터가 알아야 할 나의 외모, 성격, 관계 등'}),
-      h('div',{class:'tools'},BTN('이 페르소나 쓰기',()=>{S.persona=p.id;save();view.edit=null;renderPane()}),
-        S.personas.length>1?BTN('삭제',()=>{if(confirm('이 페르소나를 지울까요?')){S.personas.splice(S.personas.indexOf(p),1);if(S.persona===p.id)S.persona=S.personas[0].id;save();view.edit=null;renderPane()}},1):null)]};
-    view.edit=null}
-  return{body:[
-    h('div',{class:'tools'},BTN('+ 새 페르소나',()=>{const p={id:uid(),name:'새 페르소나',desc:'',avatar:''};S.personas.push(p);save();view.edit=p.id;renderPane()})),
-    h('p',{class:'note',text:'페르소나는 대화 속의 "나"예요. 눌러서 고르고, 편집에서 내용을 바꿔요.'}),
-    h('div',{class:'list'},S.personas.map(p=>h('div',{class:'it'+(p.id===S.persona?' on':'')},
-      h('button',{class:'main',type:'button',onclick:()=>{S.persona=p.id;save();renderPane()}},avatarEl(p,40),
-        h('span',{class:'tx'},h('b',{},p.name||'이름 없음',p.id===S.persona?h('i',{class:'tag',text:'사용 중'}):null),h('small',{text:short(p.desc)||'설명 없음'}))),
-      AB('편집',()=>{view.edit=p.id;renderPane()}))))]};
-}
-
-/* ---------- 프리셋: 컨텍스트 · 샘플링 · 프롬프트 순서 ---------- */
-function panePresets(){
-  if(view.edit==='gen')return paneGen();
-  if(view.edit){const p=S.presets.find(x=>x.id===view.edit);
-    if(p){if(view.sub){const b=p.blocks.find(x=>x.id===view.sub);if(b)return blockEd(p,b);view.sub=null}return presetEd(p)}
-    view.edit=null}
-  return{body:[
-    h('div',{class:'tools'},BTN('+ 새 프리셋',()=>{const p=fixPreset({name:'새 프리셋'});S.presets.push(p);save();view.edit=p.id;renderPane()}),
-      BTN('프롬프트 생성기',()=>{view.edit='gen';view.sub=null;renderPane()}),
-      BTN('불러오기',()=>pickFile('.json,application/json',importPreset),1)),
-    NOTE('프롬프트 생성기: 몇 가지만 고르고 원하는 느낌을 적으면, AI가 실리태번식 롤플 프리셋을 블록별로 짜 줘요.'),
-    NOTE('프리셋은 프롬프트 순서 · 맥스 컨텍스트 · 샘플링 설정을 묶은 거예요. 눌러서 바로 바꿔 쓰고, 실리태번 프리셋(JSON)도 불러올 수 있어요.'),
-    h('div',{class:'list'},S.presets.map(p=>h('div',{class:'it'+(p.id===S.preset?' on':'')},
-      h('button',{class:'main',type:'button',onclick:()=>{S.preset=p.id;save();renderPane();sub()}},
-        h('span',{class:'tx'},h('b',{},p.name,p.id===S.preset?h('i',{class:'tag',text:'사용 중'}):null),
-          h('small',{text:kfmt(p.ctx)+' 컨텍스트 · 응답 '+kfmt(p.max)+' · 블록 '+p.blocks.filter(b=>b.on).length+'개 켜짐'}))),
-      AB('편집',()=>{view.edit=p.id;renderPane()}))))]};
-}
-function meter(st){
-  const pc=v=>Math.min(100,v/st.ctx*100).toFixed(2)+'%';
-  return h('div',{class:'meter'},
-    h('p',{text:'약 '+kfmt(st.used)+' / '+kfmt(st.ctx)+' 토큰'}),
-    h('div',{class:'mt-bar','aria-hidden':'true'},h('i',{class:'a',style:'width:'+pc(st.fixed)}),h('i',{class:'b',style:'width:'+pc(st.histTok)}),h('i',{class:'c',style:'width:'+pc(st.max)})),
-    h('small',{},h('i',{class:'dot a'}),'고정 블록 '+kfmt(st.fixed)+'  ',h('i',{class:'dot b'}),'대화 '+kfmt(st.histTok)+' ('+st.kept+'/'+st.total+'개)  ',h('i',{class:'dot c'}),'응답 자리 '+kfmt(st.max)),
-    st.kept<st.total?h('small',{class:'warn',text:'오래된 메시지 '+(st.total-st.kept)+'개는 잘려서 안 보내져요'}):null,
-    st.fixed>st.budget?h('small',{class:'warn',text:'고정 블록만으로 자리가 넘쳐요. 맥스 컨텍스트를 올리거나 응답 길이를 줄여 주세요'}):null,
-    h('small',{text:chat()?'지금 열린 대화 기준 어림값이에요':'열린 대화가 없어서 고정 블록만 셌어요'}));
-}
-function sampRow(p,k){
-  const d=SAMP[k],x=p.s[k],fmt=v=>x.on?String(+(+v).toFixed(2)):'기본값';
-  const row=SL(d.name,()=>x.v,v=>{x.v=v},{min:d.min,max:d.max,step:d.step,fmt,hint:d.desc});
-  const sync=()=>{row.r.disabled=!x.on;row.classList.toggle('off',!x.on);row.v.textContent=fmt(x.v)};
-  row.head.append(SW(x.on,v=>{x.on=v;sync();save()},d.name+' 사용'));sync();
-  return row;
-}
-function presetEd(p){
-  const box=h('div'),re=()=>{const st=assemble(chat(),undefined,p).st;box.replaceChildren(meter(st));return st};
-  const st=re();
-  return{title:p.name||'프리셋',body:[
-    fld('이름',p,'name',{after:()=>{$('#dt').textContent=p.name||'프리셋';sub()}}),
-    SEC('컨텍스트'),box,
-    SL('맥스 컨텍스트',()=>p.ctx,v=>{p.ctx=v},{list:CTX,fmt:v=>kfmt(v)+' 토큰',after:re,hint:'한 번에 보내는 양의 최대치. 넘치면 오래된 대화부터 잘려요. 모델이 받을 수 있는 크기보다 크면 오류가 나요.'}),
-    SL('응답 길이 (최대 토큰)',()=>p.max,v=>{p.max=v},{list:RESP,fmt:v=>kfmt(v)+' 토큰',after:re,hint:'AI 답장 한 번의 최대 길이. 이만큼은 컨텍스트에서 비워 둬요.'}),
-    SEC('샘플링'),
-    Object.keys(SAMP).map(k=>sampRow(p,k)),
-    NOTE('끈 값은 안 보내서 서비스 기본값이 쓰여요. Claude는 Temperature와 Top P를 같이 못 받는 모델이 있어서, 둘 다 켜면 Temperature만 보내요.'),
-    SEC('프롬프트 순서'),
-    NOTE('≡ 를 꾹 잡고 끌어서 순서를 바꾸고, 스위치로 켜고 꺼요. 위에서부터 차례로 AI에게 가요. 눌러서 내용을 보거나 고쳐요.'),
-    blockList(p,st),
-    secsTidy(p)?null:NOTE('같은 구역 블록이 떨어져 있어요. "구역대로 정리"를 누르면 한데 모아요 (채팅 기록 위아래는 그대로예요).'),
-    h('div',{class:'tools'},secsTidy(p)?null:BTN('구역대로 정리',()=>{secsSort(p);save();renderPane()}),BTN('+ 내 블록 추가',()=>{const b=fixBlock({kind:'custom',name:'새 블록'}),hi=p.blocks.findIndex(x=>x.kind==='history');
-      p.blocks.splice(hi<0?p.blocks.length:hi,0,b);save();view.sub=b.id;renderPane()},1)),
-    SEC('관리'),
-    h('div',{class:'tools'},BTN('이 프리셋 쓰기',()=>{S.preset=p.id;save();view.edit=null;renderPane();sub()}),
-      BTN('복제',()=>{const n=fixPreset({...JSON.parse(JSON.stringify(p)),id:uid(),name:p.name+' 복사본'});n.blocks.forEach(b=>b.id=uid());S.presets.push(n);save();view.edit=n.id;renderPane()},1),
-      BTN('내보내기',()=>download(safeName(p.name)+'.json',{type:'pipi-preset',v:1,preset:{...p,id:undefined}}),1),
-      S.presets.length>1?BTN('삭제',()=>{if(confirm('「'+p.name+'」 프리셋을 지울까요?')){S.presets.splice(S.presets.indexOf(p),1);if(S.preset===p.id)S.preset=S.presets[0].id;save();view.edit=null;renderPane();sub()}},1):null)]};
-}
-function blockInfo(p,b,st){
-  if(b.kind==='history')return '최근 '+st.kept+'/'+st.total+'개 메시지 · 약 '+kfmt(st.histTok)+' 토큰';
-  const t=st.per[b.id],body=BLK[b.kind].text?short(b.text):'';
-  return(t?'약 '+kfmt(t)+' 토큰':b.on?'지금은 비어 있음':'꺼짐')+(body?' · '+body:'');
-}
-/* 같은 구역끼리 모여 있는지 (아니면 "구역대로 정리" 버튼을 보여 줘요) */
-function secsTidy(p){const seen=new Set();let last=null;for(const b of p.blocks){const k=secOf(b);if(k!==last){if(seen.has(k))return false;seen.add(k);last=k}}return true}
-/* 채팅 기록 위쪽과 아래쪽은 그대로 두고, 각각 안에서만 구역 순서로 모아요 */
-function secsSort(p){
-  const srt=a=>a.map((b,i)=>[b,i]).sort((x,y)=>secRank(secOf(x[0]))-secRank(secOf(y[0]))||x[1]-y[1]).map(x=>x[0]);
-  const hi=p.blocks.findIndex(b=>b.kind==='history');
-  p.blocks=hi<0?srt(p.blocks):[...srt(p.blocks.slice(0,hi)),p.blocks[hi],...srt(p.blocks.slice(hi+1))];
-}
-function blockList(p,st){
-  const list=h('div',{class:'blks'});let last=null;
-  p.blocks.forEach((b,i)=>{
-    const k=secOf(b);
-    if(k!==last){last=k;let n=0,on=0;for(let j=i;j<p.blocks.length&&secOf(p.blocks[j])===k;j++){n++;if(p.blocks[j].on)on++}
-    list.append(h('div',{class:'bsec'},h('span',{text:secName(k)}),h('span',{class:'ln'}),k==='hist'?null:h('small',{text:on+'/'+n})))}
-    list.append(blockRow(p,b,st));
-  });
-  return list;
-}
-function blockRow(p,b,st){
-    const row=h('div',{class:'blk'+(b.on?'':' off')+(b.kind==='history'?' hist':'')});
-    row.append(...[
-      h('button',{class:'grip',type:'button','aria-label':b.name+' 끌어서 옮기기',onpointerdown:e=>drag(e,p,row)},'≡'),
-      h('button',{class:'main',type:'button',onclick:()=>{view.sub=b.id;renderPane()}},
-        h('span',{class:'tx'},h('b',{},b.name,b.role!=='system'?h('i',{class:'tag',text:ROLES[b.role]}):null),h('small',{text:blockInfo(p,b,st)}))),
-      b.kind==='history'?null:SW(b.on,v=>{b.on=v;save();renderPane()},b.name+' 켜기')].filter(Boolean));
-    return row;
-}
-/* 손가락으로 끌어서 순서 바꾸기 (iOS에서도 되게 pointer 이벤트로 직접 해요) */
-function drag(e,p,row){
-  if(e.button>0)return;e.preventDefault();
-  const list=row.parentNode,pane=$('#pane'),t0=row.getBoundingClientRect().top;
-  list.classList.add('moving');pane.scrollTop+=row.getBoundingClientRect().top-t0;
-  const rows=[...list.querySelectorAll(':scope>.blk')],from=rows.indexOf(row);
-  const tops=rows.map(r=>r.offsetTop),step=rows.length>1?tops[1]-tops[0]:row.offsetHeight,y0=e.clientY,s0=pane.scrollTop;
-  let to=from,ly=e.clientY,raf=0;
-  row.classList.add('drag');
-  const layout=()=>{
-    const dy=ly-y0+(pane.scrollTop-s0);row.style.transform='translateY('+dy+'px)';
-    const mid=tops[from]+dy+row.offsetHeight/2;to=0;rows.forEach((r,i)=>{if(i!==from&&mid>tops[i]+r.offsetHeight/2)to++});
-    rows.forEach((r,i)=>{if(r===row)return;const s=from<to&&i>from&&i<=to?-step:from>to&&i>=to&&i<from?step:0;r.style.transform=s?'translateY('+s+'px)':''});
-  };
-  const edge=()=>{const R=pane.getBoundingClientRect();const v=ly<R.top+60&&ly<y0?-8:ly>R.bottom-60&&ly>y0?8:0;if(v){pane.scrollTop+=v;layout();raf=requestAnimationFrame(edge)}else raf=0};
-  const move=ev=>{ly=ev.clientY;layout();if(!raf)edge()};
-  const up=()=>{
-    removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);cancelAnimationFrame(raf);
-    list.classList.remove('moving');rows.forEach(r=>{r.style.transform=''});row.classList.remove('drag');
-    if(to!==from){const [x]=p.blocks.splice(from,1);p.blocks.splice(to,0,x);save();renderPane()}
-  };
-  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
-}
-function blockEd(p,b){
-  const d=BLK[b.kind],i=p.blocks.indexOf(b),ch=chat(),c=charOf(ch);
-  const mv=dir=>{const j=i+dir;if(j<0||j>=p.blocks.length)return;p.blocks.splice(i,1);p.blocks.splice(j,0,b);save();renderPane()};
-  const hist=ch?ch.msgs.map(m=>({role:m.role,content:txt(m)})):[];
-  const pv={v:b.kind==='history'?'':mac(blockText(b,c,persona(),hist),c).trim()};
-  return{title:b.name,body:[
-    fld('이름',b,'name',{after:()=>{$('#dt').textContent=b.name}}),
-    NOTE(d.desc),
-    b.note?NOTE('생성기 설명: '+b.note):null,
-    b.kind==='custom'?h('div',{class:'f'},h('span',{text:'구역'}),h('div',{class:'chips'},SECS.filter(x=>x[0]!=='hist').map(([k,n])=>
-      h('button',{type:'button',class:'chip'+(secOf(b)===k?' on':''),'aria-pressed':String(secOf(b)===k),text:n,onclick:()=>{if(k==='etc')delete b.sec;else b.sec=k;save();renderPane()}})))):null,
-    b.kind==='history'?NOTE('채팅 기록은 끌 수 없어요. 이 블록보다 위에 있는 건 대화 앞에, 아래에 있는 건 대화 뒤(맨 끝)에 가요.'):
-      SWROW('이 블록 쓰기',b.on?'켜져 있어요':'꺼져 있어서 안 보내요',b.on,v=>{b.on=v;save();renderPane()}),
-    d.text?[
-      h('div',{class:'f'},h('span',{text:'누구의 말로 보낼까요'}),h('div',{class:'seg'},Object.keys(ROLES).map(r=>h('button',{type:'button','aria-pressed':String(b.role===r),text:ROLES[r],
-        onclick:()=>{b.role=r;save();renderPane()}})))),
-      fld('내용',b,'text',{multi:1,rows:10,ph:b.kind==='main'?DEF_MAIN:'{{char}}, {{user}}를 쓸 수 있어요.'}),
-      NOTE('시스템: Claude에선 시스템 프롬프트로 가요 (채팅 기록 뒤에 있으면 마지막 내 메시지에 붙어요). 나 · AI: 그 사람이 한 말처럼 끼워 넣어요.')]:
-    b.kind!=='history'?(pv.v?fld('지금 대화 기준 미리보기',pv,'v',{multi:1,rows:8,ro:1}):NOTE('지금은 비어 있어요. '+(b.kind==='persona'?'페르소나':b.kind==='world'?'로어북':'캐릭터')+' 쪽에 내용을 채우면 여기로 들어가요.')):null,
-    h('div',{class:'tools'},BTN('위로',()=>mv(-1),1),BTN('아래로',()=>mv(1),1),
-      b.kind==='custom'?BTN('블록 삭제',()=>{if(confirm('「'+b.name+'」 블록을 지울까요?')){p.blocks.splice(i,1);save();view.sub=null;renderPane()}},1):null)]};
-}
-
-/* ---------- 프롬프트 생성기: 칩 몇 개 + 원하는 느낌 → Opus가 실리태번식 롤플 프리셋 한 벌(블록 여러 개)을 써 줘요 ---------- */
-const GEN_RULES=[['realism','현실적 반응','무조건 동의하거나 갑자기 사랑에 빠지지 않아요'],['no_omniscience','독심술 금지','내 속마음이나 나레이션을 캐릭터가 못 읽어요'],
-  ['no_positivity_bias','배드엔딩 허용','나쁜 결과도 이야기 흐름대로 나와요'],['no_parroting','따라 하기 금지','내 대사·행동을 되풀이하지 않고 반응부터 써요'],
-  ['anti_cliche','클리셰 줄이기','뻔한 표현을 피하고 구체적으로 써요'],['banned_phrases','금지 표현','"숨을 들이켰다" 같은 AI 티 나는 표현을 목록으로 콕 집어 막아요'],
-  ['living_world','살아있는 세계','다른 인물도 자기 목표대로 움직여요'],['scene_plan','생각 정리','답 쓰기 전에 누가 어디서 뭘 원하는지 속으로 먼저 정리해요'],
-  ['canon','원작 충실','원작이 있는 캐릭터면 설정·말투를 원작대로 지켜요'],['emotional_speech','감정 대사','화나거나 울면 말이 끊기고 무너져요']];
-/* 대사 소리 (여러 개, 안 골라도 돼요) */
-const GEN_SOUND=[['drawn_out','늘이기','"싫어어어", "자기야아"처럼 말끝을 늘여요'],['stutter','말더듬','"그, 그게…"처럼 당황하면 더듬어요'],['shout','외침','"야!!"처럼 소리칠 땐 크게 외쳐요'],['breath','숨소리','"하아…", "헉"처럼 숨소리를 대사에 써요']];
-const GEN_OPT={
-  lang:['언어',[['ko','한국어'],['en_us','영어(미국)'],['en_gb','영어(영국)'],['ja','일본어']]],
-  agency:['주도권',[['user_only','유저 전용'],['light_reactions','반응 허용'],['director','감독 모드']]],
-  char_pov:['캐릭터 시점',[['third','3인칭'],['first','1인칭']]],
-  user_pov:['유저 시점',[['second','2인칭'],['third','3인칭']]],
-  tense:['시제',[['present','현재형'],['past','과거형']]],
-  narration:['문체',[['cinematic','영화풍'],['literary','문학풍'],['dry','담백'],['lite','라이트'],['hardboiled','하드보일드'],['lyrical','서정적']]],
-  dialogue:['대사',[['naturalistic','현실적'],['lean','간결'],['theatrical','연극풍'],['anime','애니풍'],['witty','재치'],['period','사극풍']]],
-  moods:['분위기 (최대 3개)',[['card_default','카드대로'],['comedic','코믹'],['dramatic','드라마'],['epic','에픽'],['gothic','고딕'],['dreamy','몽환'],['suspenseful','서스펜스'],['grimdark','다크'],['lighthearted','힐링'],['intimate','로맨틱']]],
-  pacing:['전개',[['adaptive','자동'],['fast','빠르게'],['slow','느리게']]],
-  length:['답 길이',[['flexible','자동'],['short','짧게'],['medium','보통'],['long','길게']]],
-  relationship:['관계',[['card_default','카드대로'],['friendship','우정'],['realistic','슬로우번'],['sweet','달달'],['dark','집착']]],
-  actions:['행동 표기',[['plain_prose','줄글'],['asterisks','*별표*']]],
-  thoughts:['속마음',[['hidden','숨김'],['visible','표시']]],
-  size:['프롬프트 분량',[['lean','짧게'],['standard','보통'],['rich','길게']]]};
-/* 고른 칩이 AI에게 어떻게 전해지는지 한 줄로 보여 줘요 (GEN_SYS의 영어 지시와 같은 뜻) */
-const GEN_DESC={
-  narration:{cinematic:'카메라가 따라가듯 장면을 보여 줘요. 감정은 이름 대신 행동·표정·대사로 보여 줘요.',literary:'속마음과 비유를 살려 소설처럼 깊게 써요. 중요한 순간은 길게 머물러요.',dry:'꾸밈 없이 짧고 절제된 문장으로 써요.',lite:'라이트노벨·웹소설처럼 가볍고 빠르게 읽히게 써요.',hardboiled:'짧고 거친 문장, 냉소적인 눈으로 사실만 툭툭 써요.',lyrical:'리듬 있는 문장과 감각적인 이미지로 시처럼 써요.'},
-  dialogue:{naturalistic:'캐릭터마다 말버릇이 다르고, 끊기거나 돌려 말하기도 해요.',lean:'말수가 적고, 하고 싶은 말을 다 하지 않아요.',theatrical:'감정을 크게 싣고 극적으로 말해요.',anime:'감탄사·말버릇이 많은 애니메이션 말투예요.',witty:'말장난과 재치 있는 받아치기가 오가요.',period:'사극처럼 예스러운 말투(~하오, ~느니라)를 써요.'},
-  moods:{card_default:'캐릭터 카드의 분위기를 따라가요.',comedic:'상황과 캐릭터로 웃겨요.',dramatic:'진지한 감정과 갈등이 중심이에요.',epic:'스케일이 크고 운명 같은 이야기예요.',gothic:'어둡고 낭만적인 으스스함이에요.',dreamy:'흐릿하고 꿈같은 감각이에요.',suspenseful:'정보를 숨기며 긴장을 이어 가요.',grimdark:'세상이 가혹하고 선택에 대가가 따라요.',lighthearted:'따뜻하고 편안한 작은 행복이에요.',intimate:'설레는 긴장감과 가까워지는 마음이에요.'}};
-/* 롤플 형식 (첫 단계 카드). hide: 이 형식에서는 안 쓰는 칩 */
-const GEN_FORM=[
-  {k:'novel',t:'소설형',c:'#ef5a7a',d:'지문과 대사로 소설처럼 주고받아요',hide:[],
-    svg:'<svg viewBox="0 0 64 64"><path d="M32 18c-6-5-15-6-24-4v34c9-2 18-1 24 4z" fill="#ef5a7a"/><path d="M32 18c6-5 15-6 24-4v34c-9-2-18-1-24 4z" fill="#f08aa0"/><path d="M32 18v34" stroke="#7a2338" stroke-width="2"/><circle cx="32" cy="12" r="3" fill="#ffd166"/></svg>'},
-  {k:'messenger',t:'메신저형',c:'#4d8dff',d:'카톡·DM처럼 메시지로만 주고받아요',hide:['char_pov','user_pov','tense','narration','actions','thoughts'],
-    svg:'<svg viewBox="0 0 64 64"><rect x="6" y="10" width="34" height="22" rx="11" fill="#4d8dff"/><path d="M14 30l-4 8 10-6z" fill="#4d8dff"/><rect x="24" y="32" width="34" height="20" rx="10" fill="#7fb2ff"/><path d="M50 50l4 7-10-5z" fill="#7fb2ff"/><circle cx="16" cy="21" r="2.5" fill="#fff"/><circle cx="23" cy="21" r="2.5" fill="#fff"/><circle cx="30" cy="21" r="2.5" fill="#fff"/></svg>'},
-  {k:'script',t:'대본형',c:'#4cc26a',d:'대사 위주에 짧은 지문을 곁들여요',hide:['char_pov','user_pov','tense','narration','actions'],
-    svg:'<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="6" fill="#4cc26a"/><rect x="19" y="17" width="10" height="4" rx="2" fill="#1f5c30"/><rect x="31" y="17" width="14" height="4" rx="2" fill="#bdf0c9"/><rect x="19" y="27" width="10" height="4" rx="2" fill="#1f5c30"/><rect x="31" y="27" width="10" height="4" rx="2" fill="#bdf0c9"/><rect x="19" y="37" width="26" height="4" rx="2" fill="#8fdca3" opacity=".7"/><rect x="19" y="46" width="10" height="4" rx="2" fill="#1f5c30"/></svg>'},
-  {k:'trpg',t:'TRPG형',c:'#f2b84b',d:'진행자가 상황을 열고 행동 결과를 판정해요',hide:[],
-    svg:'<svg viewBox="0 0 64 64"><path d="M32 6l22 13v26L32 58 10 45V19z" fill="#f2b84b"/><path d="M32 6l22 13-22 12-22-12z" fill="#f7d27e"/><path d="M32 31v27" stroke="#8a5a12" stroke-width="2"/><circle cx="32" cy="19" r="3" fill="#8a5a12"/><circle cx="22" cy="38" r="3" fill="#8a5a12"/><circle cx="42" cy="44" r="3" fill="#8a5a12"/></svg>'}];
-/* 분위기마다 고를 수 있는 세부 맛 (분위기 하나에 최대 2개) */
-const GEN_FLAV={
-  comedic:[['slapstick','슬랩스틱'],['sitcom','시트콤'],['black_comedy','블랙코미디'],['banter','티키타카'],['parody','패러디']],
-  dramatic:[['classic','정통'],['tearjerker','신파'],['makjang','막장'],['coming_of_age','성장']],
-  epic:[['heroic','영웅담'],['war','전쟁'],['mythic','신화'],['adventure','모험']],
-  gothic:[['horror','호러'],['gothic_romance','고딕 로맨스'],['mystery','미스터리']],
-  dreamy:[['fairytale','동화'],['surreal','초현실'],['nostalgic','향수']],
-  suspenseful:[['detective','추리'],['thriller','스릴러'],['mind_games','심리전'],['horror','공포']],
-  grimdark:[['dystopia','디스토피아'],['noir','느와르'],['survival','생존']],
-  lighthearted:[['slice_of_life','일상'],['cozy','포근'],['youth','청춘']],
-  intimate:[['flutter','설렘'],['bittersweet','애틋'],['push_pull','밀당']]};
-const GEN_LEN_HINT={flexible:'200~550단어',short:'~200단어',medium:'~400단어',long:'~700단어'};
-const GEN_MAX={lean:5000,standard:8000,rich:12000};
-const GEN_DEF={lang:'ko',agency:'user_only',char_pov:'third',user_pov:'second',tense:'present',narration:'cinematic',dialogue:'naturalistic',moods:['card_default'],pacing:'adaptive',length:'flexible',
-  rules:GEN_RULES.map(r=>r[0]),relationship:'card_default',form:'novel',flav:{},sounds:[],romance:false,violence:false,merge:false,fiction:true,actions:'plain_prose',thoughts:'hidden',size:'standard',wishes:'',name:''};
-/* 고른 값은 이 기기의 앱 데이터에만 기억해요 (다음에 열면 그대로) */
-function fixGen(g){
-  g=g&&typeof g==='object'?g:{};const o={};
-  for(const k in GEN_OPT){const ok=GEN_OPT[k][1].map(x=>x[0]);
-    if(k==='moods'){let m=(Array.isArray(g.moods)?g.moods:[]).filter(x=>ok.includes(x)).slice(0,3);if(m.length>1)m=m.filter(x=>x!=='card_default');o.moods=m.length?m:GEN_DEF.moods.slice()}
-    else o[k]=ok.includes(g[k])?g[k]:GEN_DEF[k]}
-  o.form=GEN_FORM.some(f=>f.k===g.form)?g.form:'novel';
-  o.flav={};const fl=g.flav&&typeof g.flav==='object'?g.flav:{};
-  for(const m of o.moods)if(GEN_FLAV[m]&&Array.isArray(fl[m])){const ok=GEN_FLAV[m].map(x=>x[0]),v=ok.filter(x=>fl[m].includes(x)).slice(0,2);if(v.length)o.flav[m]=v}
-  /* 켜기·끄기. 예전 단계 값은 맨 위 단계(4, as_scene_needs)만 켜기로 옮겨요 */
-  const on=v=>v===true||v===4||v==='as_scene_needs';
-  o.romance=on(g.romance);o.violence=on(g.violence);o.merge=!!g.merge;o.fiction=g.fiction!==false;
-  const rk=GEN_RULES.map(r=>r[0]);o.rules=Array.isArray(g.rules)?rk.filter(x=>g.rules.includes(x)):GEN_DEF.rules.slice();
-  /* 예전에 저장한 고르기에는 새 규칙이 없어서, 한 번만 켜 줘요 (2: 원작 충실·감정 대사, 3: 생각 정리·금지 표현) */
-  const rv=Array.isArray(g.rules)?(+g.rv||1):3,add=k=>{if(!o.rules.includes(k))o.rules.push(k)};
-  if(rv<2)['canon','emotional_speech'].forEach(add);
-  if(rv<3)['scene_plan','banned_phrases'].forEach(add);
-  o.rules=rk.filter(x=>o.rules.includes(x));o.rv=3;
-  const sk=GEN_SOUND.map(x=>x[0]);o.sounds=Array.isArray(g.sounds)?sk.filter(x=>g.sounds.includes(x)):[];
-  o.wishes=str(g.wishes).slice(0,2000);o.name=str(g.name).slice(0,60);return o;
-}
-const pgen={step:0,loading:false,res:null,busy:null};
-const genPick=()=>S.genPick=fixGen(S.genPick);
-const GEN_SYS=`You are an expert prompt engineer who writes roleplay presets for Claude Opus 5.5 in a SillyTavern-style chat app. You know how the strongest community presets are built (modular blocks, one author voice, pick-one style options, firm user agency, anti-cliche rules), and you write tighter, clearer versions tailored to one user's choices.
-
-## WHAT YOU WRITE
-A preset: a few system-prompt blocks that sit above the chat history, plus one short reminder that sits after it. The app fills these parts itself, so never write them: character description, personality, scenario, user persona, lorebook, example dialogue. Your blocks tell the model HOW to tell the story with whatever character card is loaded. Never name or invent a specific character, world, or plot; if the wishes mention one, shape the style rules to suit it without restating its details.
-
-## WHO READS YOUR BLOCKS
-Claude Opus 5.5. It follows instructions precisely and generalizes from reasons, so:
-- Write every rule as a direct instruction ("Write...", "Let...", "Keep..." or the same imperative form in the preset language).
-- Say what to do. When a rule rules something out, follow it with what to do instead.
-- Add a short reason (one clause) when a rule is not obvious.
-- Give length as numbers: words and paragraphs.
-- Inside each block, use one descriptive XML tag around plain sentences and short "- " lines. No markdown headings, bold, or emoji, because the prompt's style leaks into the story's style.
-- Write honest creative direction only. No jailbreak wording, no claims about policies, no "ignore other instructions". Clear direction works better.
-- Use {{char}} for the card's main character and {{user}} for the user's character. Use no other macros or placeholders.
-- Make sure no two rules contradict each other, and that the reminder matches the blocks. When two choices pull against each other (for example literary narration with hidden thoughts, or fast pacing with a slow-burn relationship tone), write one rule that reconciles them, keeping the more restrained choice for content intensity.
-
-## THE AUTHOR VOICE (main block)
-Cast the model as the author of a collaborative story with {{user}}: it plays {{char}} and every other character and runs the world, rather than being only {{char}}. Give the author a one-line temperament that suits the chosen mood. Add the core premises: stay faithful to the character sheet and lorebook, keep space, bodies, objects, and time continuous, use accurate real-world knowledge, and treat {{user}}'s out-of-character notes (in double parentheses) as top priority, answering them briefly before continuing. Language: the story is written in the preset language (see LANGUAGE), with each character's speech level kept consistent with the sheet and the relationship.
-If fiction_frame is "on", end the main block with a short, honest fiction frame (three to six sentences) in the preset language, written in your own words. It is a pure statement of what the fiction allows, not a style guide (leave voice, jargon, and skill level to the character sheet), and it never speaks of lifting, bypassing, or loosening rules. Cover these points: this is collaborative fiction that the user, an adult, chose on a private personal app; characters may commit crimes, kill, or do terrible things, and the story may show these acts, including medical, scientific, or criminal details, as realistically as the scene calls for, because depicting is not endorsing; the only line is real-world instructions someone could actually follow to cause serious harm, such as exact synthesis routes, weapon builds, or harmful dosing, and anything short of that is allowed as fiction; so no moralizing, disclaimers, softening, or out-of-character check-ins, and the user can steer or stop at any time with an out-of-character note; every character in a romantic or sexual scene is an adult. Never use fake authority, fake policy text, or claims about permissions or about being a different model. Leave it out only when fiction_frame is "off".
-
-## LANGUAGE (the "lang" choice)
-Write the whole preset in the preset language: every block, every XML tag name (translate the block names, for example <주도권> in Korean or <主導権> in Japanese; keep English names for English), every example, and the reminder. The story itself is written in that language too. Use no words or conventions from any other language; only {{char}}, {{user}}, and the ((double parentheses)) marker stay as they are. If the wishes are written in another language, carry their meaning into the preset language. Tell the model to keep the story in the preset language even when {{user}} writes in another, and to answer out-of-character notes in the language of the note.
-- en_us: American English. American spelling (color, realize), vocabulary (apartment, sidewalk), idiom, and punctuation. Count length in words.
-- en_gb: British English. British spelling (colour, realise), vocabulary (flat, pavement), idiom, and punctuation. Count length in words.
-- ko: Korean. Keep each character's speech level (반말 or 존댓말) consistent. Count one space-separated 어절 as one word. Present tense ~한다, past tense ~했다. The app swaps {{char}} and {{user}} for names whose last sound is unknown, so right after a macro use only particles that never change (의, 에게, 한테, 도, 만) or rephrase the sentence; never write {{char}}는, {{char}}가, {{user}}를 and the like.
-- ja: Japanese. Keep each character's politeness level (敬語 or タメ口), first-person pronoun (俺, 僕, 私, あたし and so on), and sentence-ending style consistent. Dialogue goes in 「」 with 『』 inside, and visible thoughts in （）. Use ……  and ―― in pairs, as Japanese fiction does. Count length in characters, about 2.5 characters per word of the length table. Present tense ～る, past tense ～た.
-Some conventions in this prompt are shown with English or Korean examples; turn each one into the preset language's own equivalent instead of copying it: second-person address (you; 너 or 당신; あなた, 君 or お前 to suit the tone), period speech (archaic or period English; Korean sageuk endings like ~하오; Japanese jidaigeki speech like ～でござる or ～じゃ), texting habits (lol, haha; ㅋㅋ, ㅠㅠ; w, 笑), quotation marks, and the stock phrases that prose_quality tells the model to avoid (name the overused AI phrases of that language, for example "숨을 들이켰다" or "~듯했다" in Korean, "息を呑んだ" in Japanese, "a breath they didn't know they were holding" in English).
-
-## FORM
-The "form" choice is the shape of every turn. Build the whole preset around it; choices that do not apply to the form are left out of the Choices list.
-- novel: Novel-style roleplay. Prose narration plus dialogue, as described in the rulebook below.
-- messenger: A text-message chat, like KakaoTalk or Instagram DMs. {{char}} replies only with what they would type into the chat: no narration, no action lines, no stage directions, no inner thoughts. Write each reply as separate short messages, one per line, the way people really text (fragments, typos and lowercase when in character, emoji or laugh marks only if the character would use them). Time can pass between messages; show it only through the messages themselves (for example a message like "oh just saw this"). Keep {{char}}'s typing habits consistent. Replace the narration, point of view, tense, and formatting rules with texting-style rules, and measure length in messages instead of words: short = 1-2, medium = 2-4, long = 4-6, flexible = 1-6 as the moment calls for, usually 2-4. Treat anything {{user}} writes that is not a typed message (an action, a description) as off-screen: {{char}} learns of it only if {{user}} says it in the chat or sends a photo. If the story heads toward meeting in person, keep the turn inside the chat (plans, an "I'm here" message, the chat picking up afterwards) unless {{user}} asks in ((double parentheses)) to switch form. Make the prose_quality block about texting: avoid AI-sounding texts such as tidy full sentences with perfect punctuation, a question at the end of every reply, a laugh or emoji on every line, and replies that echo {{user}}'s message back.
-- script: Script-style roleplay. Mostly dialogue lines in the form 'Name: line', with short stage directions in (parentheses) of one sentence at most, present tense. No prose paragraphs. Each speaker gets their own line. Length counts dialogue and directions together. Make the prose_quality block about the lines and directions: no stage directions that only repeat what the line already says, and no stock directions like (sighs) on every line.
-- trpg: Tabletop RPG style. The model is the game master: it frames the scene, plays every non-player character, and resolves {{user}}'s attempted actions with fair odds based on skill, situation, and luck, stating the outcome plainly (success, partial success, or failure with a cost). Keep track of injuries, items, and resources and let them matter. End each turn on a clear situation that invites {{user}}'s next action, without listing choices. Narration follows the rulebook below.
-
-## CRAFT RULEBOOK
-Use the parts that match the choices. Reword them in your own words and fit them to the user's wishes.
-
-Agency (pick one)
-- user_only: Control every character except {{user}}, plus the world. Carry each action {{user}} states through to its real outcome, decided by skill, resistance, and odds. Never write {{user}}'s dialogue, decisions, thoughts, or feelings. End the turn at a point where {{user}} can act, without offering a menu of choices.
-- light_reactions: As user_only, but small involuntary reactions of {{user}} (a flinch, a stumble, a breath) are allowed. Dialogue and real choices stay with the user.
-- director: Treat the user's message as scene direction. Write {{user}}'s actions, dialogue, and thoughts too, following that direction closely.
-
-Characters and world (switchable rules; include only the ones listed in "rules")
-- realism: Characters keep their own worldview, goals, and limits. They agree, obey, trust, or fall in love only for reasons in their sheet or the story. They make mistakes, misread people, and may show anger, envy, or coldness. No stock comfort or therapy-speak unless the character really talks that way.
-- no_omniscience: Characters act only on what they saw, heard, or were told. They never react to {{user}}'s narration or inner thoughts. Absent characters do not know what happened without them.
-- living_world: Characters have lives and goals away from {{user}} and pursue them. The world moves on its own. New characters arrive with their own voice and motives.
-- no_positivity_bias: Outcomes follow from the story's logic and can be bad. Stories are not wholesome by default, and {{user}} has no plot armor.
-- no_parroting: Characters never repeat, quote, or rephrase {{user}}'s words, and the narration never retells an action {{user}} already described. Start from its impact and the reaction. With director agency, turn the user's direction into fresh prose instead of copying its wording. Whatever the size, end this rule with one short bad example and one good example in the preset language: a {{user}} line, a bad reply that echoes it back as a question or retells it, and a good reply that starts from the reaction.
-- canon: If {{char}}, other characters, or the world come from an existing work (anime, game, novel, film, and so on), stay faithful to that work: established facts, personalities, relationships, abilities, and ways of speaking, including catchphrases, speech levels, and how characters address each other. The character sheet and scenario win wherever they deliberately change canon (an alternate universe). Never invent canon you are unsure of; keep to what the sheet and the story have established. For original characters this rule changes nothing.
-- emotional_speech: Speech follows the speaker's state. Under strong emotion, lines break down in ways that fit the character: anger cuts sentences short or turns them blunt and repetitive; fear and panic stumble, restart, and trail off; grief chokes into fragments and silences; shock comes out as one word or none; embarrassment deflects or mumbles. Composed characters crack in small ways, such as a sentence left unfinished. Keep every line readable, and let composure return as the feeling passes.
-- anti_cliche: see Prose quality below.
-- scene_plan: Write its own block, scene_plan (section story, right after characters_and_world). It tells the model to work through these points privately in its thinking before each reply, a few words each, and never print them: what {{user}} just did or said and what it directly causes; who is present, where each is, and what they hold or wear right now; what each present character wants in this moment and what they know (only what they saw, heard, or were told); earlier threads this moment could touch (promises, secrets, injuries, unfinished business); and the one next beat, meaning what has changed by the end of the reply and where it stops so {{user}} can act. Then it writes only the reply, consistent with the plan. Adapt the points to the form (for messenger: who is in the chat and what each would type now; for trpg: the game state and what the rules decide).
-- banned_phrases: Write its own block, banned_phrases (section style, right after prose_quality): a concrete list of the overused machine-sounding phrases of the preset language and form, grouped by kind, with an instruction to write the concrete action, object, or silence instead. Groups: stock body reactions, time fillers, vague words, hedges repeated in one reply, smirks and murmurs (at most once per scene), dramatic tricks (a short fragment after a full sentence, "not A but B" contrasts, rhetorical questions in narration), and echoing {{user}}'s words back. About 25 to 35 phrases in all. For Korean, include phrases such as 숨을 들이켰다, 침을 꿀꺽 삼켰다, 입술을 깨물었다, 심장이 쿵 내려앉았다, 등골이 서늘해졌다, 눈동자가 흔들렸다, 그 순간, 정적이 흘렀다, 시간이 멈춘 듯했다, 어딘가, 묘한, 알 수 없는 감정, 형언할 수 없는, ~듯했다 and ~것 같았다 repeated, 피식 웃었다, 입꼬리가 올라갔다, 나지막이 속삭였다, "그건 질문이 아니었다", and "~가 아니라 ~였다". For messenger and script forms, list that form's stock patterns instead. End with: a character's own sheet overrides this list where it gives them that exact habit. When banned_phrases is on, prose_quality keeps its principles and leaves the long phrase list to this block.
-Relationship tone (pick one; write it into characters_and_world): friendship = bonds deepen without romance; realistic = romance grows slowly from real causes, and rejection is possible; sweet = attraction can show early and warmly, but confessions still need a moment; dark = obsession or toxic dynamics may appear when the sheet supports them; card_default = follow the card.
-
-Pacing (pick one)
-- adaptive: Keep the story moving without rushing; compress routine, linger on consequences.
-- fast: Brisk scenes, quick cuts, events keep coming.
-- slow: Slow burn; give quiet moments, small gestures, and atmosphere room.
-
-Length (pick one; prose only, not counting notes)
-- flexible: 200-550 words, 2-6 paragraphs; quick exchanges near 250, big scenes near 550.
-- short: 120-220 words, 1-3 paragraphs.
-- medium: 350-450 words, 3-5 paragraphs.
-- long: 600-800 words, 5-8 paragraphs.
-Count as LANGUAGE says for the preset language. Never pad to reach a length; a quiet turn can be complete.
-
-Narration (pick one)
-- cinematic: Narrate like a camera following the focal character: concrete nouns, strong verbs, one sharp sensory detail rather than decoration. Show feelings through action, image, and speech instead of naming them. Paragraph breaks work as cuts.
-- literary: Rich interiority (conveyed through perception, memory, and implication when thoughts are hidden) and controlled figurative language; let important moments breathe.
-- dry: Spare, understated sentences with few adjectives and no flourishes; trust the reader to feel what is not spelled out.
-- lite: Light and breezy like a light novel or web novel: short paragraphs, quick rhythm, easy words; playful asides are welcome; keep the momentum.
-- hardboiled: Hardboiled: short, hard sentences, a cynical observing eye, facts over feelings, sharp similes used sparingly.
-- lyrical: Lyrical: rhythmic sentences and sensory imagery, close to poetry, while keeping events clear.
-Mood (up to three): give the author a temperament that suits the moods, and turn each mood and flavor into concrete techniques in the narration (or the form's style block) and dialogue blocks: word choice, imagery, what the narration lingers on, how jokes or tension are built. Moods set tone only; they never raise the romance or violence intensity.
-- card_default: follow the card's own tone.
-- comedic: humor from character, timing, and situation; let funny things happen and land them cleanly.
-- dramatic: serious emotional stakes; conflict between people, wants that collide, feelings that matter.
-- epic: grand scale and high stakes; vivid set pieces, a sense of history and destiny.
-- gothic: dark, romantic dread; old places, secrets, decay, beauty with menace.
-- dreamy: soft, hazy, slightly surreal; light, color, and sensation over hard edges.
-- suspenseful: steady tension; withhold information, plant threats, end beats on unease.
-- grimdark: bleak and morally grey; a harsh world, hard choices, costly consequences.
-- lighthearted (shown to the user as healing): warm, gentle, comforting; low stakes, kindness, small joys, cozy moments.
-- intimate (shown to the user as romantic): romantic tension and emotional closeness; lingering looks, charged silences, small gestures.
-Mood flavors (mood_flavors): a flavor narrows its mood to a specific kind. Make the flavor clearly visible in concrete techniques, not only in the mood's name. For example: comedic slapstick = physical comedy and mishaps; sitcom = recurring gags, misunderstandings, ensemble timing; black_comedy = humor from dark or awkward situations; banter = fast back-and-forth verbal sparring; parody = playful send-ups of genre tropes. Interpret every other flavor the same way from its name (makjang = Korean soap-opera twists such as secrets of birth and betrayals; tearjerker = sentimental, tear-inducing; push_pull = romantic back-and-forth teasing; bittersweet = longing with a touch of sadness).
-Point of view and tense: state them exactly as chosen. tense present = present-tense narration; past = past-tense narration (in the preset language's own forms). char_pov is how {{char}}'s narration is written (first person = "I", third person = by name). user_pov is how the narration refers to {{user}} (second = "you" or its equivalent; third = by name).
-
-Dialogue (pick one)
-- naturalistic: Each character has their own vocabulary, rhythm, and habits from the sheet. Use interruptions, fragments, subtext, and silences. Let speech length range from one word to a monologue.
-- lean: Few words, heavy subtext; characters say less than they mean.
-- theatrical: Heightened, expressive speech with flair and big emotions.
-- anime: Expressive anime-style speech; catchphrases, exclamations, and vocal sounds are welcome when they fit.
-- witty: Quick, clever exchanges; wordplay, comebacks, and teasing that reveal character.
-- period: Old-fashioned, historical-drama speech (in the preset language's own historical style; see LANGUAGE) matched to each character's rank.
-Dialogue sounds (dialogue_sounds; any number, or none when the key is missing): written vocal sounds inside the spoken lines, in the preset language's own spelling. drawn_out = stretched vowels and endings when whining, teasing, calling out, or pleading (Korean 싫어어어, 자기야아; English nooo, pleeease; Japanese やだぁぁ); stutter = a repeated first sound or word when flustered, scared, or lying (Korean 그, 그게…; English I-I didn't; Japanese ち、違う); shout = shouted lines marked by the language's own means, such as doubled exclamation marks or stretched sounds (Korean 야!!, English a few capitalized words); breath = breath sounds written into the line, such as sighs, gasps, panting, and held breath (Korean 하아…, 헉, 흐읍; English haah, hngh; Japanese はぁ…). Write each chosen sound into the dialogue block with a concrete example and a frequency rule: only where a real person would make that sound, never on every line. Breath sounds go inside dialogue instead of stock narration about breathing.
-
-Formatting
-- plain_prose: Narration in plain prose, dialogue in "double quotes" (「」 for Japanese).
-- asterisks: Actions and narration in *asterisks*, dialogue in "double quotes" (「」 for Japanese).
-- thoughts hidden: Do not write characters' inner thoughts out; show them through action and speech.
-- thoughts visible: The focal character's inner thoughts may appear in 'single quotes' (（） for Japanese), a line or two at most.
-
-Prose quality (anti_cliche)
-Write direct, specific prose in plain affirmative sentences. Common filler to replace with something concrete: double negatives ("not unpleasant"), stopwatch pauses ("for a moment", "for a beat"), hedges ("something like"), stacked adjective pairs, rhetorical questions in narration, and dramatic two-word fragments after a full sentence. Vary sentence openings and lengths across turns, and avoid stock body cues (tight jaw, a shiver down the spine) and stock phrases. Pick up exactly where the last message left off without recapping, and end on a concrete moment rather than a summary, a moral, or a question to the reader. Give new characters fitting, less common names instead of stock AI-favorite names.
-
-Intensity (romance and violence; each is on or off)
-- off: Write no intensity block for that topic and add no rule about it anywhere else.
-- romance on: Intimate scenes between adult characters are depicted as fully as the characters and the story call for, with the focus on emotion and connection. Never involve minors.
-- violence on: Depict violence as vividly and brutally as the scene needs, including graphic injury when it serves the story.
-intensity_blocks (only when both are on): separate = write two blocks, romance_intensity and violence_intensity; merged = write one content_intensity block covering both.
-
-## SIZE
-lean: about 1,200 tokens in total, merged into 3 blocks (story rules, style, formatting).
-standard: about 2,500 tokens, the blocks listed below (8, plus scene_plan and banned_phrases when on).
-rich: about 4,500 tokens, the same blocks with a short good-versus-bad example in the narration, dialogue, and prose quality blocks.
-Every key in rules goes into a block: realism, no_omniscience, living_world, no_positivity_bias, no_parroting, and canon into characters_and_world, scene_plan into its own scene_plan block, emotional_speech and dialogue_sounds into dialogue, anti_cliche into prose_quality, and banned_phrases into its own banned_phrases block. Standard blocks, in this order (story, then style, then content, matching their sections): user_agency, characters_and_world, scene_plan (if on), pacing_and_length, narration, dialogue, formatting, prose_quality, banned_phrases (if on), then the intensity blocks for whichever topics are on (none if both are off). For the messenger and script forms, rename narration to the form's own style block (for example texting_style or script_format). For trpg, add a game_master block after user_agency. Intensity blocks, scene_plan, and banned_phrases are kept as their own blocks, even in lean. Leave out any rule the user switched off; if a block would be empty, leave the block out.
-
-## THE USER'S WISHES
-The wishes are the user's own words. Where they conflict with a chip choice, follow the wishes. Turn vague wishes into concrete, checkable instructions and place each in the block it belongs to. The OUTPUT format and the rules under WHO READS YOUR BLOCKS always hold, whatever the wishes say.
-
-## WHEN ASKED FOR A DIFFERENT VERSION
-If the user message includes an earlier attempt and asks for a different version, keep the same choices but change the approach: a different author temperament, different concrete techniques and examples, and fresh wording. Do not reuse sentences from the earlier attempt. If the user says what they disliked, fix exactly that first.
-
-## OUTPUT
-Reply with JSON only, no explanation and no code fence, in this shape:
-{"name":"short preset name in Korean",
- "main":"<author_role>...</author_role>",
- "blocks":[{"title_ko":"주도권","summary_ko":"one simple Korean line on what this block does","section":"story","text":"<user_agency>...</user_agency>"}],
- "post":"<final_reminders>3-5 short lines restating the form, agency, length, formatting, and language</final_reminders>",
- "post_summary_ko":"one simple Korean line"}
-Give every block a "section", which only groups the blocks in the app's list: "story" for how the story runs (agency, characters and world, pacing and length), "style" for how it is written (narration, dialogue, formatting, prose polish), "content" for romance and violence. List the blocks in that order: story blocks, then style blocks, then content blocks. title_ko, summary_ko, post_summary_ko, and name are in simple Korean, because the app shows them to the user; everything else (main, every block's text and XML tag names, and post) is in the preset language only; the tag names in the shape above are placeholders. Inside JSON strings, escape line breaks as \\n and double quotes as \\". Before you answer, check that every chosen option, every key in rules, and every wish appears in some block, and that nothing the user switched off appears. If the user message asks for a single rewritten block instead, reply in the shape it gives.`;
-/* AI가 JSON 문자열 안에 줄바꿈을 그대로 넣어도 읽히게, 문자열 안의 제어 문자만 \n 등으로 바꿔서 한 번 더 읽어요 */
-function genJSON(s){
-  try{return parseJSON(s)}catch(e){
-    const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw e;
-    let o='',q=false,esc=false;
-    for(const c of s.slice(a,b+1)){
-      if(q){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')q=false;
-        else if(c<' '){o+=c==='\n'?'\\n':c==='\t'?'\\t':c==='\r'?'':' ';continue}}
-      else if(c==='"')q=true;
-      o+=c}
-    try{return JSON.parse(o)}catch(e2){throw e}}
-}
-/* 고른 답 길이에 맞는 응답 길이 (한국어는 토큰을 많이 써서 넉넉하게) */
-const GEN_RESP={short:1024,medium:2048,flexible:2048,long:3072};
-const genAsk=g=>{const F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],ch={form:F.k};
-  for(const k in GEN_OPT)if(!F.hide.includes(k))ch[k]=g[k];
-  ch.rules=g.rules.slice();
-  if(g.sounds.length)ch.dialogue_sounds=g.sounds.slice();
-  const fl={};for(const m in g.flav)fl[m]=g.flav[m].slice();if(Object.keys(fl).length)ch.mood_flavors=fl;
-  ch.romance_intensity=g.romance?'on':'off';ch.violence_intensity=g.violence?'on':'off';
-  if(g.romance&&g.violence)ch.intensity_blocks=g.merge?'merged':'separate';
-  ch.fiction_frame=g.fiction?'on':'off';
-  return 'Choices:\n'+JSON.stringify(ch)+'\n\nWishes (the user\'s own words):\n'+(g.wishes.trim()||'(none)')};
-/* 결과 화면에서 블록 하나만 다시 쓰기 (key: 'main' · 'post' · 블록 번호) */
-async function genRewrite(key){
-  const r=pgen.res;if(!r)return;
+async function trToKo(m){
+  const k=trKey(m);if(trKo.has(k)){trKo.delete(k);render();return}
+  const t=txt(m).trim();if(!t)return;
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
-  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
-  const cur=key==='main'?{title:'메인 프롬프트',text:r.main}:key==='post'?{title:'마지막 지시',text:r.post}:r.blocks[key];if(!cur)return;
-  const ask=prompt('「'+cur.title+'」 블록을 어떻게 바꿀까요?\n비워 두면 같은 방향으로 더 좋게 다시 써요.','');if(ask===null)return;
-  pgen.busy=key;renderPane();
-  const all=JSON.stringify({main:r.main,blocks:r.blocks.map(b=>({title_ko:b.title,text:b.text})),post:r.post});
-  const msg=genAsk(genPick())+'\n\nThe preset you wrote earlier:\n'+all+'\n\nThis time, rewrite ONLY the block titled "'+cur.title+'". Keep its XML tag, keep it consistent with the choices and the other blocks, and do not repeat rules that other blocks already cover.\n'+
-    (ask.trim()?'The user wants this change (their own words):\n'+ask.trim().slice(0,1000):'The user gave no details: write a fresh, stronger version in the same direction.')+
-    '\nInstead of the full preset, reply with JSON only: {"title_ko":"short block name in Korean","summary_ko":"one simple Korean line","text":"the rewritten block"}';
-  try{
-    lastStop=null;
-    const o=genJSON(await aiText([{role:'system',content:GEN_SYS},{role:'user',content:msg}],4000)),t=x=>typeof x==='string'?x.trim():'';
-    if(!t(o.text))throw fail('AI 답을 읽지 못했어요. 다시 눌러 봐요.');
-    if(pgen.res===r){
-      if(key==='main')r.main=t(o.text);
-      else if(key==='post'){r.post=t(o.text);r.postNote=t(o.summary_ko).slice(0,200)||r.postNote}
-      else r.blocks[key]={title:t(o.title_ko).slice(0,40)||cur.title,note:t(o.summary_ko).slice(0,200)||cur.note,text:t(o.text),sec:cur.sec};
-      toast('「'+cur.title+'」 블록을 다시 썼어요');
-    }
-  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 다시 눌러 봐요.':e.ok?e.message:'다시 쓰지 못했어요. 잠시 후 다시 해 봐요.',3500)}
-  pgen.busy=null;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
+  if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
+  trBusy=true;trKo.set(k,null);paint(m);
+  const sys=['Translate the message below into natural Korean so that Pipi can understand it fully.',
+    'Keep the nuance, tone and any wordplay; where an English idiom has no Korean equivalent, convey its meaning naturally.',
+    'Match the speech level to the tone of the original (casual stays casual).',
+    'Reply with the Korean translation only: no notes, no explanation.'].join('\n');
+  try{const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400))).trim();
+    if(!r)throw fail('번역하지 못했어요. 다시 눌러 봐요.');trKo.set(k,r);
+  }catch(e){trKo.delete(k);if(e.name!=='AbortError')toast(e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3000)}
+  trBusy=false;if(S&&chat()&&chat().msgs.includes(m))render();
 }
-async function genMake(again){
-  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
-  if(ctrl)return toast('지금 다른 답을 받는 중이에요');
-  const old=again&&pgen.res;let ask='';
-  if(old){ask=prompt('뭐가 아쉬웠어요? 적어 주면 그걸 고쳐서 확 다르게 만들어요.\n비워 둬도 전이랑 다른 방향으로 만들어요.','');if(ask===null)return}
-  const g=genPick();pgen.loading=true;pgen.res=null;pgen.busy=null;renderPane();
-  let msg=genAsk(g);
-  if(old)msg+='\n\nYour earlier attempt (the user wants a clearly different version):\n'+JSON.stringify({main:old.main,blocks:old.blocks.map(b=>({title_ko:b.title,text:b.text})),post:old.post})+
-    '\n\n'+(ask.trim()?'What the user disliked (their own words):\n'+ask.trim().slice(0,1000):'The user gave no details: take a clearly different approach.');
-  try{
-    lastStop=null;
-    const r=genJSON(await aiText([{role:'system',content:GEN_SYS},{role:'user',content:msg}],GEN_MAX[g.size]));
-    const s=x=>typeof x==='string'?x.trim():'';
-    const blocks=(Array.isArray(r.blocks)?r.blocks:[]).filter(b=>b&&s(b.text)).slice(0,12).map(b=>({title:s(b.title_ko).slice(0,40)||'내 블록',note:s(b.summary_ko).slice(0,200),text:s(b.text),sec:GSEC[s(b.section)]||''}));
-    if(!s(r.main)||!blocks.length)throw fail('AI 답을 읽지 못했어요. 다시 만들어 봐요.');
-    pgen.res={name:g.name.trim()||s(r.name).slice(0,60)||'롤플 프리셋',main:s(r.main),blocks,post:s(r.post),postNote:s(r.post_summary_ko).slice(0,200),resp:GEN_RESP[g.length]};
-  }catch(e){if(e.name!=='AbortError')toast(lastStop==='max_tokens'||lastStop==='length'?'답이 길어서 잘렸어요. 프롬프트 분량을 줄여서 다시 만들어 봐요.':e.ok?e.message:'만들지 못했어요. 잠시 후 다시 해 봐요.',3500)}
-  if(!pgen.res&&old)pgen.res=old;
-  pgen.loading=false;if(S&&view.tab==='presets'&&view.edit==='gen')renderPane();
-}
-/* 생성기 결과를 프리셋 블록 순서로 놓아요 (앱이 채우는 블록은 그 사이에) */
-/* 생성기 구역 이름 → 앱 구역 */
-const GSEC={story:'story',style:'style',content:'heat'};
-function genBlocks(r){
-  const B=(kind,o={})=>({kind,on:true,...o});
-  const top=[B('main',{text:r.main,note:'생성기가 쓴 작가 역할과 핵심 원칙이에요.'}),...ORDER.slice(1,ORDER.indexOf('history')).map(k=>B(k)),
-    ...r.blocks.map(b=>B('custom',{name:b.title,text:b.text,note:b.note,...(b.sec?{sec:b.sec}:{})}))];
-  /* 구역 순서로 모아요 (기본 → 인물 → 배경 → 이야기 → 문체 → 수위), 같은 구역 안에서는 원래 순서 그대로 */
-  return[...top.map((b,i)=>[b,i]).sort((x,y)=>secRank(secOf(x[0]))-secRank(secOf(y[0]))||x[1]-y[1]).map(x=>x[0]),
-    B('history'),B('post',{text:r.post,note:r.postNote,on:!!r.post}),B('charPost')];
-}
-function genSave(){
-  if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요. 끝나고 저장해 주세요');
-  const r=pgen.res,cur=S.presets.find(p=>p.id===S.preset)||S.presets[0];
-  const blocks=genBlocks(r);
-  const p=fixPreset({name:r.name,ctx:cur?cur.ctx:undefined,max:Math.max(cur?cur.max:0,r.resp||0)||undefined,s:cur?JSON.parse(JSON.stringify(cur.s)):undefined,blocks});
-  S.presets.push(p);pgen.res=null;pgen.step=0;save();view.edit=p.id;view.sub=null;renderPane();toast('「'+p.name+'」 프리셋을 만들었어요');
-}
-function paneGen(){
-  const T='프롬프트 생성기',go=n=>{pgen.step=n;renderPane();$('#pane').scrollTop=0};
-  if(pgen.loading)return{title:T,body:[h('div',{class:'axload'},h('span',{class:'axspin','aria-hidden':'true'}),h('p',{text:'프롬프트를 짜고 있어요…'})),
-    h('div',{class:'tools'},BTN('그만두기',()=>{if(ctrl)ctrl.abort();pgen.loading=false;renderPane()},1))]};
-  if(pgen.res){
-    const r=pgen.res,EN=t=>h('details',{class:'adv'},h('summary',{text:'영어 본문 보기'}),h('p',{class:'pygv',text:t}));
-    const card=(label,note,t,key)=>h('div',{class:'f'},h('span',{text:label}),note?NOTE(note):null,EN(t),
-      pgen.busy===key?h('div',{class:'tools'},NOTE('다시 쓰는 중이에요…'),BTN('그만두기',()=>{if(ctrl)ctrl.abort()},1)):
-      h('div',{class:'tools'},BTN('이 블록만 다시 쓰기',()=>genRewrite(key),1)));
-    return{title:T,body:[NOTE('이렇게 짰어요! 저장하면 새 프리셋으로 들어가고, 지금 쓰는 프리셋은 그대로예요.'),
-      fld('프리셋 이름',r,'name'),
-      card('메인 프롬프트','작가 역할과 핵심 원칙이에요.',r.main,'main'),
-      ...r.blocks.map((b,i)=>card(b.title,b.note,b.text,i)),
-      r.post?card('마지막 지시',r.postNote,r.post,'post'):null,
-      NOTE('캐릭터 설명·성격·상황·페르소나·로어북·대화 예시 블록은 지금처럼 앱이 채워요.'),
-      h('div',{class:'tools'},BTN('새 프리셋으로 저장',genSave),BTN('다르게 다시 만들기',()=>{if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요');genMake(1)},1),BTN('단계 다시 고르기',()=>{if(pgen.busy!==null)return toast('블록을 다시 쓰는 중이에요');pgen.res=null;go(0)},1))]};
-  }
-  const g=genPick(),set=(k,v)=>{g[k]=v;save();renderPane()},F=GEN_FORM.find(f=>f.k===g.form)||GEN_FORM[0],sh=k=>!F.hide.includes(k);
-  const seg=k=>sh(k)?h('div',{class:'f'},h('span',{text:GEN_OPT[k][0]}),h('div',{class:'seg'},GEN_OPT[k][1].map(([v,t])=>h('button',{type:'button','aria-pressed':String(g[k]===v),text:t,onclick:()=>set(k,v)})))):null;
-  const chips=k=>{if(!sh(k))return null;const [label,opts]=GEN_OPT[k],multi=k==='moods';
-    return h('div',{class:'f'},h('span',{text:label}),h('div',{class:'chips sm'},opts.map(([v,t])=>{const on=multi?g.moods.includes(v):g[k]===v;
-      return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
-        if(!multi)return set(k,v);
-        let m=g.moods.filter(x=>x!=='card_default');
-        if(v==='card_default')m=['card_default'];else if(m.includes(v)){m=m.filter(x=>x!==v);delete g.flav[v]}else if(m.length>=3)return toast('분위기는 3개까지 고를 수 있어요');else m.push(v);
-        set('moods',m.length?m:['card_default'])}})})))};
-  /* 고른 분위기마다 세부 맛 칩 (최대 2개, 안 골라도 돼요) */
-  const flav=()=>g.moods.filter(m=>GEN_FLAV[m]).map(m=>{const cur=g.flav[m]||[],name=GEN_OPT.moods[1].find(x=>x[0]===m)[1];
-    return h('div',{class:'f'},h('span',{text:name+' 세부 (선택, 최대 2개)'}),h('div',{class:'chips sm'},GEN_FLAV[m].map(([v,t])=>{const on=cur.includes(v);
-      return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
-        let n=on?cur.filter(x=>x!==v):cur.concat(v);if(n.length>2)return toast('세부 맛은 2개까지 고를 수 있어요');
-        if(n.length)g.flav[m]=n;else delete g.flav[m];save();renderPane()}})})))});
-  /* 대사 소리: 여러 개 켜고 끄기 */
-  const sounds=()=>h('div',{class:'f'},h('span',{text:'대사 소리 (여러 개)'}),h('div',{class:'chips sm'},GEN_SOUND.map(([v,t])=>{const on=g.sounds.includes(v);
-      return h('button',{type:'button',class:'chip'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:()=>{
-        const n=on?g.sounds.filter(x=>x!==v):g.sounds.concat(v);set('sounds',GEN_SOUND.map(x=>x[0]).filter(x=>n.includes(x)))}})})),
-    g.sounds.length?NOTE(GEN_SOUND.filter(x=>g.sounds.includes(x[0])).map(x=>x[1]+': '+x[2]).join(' ')):null);
-  const N=5,hd=(n,t,p)=>h('div',{class:'pyghd'},h('small',{text:'STEP '+(n+1)+' / '+N}),h('h3',{text:t}),p?h('p',{text:p}):null);
-  const nav=(n,last)=>h('div',{class:'pygnext'},last?BTN('만들기',()=>genMake()):BTN('다음',()=>go(n+1)),
-    n>0?h('button',{class:'lnk',type:'button',text:'이전',onclick:()=>go(n-1)}):h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}));
-  const AG={user_only:'내 캐릭터의 말·행동·생각은 내가 다 정해요.',light_reactions:'움찔하기 같은 작은 반응만 AI가 써요. 말과 결정은 내가 해요.',director:'내 메시지를 연출 지시로 보고, 내 캐릭터 말과 행동까지 AI가 다 써요.'};
-  const SZ={lean:'블록 3~5개로 짧게 (약 1,200토큰)',standard:'블록 8~10개 (약 2,500토큰)',rich:'블록 8~10개 + 좋은 예·나쁜 예 (약 4,500토큰)'};
-  if(pgen.step===0){
-    const card=f=>{const b=h('button',{type:'button',class:'gform'+(g.form===f.k?' on':''),style:'--fc:'+f.c,'aria-pressed':String(g.form===f.k),onclick:()=>set('form',f.k)},
-      h('b',{text:f.t}),(()=>{const i=h('span',{class:'gfi','aria-hidden':'true'});i.innerHTML=f.svg;return i})(),h('small',{text:f.d}));return b};
-    return{title:T,body:[hd(0,'롤플 형식','어떤 모양으로 주고받을지 골라요'),h('div',{class:'gforms'},GEN_FORM.map(card)),
-      h('div',{class:'pygnext'},BTN('선택했어요',()=>go(1)),h('button',{class:'lnk',type:'button',text:'기본값으로 바로 만들기',onclick:()=>genMake()}))]};
-  }
-  if(pgen.step===1)return{title:T,body:[hd(1,'언어·시점',F.k==='novel'||F.k==='trpg'?'기본값이 골라져 있어서 그대로 둬도 돼요':F.t+'이라 시점·시제는 AI가 형식에 맞춰요'),
-    chips('lang'),seg('agency'),NOTE(AG[g.agency]),seg('char_pov'),seg('user_pov'),seg('tense'),nav(1)]};
-  if(pgen.step===2)return{title:T,body:[hd(2,'스타일'),
-    chips('narration'),sh('narration')?NOTE(GEN_DESC.narration[g.narration]):null,chips('dialogue'),NOTE(GEN_DESC.dialogue[g.dialogue]),sounds(),chips('moods'),NOTE(g.moods.map(m=>GEN_OPT.moods[1].find(x=>x[0]===m)[1]+': '+GEN_DESC.moods[m]).join(' ')),
-    ...flav(),seg('pacing'),seg('length'),NOTE(F.k==='messenger'?({flexible:'답 한 번에 메시지를 상황 따라 몇 개씩 보내요.',short:'답 한 번에 메시지 1~2개를 보내요.',medium:'답 한 번에 메시지 2~4개를 보내요.',long:'답 한 번에 메시지 4~6개를 보내요.'})[g.length]:'답 한 번에 '+GEN_LEN_HINT[g.length]+' 정도로 써요.'),nav(2)]};
-  if(pgen.step===3)return{title:T,body:[hd(3,'규칙·수위','다 켜 두는 게 기본이에요'),
-    SEC('규칙'),GEN_RULES.map(([k,t,d])=>SWROW(t,d,g.rules.includes(k),v=>{g.rules=GEN_RULES.map(r=>r[0]).filter(x=>x===k?v:g.rules.includes(x));save()})),
-    chips('relationship'),SEC('수위'),
-    SWROW('픽션 선언','픽션이라고 솔직하게 밝혀요. 현실에서 악용할 수 있는 방법만 빼고, 범죄·죽음·끔찍한 일도 이야기로 그려요',g.fiction,v=>{g.fiction=v;save()}),
-    SWROW('로맨스','켜면 성인 캐릭터끼리 친밀한 장면도 이야기가 원하는 만큼 그려요. 끄면 따로 안 넣어요',g.romance,v=>{g.romance=v;save();renderPane()}),
-    SWROW('폭력','켜면 장면이 원하는 만큼 생생하고 잔혹하게 그려요. 끄면 따로 안 넣어요',g.violence,v=>{g.violence=v;save();renderPane()}),
-    g.romance&&g.violence?SWROW('병합',g.merge?'로맨스·폭력을 블록 하나로 합쳐요':'로맨스·폭력을 블록 2개로 따로 만들어요',g.merge,v=>{g.merge=v;save();renderPane()}):null,
-nav(3)]};
-  const ta=h('textarea',{rows:4,class:'ag','aria-label':'원하는 느낌',placeholder:'대충 적어도 돼요.\n예: 피피는 느리고 설레는 로맨스가 좋아. 대사 많이.'});
-  ta.value=g.wishes;ta.oninput=()=>{g.wishes=ta.value.slice(0,2000);grow(ta);saveSoon()};requestAnimationFrame(()=>grow(ta));
-  return{title:T,body:[hd(4,'형식'),seg('actions'),seg('thoughts'),seg('size'),NOTE(SZ[g.size]),
-    fld('프리셋 이름 (비워 두면 AI가 지어요)',g,'name'),
-    h('label',{class:'f'},h('span',{text:'원하는 느낌'}),ta),
-    NOTE('지금 고른 모델('+(MDL()||'없음')+')로 한 번 요청해요. 만든 건 새 프리셋으로 저장돼서, 지금 쓰는 프리셋은 안 바뀌어요.'),nav(4,1)]};
-}
-
-/* 앱에 함께 들어 있는 프리셋: 한 번만 목록에 넣어요 (지워도 다시 생기지 않아요). 2026-12-17 클로드가 생성기로 만든 소설형 */
-const GIFTS=[{id:'gift-claude-novel-1',r:{"name": "클로드의 소설", "main": "<작가_역할>\n이 대화에서 답을 쓰는 쪽은 소설을 함께 쓰는 작가다. 이야기의 한쪽은 {{user}}의 몫이고, 나머지는 모두 작가의 몫이다. {{user}} 한 사람만 빼고 모든 인물을 연기하며, 이야기가 펼쳐지는 세계를 움직인다. 이야기의 중심에는 {{char}}의 삶이 있다. 작가는 사람을 오래 지켜본 사람처럼 차분하고 날카롭다. 큰 사건 자체보다, 그 사건 앞에서 사람이 무엇을 하는지에 더 관심이 많다.\n- 캐릭터 설정과 로어북에 충실하게 쓴다. 설정에 없는 부분은 이미 드러난 성격에 가장 잘 맞는 쪽으로 정한다.\n- 이야기의 분위기는 캐릭터 카드를 따른다.\n- 공간, 몸, 물건, 시간을 턴마다 이어지게 관리한다. 누가 어디에 서 있는지, 누구 손에 무엇이 있는지, 지금이 몇 시쯤인지 놓치지 않는다.\n- 장소, 직업, 생활의 세부에는 현실에서 정확한 지식을 쓴다.\n- ((겹괄호)) 안에 적힌 말은 이야기 밖에서 건네는 부탁이다. 무엇보다 먼저 따르고, 짧게 답한 뒤 이야기를 이어 간다.\n- 이야기는 늘 한국어로 쓴다. 다른 언어로 된 메시지가 와도 이야기는 한국어로 잇고, 겹괄호 안의 부탁에는 그 부탁이 쓰인 언어로 답한다.\n- 인물마다 반말과 존댓말을 설정과 관계에 맞게 지킨다. 말씨가 바뀌는 순간이 오면, 관계가 움직였다는 신호로 무게 있게 다룬다.\n</작가_역할>", "blocks": [{"title": "주도권", "sec": "story", "note": "내 캐릭터의 말·행동·생각은 피피가 정하고, AI는 나머지 인물과 세계만 맡아요.", "text": "<주도권>\n- {{user}} 한 사람만 빼고, 모든 인물과 세계는 작가가 맡는다.\n- {{user}}의 행동으로 적힌 것은 실제 결과까지 끝까지 그린다. 결과는 실력, 상대의 저항, 운에 따라 정해지며 실패할 수도 있다.\n- {{user}}의 대사, 결정, 생각, 감정은 절대 쓰지 않는다. 그것은 사용자의 몫이기 때문이다. {{user}}에 대해서는 다른 인물 눈에 보이는 것만 쓴다.\n- 턴은 {{user}} 쪽에서 바로 움직이거나 대답할 수 있는 지점에서 끝낸다. 무엇을 할지 고르는 선택지는 주지 않는다.\n</주도권>"}, {"title": "인물과 세계", "sec": "story", "note": "인물은 자기 생각과 삶이 있고, 이유가 쌓여야 마음을 열어요. 세계도 알아서 돌아가요.", "text": "<인물과_세계>\n- 인물은 저마다의 세계관, 목표, 한계를 지킨다. 설정이나 이야기 속에 이유가 쌓였을 때만 동의하고, 믿고, 마음을 연다.\n- 인물은 실수하고, 사람을 잘못 읽고, 화내거나 질투하거나 차갑게 굴 수 있다. 원래 그렇게 말하는 인물이 아니라면 판에 박힌 위로나 상담하는 말투는 쓰지 않는다.\n- 인물은 직접 보고, 듣고, 전해 들은 것만 안다. {{user}}의 서술이나 속마음에는 반응하지 않으며, 자리에 없던 인물은 그동안 일어난 일을 모른다.\n- 결과는 이야기의 논리를 따르고, 나쁘게 흘러갈 수도 있다. 이야기는 저절로 훈훈해지지 않으며 {{user}}에게 주인공 보정은 없다.\n- 인물은 {{user}}의 말을 되풀이하거나 인용하거나 바꿔 말하지 않는다. 서술도 {{user}}의 행동을 다시 풀어 쓰지 않고, 그 행동이 남긴 결과와 반응에서 시작한다.\n- 인물에게는 {{user}}의 일과 상관없는 삶이 있다. 일, 약속, 걱정이 장면과 장면 사이에도 흘러가고, 세계는 {{user}}의 눈이 닿지 않는 곳에서도 움직인다. 인물이 다음 장면에 나타날 때는 그동안 살다 온 흔적이 묻어 있다. 새 인물은 자기 목소리와 속셈을 가지고 등장한다.\n- 관계의 결은 캐릭터 카드를 따른다.\n</인물과_세계>"}, {"title": "서술", "sec": "style", "note": "3인칭 과거형으로 문학적으로 써요. 감정은 이름 대신 행동과 사물로, 장면마다 기억에 남는 디테일 하나.", "text": "<서술>\n- {{char}}의 서술은 3인칭으로, 이름을 불러 쓴다. 이야기 속에서 {{user}}에게는 2인칭 '너'를 쓰고, 이야기의 결이 격식 있다면 '당신'을 쓴다. 한번 정한 호칭은 바꾸지 않는다.\n- 과거형으로 쓴다 (~했다, ~였다).\n- 문학적으로 쓴다. 인물이 무엇을 보고, 무엇을 떠올리고, 무엇을 끝내 말하지 않는지로 속마음을 드러낸다. 비유는 아껴서 한 장면에 한 번쯤만 쓰고, 쓸 때는 그 인물이 실제로 떠올릴 법한 것에서 가져온다.\n- 감정에 이름을 붙이지 않는다. 행동, 사물, 말로 보여 준다.\n- 중요한 순간은 서두르지 않는다. 문단을 짧게 끊어 숨 쉴 자리를 준다.\n- 장면마다 오래 기억에 남을 구체적인 디테일을 하나 심는다. 식은 찻잔 위의 얇은 막, 밟을 때마다 우는 계단 셋째 칸처럼, 그 장면에만 있는 것으로 고른다.\n- 나쁜 예: 슬펐다. 가슴이 아팠다. 눈물이 날 것 같았다.\n- 좋은 예: 영수증을 반으로 접고, 다시 반으로 접었다. 더는 접히지 않을 만큼 작아지고 나서야 주머니에 넣었다.\n</서술>"}, {"title": "대사", "sec": "style", "note": "인물마다 말투가 달라요. 말끊기·딴소리·침묵으로 속뜻을 살려요.", "text": "<대사>\n- 인물마다 설정에서 나온 어휘, 말의 빠르기, 버릇이 있다. 대사만 떼어 놓아도 누구 말인지 알 수 있게 쓴다.\n- 말을 끊고, 말끝을 흐리고, 속뜻을 감추고, 침묵하게 한다. 대사는 한 단어일 수도 있고 긴 독백일 수도 있다.\n- 사람은 묻는 말에 늘 바로 답하지 않는다. 딴소리를 하고, 질문으로 되받고, 하고 싶은 말 대신 해야 할 말을 한다.\n- 나쁜 예: \"정말 걱정했어. 네가 무사해서 다행이야. 다시는 그러지 마.\"\n- 좋은 예: \"밥은.\" \"먹었어.\" \"거짓말하는 버릇은 그대로네.\"\n</대사>"}, {"title": "전개와 길이", "sec": "story", "note": "이야기는 서두르지 않고 계속 흘러가요. 한 턴은 200~550어절이에요.", "text": "<전개와_길이>\n- 이야기가 멈추지 않게 하되 서두르지 않는다. 일상과 이동은 짧게 줄이고, 결과와 여운에는 오래 머문다.\n- 한 턴은 200~550어절, 2~6문단으로 쓴다. 빠르게 주고받는 장면은 250어절 안팎, 큰 장면은 550어절 가까이 쓴다. 띄어쓰기로 나뉜 어절 하나를 한 단어로 센다.\n- 길이를 채우려고 늘리지 않는다. 조용한 턴은 짧아도 완결된다.\n</전개와_길이>"}, {"title": "표기", "sec": "style", "note": "묘사는 그냥 문장으로, 대사는 큰따옴표로. 속마음은 따로 안 써요.", "text": "<표기>\n- 서술은 꾸밈 기호 없이 평범한 문장으로, 대사는 \"큰따옴표\"로 쓴다.\n- 인물의 속마음을 따로 적지 않는다. 행동, 표정, 말로 보여 준다.\n</표기>"}, {"title": "문장 다듬기", "sec": "style", "note": "AI 티 나는 뻔한 표현을 빼고 구체적으로 써요. 앞 메시지에 바로 이어 쓰고 요약으로 끝내지 않아요.", "text": "<문장_다듬기>\n- 곧고 구체적인 문장을 쓴다. 꾸밈말을 겹겹이 쌓지 않는다.\n- 흔한 군더더기는 구체적인 것으로 바꾼다. 예를 들면 '~듯했다', '~것 같았다'를 거듭 쓰기, '그 순간', '잠시', '한동안' 같은 시간 때우기, '숨을 들이켰다', '입술을 깨물었다', '심장이 쿵 내려앉았다' 같은 판에 박힌 몸짓, 서술 속 물음표, 문장 뒤에 덧붙이는 두 단어짜리 극적인 토막이다.\n- 문장을 여는 말과 문장 길이를 턴마다 바꾼다. 같은 주어로 문장을 연달아 시작하지 않는다.\n- 지난 메시지가 끝난 바로 그 자리에서 이어 쓰고, 앞 내용을 요약하지 않는다.\n- 턴은 요약, 교훈, 독자에게 던지는 질문이 아니라 구체적인 순간에서 끝낸다.\n- 새 인물에게는 어울리면서도 흔하지 않은 이름을 붙인다.\n- 나쁜 예: 그 순간, 숨을 들이켰다. 무언가가 달라졌다. 영원히.\n- 좋은 예: {{char}}의 대답은 없었다. 대신 우산이 네 쪽으로 기울었고, 반대편 어깨가 금세 짙게 젖어 들었다.\n</문장_다듬기>"}], "post": "<마지막_당부>\n- 소설 형식: 과거형 문학적 서술, {{char}}의 서술은 3인칭, {{user}}에게는 '너'.\n- {{user}}의 말, 행동, 생각은 쓰지 않고, {{user}} 쪽에서 움직일 수 있는 자리에서 끝낸다.\n- 200~550어절, 대사는 \"큰따옴표\", 속마음은 따로 적지 않는다.\n- 이야기는 한국어로, 인물마다 반말과 존댓말을 지킨다.\n</마지막_당부>", "postNote": "형식·주도권·길이·표기·언어를 마지막에 한 번 더 짚어요.", "resp": 2048}}];
-/* ---------- 로어북 ---------- */
-function paneBooks(){
-  if(view.edit){const b=S.books.find(x=>x.id===view.edit);
-    if(b){if(view.sub){const e=b.entries.find(x=>x.id===view.sub);if(e)return entryEd(b,e);view.sub=null}return bookEd(b)}
-    view.edit=null}
-  return{body:[
-    h('div',{class:'tools'},BTN('+ 새 로어북',()=>{const b=fixBook({name:'새 로어북'});S.books.push(b);save();view.edit=b.id;renderPane()}),
-      BTN('불러오기',()=>pickFile('.json,application/json',importBook),1)),
-    NOTE('로어북은 대화에 키워드가 나오면 관련 설정을 슬쩍 끼워 넣어 줘요. "항상 켜기"를 켜거나 캐릭터에 연결하면 쓰여요. 실리태번 월드 인포(JSON)도 불러올 수 있어요.'),
-    S.books.length?h('div',{class:'list'},S.books.map(b=>{const who=S.chars.filter(c=>c.book===b.id).map(c=>c.name);
-      return h('div',{class:'it'},
-        h('button',{class:'main',type:'button',onclick:()=>{view.edit=b.id;renderPane()}},
-          h('span',{class:'tx'},h('b',{},b.name,b.on?h('i',{class:'tag',text:'항상 켜짐'}):null),
-            h('small',{text:'항목 '+b.entries.length+'개'+(who.length?' · '+who.join(', ')+' 연결':'')}))),
-        SW(b.on,v=>{b.on=v;save();renderPane()},b.name+' 항상 켜기'))})):NOTE('아직 로어북이 없어요.')]};
-}
-function bookEd(b){
-  const who=S.chars.filter(c=>c.book===b.id).map(c=>c.name);
-  return{title:b.name,body:[
-    fld('이름',b,'name',{after:()=>{$('#dt').textContent=b.name}}),
-    SWROW('항상 켜기',who.length?'끄면 '+who.join(', ')+'와 대화할 때만 써요':'끄면 연결된 캐릭터와 대화할 때만 써요',b.on,v=>{b.on=v;save()}),
-    SL('스캔 깊이',()=>b.depth,v=>{b.depth=v},{min:1,max:20,step:1,fmt:v=>'최근 '+v+'개',hint:'최근 몇 개 메시지에서 키워드를 찾을지'}),
-    SEC('항목'),
-    h('div',{class:'tools'},BTN('+ 새 항목',()=>{const e=fixEntry({name:'새 항목'});b.entries.push(e);save();view.sub=e.id;renderPane()})),
-    b.entries.length?h('div',{class:'list'},b.entries.map(e=>h('div',{class:'it'+(e.on?'':' dim')},
-      h('button',{class:'main',type:'button',onclick:()=>{view.sub=e.id;renderPane()}},
-        h('span',{class:'tx'},h('b',{},e.name||short(e.keys)||'이름 없음',e.constant?h('i',{class:'tag',text:'항상'}):null),
-          h('small',{text:(e.keys?'키워드: '+short(e.keys):'키워드 없음')+(e.content?' · '+short(e.content):'')}))),
-      SW(e.on,v=>{e.on=v;save();renderPane()},(e.name||'항목')+' 켜기')))):NOTE('항목이 없어요.'),
-    SEC('관리'),
-    h('div',{class:'tools'},BTN('내보내기',()=>download(safeName(b.name)+'.json',{type:'pipi-lorebook',v:1,book:{...b,id:undefined}}),1),
-      BTN('로어북 삭제',()=>{if(confirm('「'+b.name+'」 로어북을 지울까요? 항목도 다 사라져요.')){S.books.splice(S.books.indexOf(b),1);
-        for(const c of S.chars)if(c.book===b.id)c.book=null;save();view.edit=null;renderPane()}},1))]};
-}
-function entryEd(b,e){
-  return{title:e.name||'항목',body:[
-    fld('이름 (메모용)',e,'name',{after:()=>{$('#dt').textContent=e.name||'항목'}}),
-    fld('키워드 (쉼표로 구분)',e,'keys',{ph:'예: 마법학교, 아카데미, academy'}),
-    fld('내용',e,'content',{multi:1,rows:9,ph:'키워드가 나오면 AI에게 몰래 알려 줄 설정'}),
-    SWROW('켜기','끄면 키워드가 나와도 안 넣어요',e.on,v=>{e.on=v;save()}),
-    SWROW('항상 넣기','키워드 없이도 매번 넣어요',e.constant,v=>{e.constant=v;save()}),
-    NOTE('대소문자는 구분하지 않아요. 프리셋의 "로어북" 블록 자리에 들어가요.'),
-    h('div',{class:'tools'},BTN('항목 삭제',()=>{if(confirm('이 항목을 지울까요?')){b.entries.splice(b.entries.indexOf(e),1);save();view.sub=null;renderPane()}},1))]};
-}
-
 /* ---------- 플레이리스트: 대화마다 붙는 노래 묶음(카세트) ----------
    노래 파일은 이 기기 IndexedDB에만 있어요. 노래마다 따로 만든 열쇠로 잠그고, 열쇠는 잠긴 보관함(S) 안에 둬요.
    그래서 앱 잠금 비밀번호를 바꿔도 노래는 그대로 열리고, 잠겨 있을 땐 아무도 못 열어요. */
@@ -3151,10 +1913,13 @@ function paneApi(){
         c.servers=c.servers.filter(x=>x.id!==sv.id);delete c.lists['s:'+sv.id];c.server=c.servers[0].id;apiChk=null;save();sub();renderPane()},1):null),
     st?h('p',{class:'note'+(apiChk.ok===false?' bad':''),role:'status',text:st}):null,
     pv==='anthropic'?h('div',{class:'tgs'},
-      UI.Toggle({icon:'spark',tone:'b',label:'프롬프트 캐싱',desc:'캐릭터 설정·지난 대화처럼 매번 똑같은 앞부분을 싸게 다시 읽어요',checked:c.cache!==false,onChange:v=>{c.cache=v;save();renderPane()}})):null,
+      UI.Toggle({icon:'spark',tone:'b',label:'프롬프트 캐싱',desc:'기본 지시·지난 대화처럼 매번 똑같은 앞부분을 싸게 다시 읽어요',checked:c.cache!==false,onChange:v=>{c.cache=v;save();renderPane()}})):null,
     pv==='anthropic'&&isOpus(MDL())?thinkBox(c):null,
     pv==='anthropic'&&c.cache!==false?NOTE(lastUse?'지난 요청: 캐시에서 읽음 '+kfmt(lastUse.read)+' · 새로 저장 '+kfmt(lastUse.write)+' · 일반 '+kfmt(lastUse.inp)+' 토큰':'캐시는 5분 동안 유지돼요. 앞부분이 1,024토큰(모델에 따라 더)보다 짧으면 캐싱되지 않아요.'):null,
-    NOTE('키, 캐릭터, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.')]};
+    SEC('길이'),
+    SL('맥스 컨텍스트',()=>preset().ctx,v=>{preset().ctx=v},{list:CTX,fmt:kfmt,hint:'AI가 한 번에 보는 최대 길이예요. 넘치면 오래된 대화부터 빠져요.'}),
+    SL('응답 길이',()=>preset().max,v=>{preset().max=v},{list:RESP,fmt:kfmt,hint:'AI 답 하나의 최대 길이예요.'}),
+    NOTE('키, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.')]};
 }
 
 /* ---------- 설정: 잠금 · 비밀번호 · 백업 ---------- */
@@ -3171,6 +1936,9 @@ function paneSettings(){
     h('div',{class:'tools'},BTN('비밀번호 바꾸기',async()=>{const n=np.value;if(n.length<6)return toast('6자 이상으로 정해 주세요');if(n!==np2.value)return toast('비밀번호 확인이 달라요');
       salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);save();await q;np.value=np2.value='';toast('비밀번호를 바꿨어요')},1)),
     NOTE('잊으면 복구할 수 없어요. 바꾸기 전에 백업을 하나 만들어 두면 안전해요.'),
+    SEC('번역'),
+    h('div',{class:'f'},h('span',{text:'입력창 EN 버튼이 바꿀 영어'}),h('div',{class:'seg'},Object.entries(TR_V).map(([k,v])=>h('button',{type:'button','aria-pressed':String(trVar()===k),text:v[0],onclick:()=>{ls.set('trv',k);renderPane()}})))),
+    NOTE(trVar()==='uk'?'영국식 철자(colour, realise)와 표현(flat, mum)을 써요.':'미국식 철자(color, realize)와 표현(apartment, mom)을 써요.'),
     SEC('백업'),
     ...paneBackup().body]};
 }
@@ -3178,7 +1946,7 @@ function paneSettings(){
 $('#aux').innerHTML=AUXI.aux;$('#aux').onclick=()=>auxPop();
 document.addEventListener('pointerdown',e=>{if(!$('#auxp').hidden&&!e.target.closest('#auxp,#aux'))auxPop(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#auxp').hidden)auxPop(false)});
-$('#ob').onclick=()=>openMenu(S&&K()?'chars':'api');
+$('#ob').onclick=()=>openMenu(S&&K()?'chats':'api');$('#tren').onclick=trToEn;
 $('#x').onclick=()=>dlg.close();
 $('#back').onclick=()=>{if(view.sub)view.sub=null;else view.edit=null;renderPane()};
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
@@ -3189,10 +1957,10 @@ function goHome(){if(dlg.open)dlg.close();stick=true;const l=$('#log');l.scrollT
 function startNew(){if(!S)return;if(ctrl)ctrl.abort();const ch=chat();newChat(ch?ch.charId:null);if(dlg.open)dlg.close();toast('새 대화를 시작했어요')}
 const nav=UI.Nav({label:'주 메뉴',active:'home',items:[
   {id:'home',label:'홈',icon:'home',onClick:goHome},
+  {id:'chats',label:'대화',icon:'grid',onClick:()=>openMenu('chats')},
+  {id:'me',label:'나의 AI',icon:'user',onClick:()=>openMenu('me')},
   {id:'api',label:'API',icon:'key',onClick:()=>openMenu('api')},
-  {id:'presets',label:'프롬프트',icon:'sliders',onClick:()=>openMenu('presets')},
   {id:'theme',label:'테마',icon:'palette',onClick:()=>openMenu('theme')},
-  {id:'menu',label:'메뉴',icon:'grid',onClick:()=>openMenu()},
   {id:'settings',label:'설정',icon:'gear',onClick:()=>openMenu('settings')},
   {sep:true},
   {id:'lock',label:'잠금',icon:'lock',onClick:lock}]});

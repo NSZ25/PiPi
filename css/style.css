@@ -156,6 +156,11 @@ svg.fill{fill:currentColor;stroke:none}
 @media(prefers-reduced-motion:reduce){.gfade .b{animation:none}}
 .err{position:relative;color:var(--danger);font-size:14px;margin-top:6px}
 .cutn{position:relative;font-size:13px;opacity:.72;margin-top:6px}
+/* 한국어 번역 (말풍선 아래) */
+.trk{position:relative;font-size:14px;line-height:1.6;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor;opacity:.85;white-space:pre-wrap}.trk.wait{opacity:.55}
+/* 입력창 EN 버튼 */
+#tren{font-size:12px;font-weight:700;letter-spacing:.04em}#tren.busy{opacity:.45}
+.axi.peek{background:linear-gradient(140deg,#bfe6ff,#d6c8ff)}.axi.peek svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dots{display:inline-flex;gap:5px;padding:8px 0}
 .dots i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);animation:d 1s infinite}
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
