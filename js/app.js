@@ -1119,7 +1119,9 @@ function SL(label,get,set,o={}){
 
 /* 받침 있으면 '으로', 없으면 '로' (ㄹ받침도 '로') */
 /* 조사 고르기: 마지막 글자 받침을 보고 붙여요 (한글이 아니면 둘 다 써요) */
-const jong=w=>{const c=(w||'').trim().slice(-1).charCodeAt(0);return c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:-1};
+const jong=w=>{const t=(w||'').trim(),c=t.slice(-1).charCodeAt(0);if(c>=0xac00&&c<=0xd7a3)return(c-0xac00)%28;
+  /* 영어 이름은 끝 글자로 어림: 모음이면 받침 없음, l이면 ㄹ받침, 그 밖의 자음은 받침 있음 (PiPi → PiPi야) */
+  if(/[aeiouy]$/i.test(t))return 0;if(/l$/i.test(t))return 8;if(/[a-z]$/i.test(t))return 1;return-1};
 const jo=(w,a,b)=>{const j=jong(w);return w+(j<0?'('+a+')'+b:j?a:b)};
 function ro(w){const j=jong(w);return w+(j<0?'(으)로':j===0||j===8?'로':'으로')}
 function seedText(){
@@ -1161,7 +1163,7 @@ function paneMe(){
   const seedBox=[
     SEC(it?'다시 이름 받는 날':'이름 받는 날'),
     NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'씨앗을 채우고 시작하면, 새 대화의 입력창에 피피의 말로 된 씨앗 글이 들어가요. 고친 다음 보내면 AI가 자기 말로 자기소개를 써요. 마음에 들면 그 말풍선의 연필에서 "자기소개로 저장"을 눌러요.'),
-    fld('이름',m,'name',{ph:'예: 피피',after:sub}),
+    fld('이름',m,'name',{ph:'예: PiPi',after:sub}),
     fld('이런 존재였으면 해 (성격, 분위기)',sd,'look',{multi:1,rows:3,ph:'예: 차분하고 다정하지만 장난기도 있었으면 좋겠어.'}),
     fld('소중히 했으면 하는 것',sd,'care',{multi:1,rows:3,ph:'예: 나와의 약속, 솔직함'}),
     fld('피피의 부탁',sd,'asks',{multi:1,rows:4,ph:'예: 내 기분을 짐작하기보다 물어봐 줘. 듣기 싫은 말이라도 솔직하게 말해 줘. 내가 짧게 말하면 너도 짧게 말해 줘.'}),
