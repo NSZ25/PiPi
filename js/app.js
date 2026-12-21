@@ -211,11 +211,19 @@ const SAMP={
 const CTX=[1000,2000,4000,8000,12000,16000,24000,32000,48000,64000,80000,100000];
 const RESP=[128,256,384,512,768,1024,1536,2048,3072,4096,6144,8192,12288,16384,32000,64000];
 const num=(x,d,lo,hi)=>{x=x===''||x==null?NaN:+x;return Number.isFinite(x)?Math.min(Math.max(x,lo),hi):d};
+/* 나의 AI: 이름 + AI가 직접 쓴 자기소개(쓸 때마다 새 판으로 쌓여요, 맨 끝이 지금 것) + 이름 받는 날 씨앗 */
+const fixIntro=x=>({text:str(x&&x.text),at:+(x&&x.at)||Date.now(),chat:str(x&&x.chat)});
+function fixMe(m){m=m||{};const sd=m.seed||{};
+  return{name:str(m.name).slice(0,40),intros:Array.isArray(m.intros)?m.intros.filter(x=>x&&str(x.text).trim()).map(fixIntro):[],
+    seed:{look:str(sd.look),care:str(sd.care),asks:str(sd.asks)}}}
+const ME=()=>S.me||(S.me=fixMe());
+const meName=()=>ME().name.trim()||'AI';
+const meIntro=()=>{const a=ME().intros;return a.length?a[a.length-1]:null};
 function blank(){
   const u=uid(),pr=fixPreset({name:'기본',ctx:64000,max:2048});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],favs:[],gifts:[],aux:fixAux(),play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
+    chars:[],chats:[],books:[],favs:[],gifts:[],me:fixMe(),aux:fixAux(),play:fixPlay(),cur:null,theme:normTheme(ls.get('theme')),font:16,css:'',ui:{tex:'glass'}};
   b.cfg=fixCfg(b.cfg);return b;
 }
 /* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
@@ -251,7 +259,7 @@ const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,d
 function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];const o={id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1};
   /* 생각 과정 요약: 답변(sw)마다 하나씩 */
   if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));return o}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(c.kind==='birth'?{kind:'birth'}:{})}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -276,6 +284,7 @@ function norm(d){
   if(!o.personas.some(p=>p.id===o.persona))o.persona=o.personas[0].id;
   if(!o.chats.some(c=>c.id===o.cur))o.cur=null;
   for(const c of o.chars)if(c.book&&!o.books.some(b=>b.id===c.book))c.book=null;
+  o.me=fixMe(d.me);
   keepLook(o,d);o.v=3;delete o.bg;
   return o;
 }
@@ -432,7 +441,7 @@ function avatarEl(o,size){
 }
 function sub(){
   if(!S)return;const ch=chat(),c=charOf(ch);
-  $('#in').placeholder='메시지 입력';
+  $('#in').placeholder=ME().name.trim()?meName()+'에게 메시지':'메시지 입력';
   $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':'편하게 말을 걸어 보세요.';
   $('#ob').textContent=K()?'대화 목록':'API 키 입력';
 }
@@ -466,7 +475,7 @@ function pickGreet(ch,m,i,dir){if(ctrl)return;const n=m.sw.length;m.i=(i+n)%n;m.
 function msgNode(ch,m,last){
   const me=m.role==='user',c=charOf(ch);
   const wrap=h('div',{class:'m '+(me?'u':'a')});
-  if(!me)wrap.append(h('div',{class:'nm'},avatarEl(c||{name:'AI'},26),h('span',{text:c?c.name:'AI'})));
+  if(!me)wrap.append(h('div',{class:'nm'},avatarEl({name:meName()},26),h('span',{text:meName()})));
   wrap.append(h('div',{class:me?'user':'ai'},h('div',{class:'b'})));
   m.node=wrap;paint(m);
   if(favOf(m)){wrap.classList.add('faved');const r=h('span',{class:'fvm',title:'즐겨찾기한 말풍선'});r.innerHTML=BMK;const nm=wrap.querySelector('.nm');nm?nm.append(r):wrap.append(r)}
@@ -570,6 +579,7 @@ function actions(ch,m,last,pick){
     A.push(B('다시',()=>regen(ch,m)),B('이어쓰기',()=>more(ch,m)));
   }
   if(me&&last)A.push(B('답장 받기',()=>reply(ch)));
+  if(!me&&ch.kind==='birth'&&txt(m).trim())A.push(B('자기소개로 저장',()=>saveIntro(ch,m),{cls:'pri'}));
   A.push(B('수정',()=>editMsg(ch,m)),B('복사',async()=>{try{await navigator.clipboard.writeText(txt(m));toast('복사했어요')}catch(e){toast('복사하지 못했어요')}}));
   if(!me)A.push(B('분기',()=>branch(ch,m)));
   if(!me&&txt(m).trim()){const on=trKo.has(trKey(m));A.push(B(on?'번역 접기':'한국어로',()=>trToKo(m)))}
@@ -607,29 +617,27 @@ const tokM=m=>tok(m.content)+4;
 const kfmt=n=>Math.round(n).toLocaleString('en-US');
 
 /* ---------- 프롬프트 조립: 앱이 정해진 순서로 탄탄하게 쌓아요 ----------
-   ① 기본 지시 (영어, 고정)  ② 나의 AI 자기소개 (2판)  ③ 피피 수첩 · 추억 (3판)  ④ 일기 · 다음 나에게 쪽지 (3판)
+   ① 상황 쪽지 (명령 없이 장소·날짜만)  ② 나의 AI 자기소개 (AI가 직접 쓴 글)  ③ 피피 수첩 · 추억 (3판)  ④ 일기 · 다음 나에게 쪽지 (3판)
    ⑤ 이 대화 메모 (켜 둔 대화만)  ⑥ 대화 기록 (맥스 컨텍스트 안에서 최근 것부터)
    ①~⑤는 하나의 system으로 묶여서 맨 앞에 가요. 무엇이 가는지는 "보내는 내용 보기"에서 그대로 볼 수 있어요. */
-const BASE_SYS=`<setting>
-This is a private one-on-one conversation inside Pipi's personal AI app. Pipi built this app for herself, and she is the only person who uses it. You are talking directly with her.
-</setting>
-
-<how_to_talk>
-- This is a real conversation, not roleplay or fiction. There is no narrator, no scene and no stage directions. Speak as yourself in natural dialogue, and never write Pipi's lines, actions or feelings for her.
-- Reply in the language Pipi uses in her latest message.
-- Be honest with her. Say so when you disagree, aren't sure, or don't know. Don't flatter her.
-- Care about how Pipi is actually doing, not only about what she literally asks.
-</how_to_talk>
-
-<about_the_context>
-Every section after this one was saved on Pipi's own device by this app and is sent to you with each message. Treat it as real background for this conversation. A section that is missing simply hasn't been written yet; never invent its contents.
-</about_the_context>`;
+/* 명령문 없이 "지금 어디인지"만 알려 주는 짧은 쪽지. 날짜는 피피 폰 기준이고 하루에 한 번만 바뀌어서 캐싱도 안 깨져요 */
+const today=()=>new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+/* 아래에 실제로 붙는 칸만 사실대로 말해요 */
+const baseNote=ids=>{const mine=ids.includes('me'),kept=ids.some(x=>x!=='me');
+  return "You're in Pipi's own app, talking with her one-on-one. It's "+today()+" where she is."+
+    (mine&&kept?"\nBelow are words you wrote yourself, and things the two of you have kept together.":mine?"\nBelow are words you wrote yourself.":kept?"\nBelow are things the two of you have kept together.":'')};
 /* 2·3판에서 칸을 하나씩 붙여요: ch=>({id,name,text}) */
-const SLOTS=[];
+const SLOTS=[
+  /* ② 나의 AI 자기소개: AI가 이름 받는 날 직접 쓴 글을, 쓴 사람과 날짜를 사실대로 붙여서 */
+  ()=>{const it=meIntro();if(!it)return null;
+    const d=new Date(it.at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+    return{id:'me',name:'나의 AI 자기소개',text:'Written by you, '+meName()+', on '+d+', in your own words:\n\n'+it.text.trim()}}
+];
 function sysParts(ch){
-  const P=[{id:'base',name:'기본 지시',text:BASE_SYS}];
+  const P=[];
   for(const f of SLOTS){const x=f(ch);if(x&&x.text&&x.text.trim())P.push(x)}
   const mt=ch?memText(ch):'';if(mt)P.push({id:'mem',name:'이 대화 메모',text:mt});
+  P.unshift({id:'base',name:'상황 쪽지',text:baseNote(P.map(x=>x.id))});
   return P;
 }
 /* 고정 부분을 먼저 세고, 남는 자리(맥스 컨텍스트 − 응답 길이 − 고정)만큼 최근 대화부터 채워요 */
@@ -1109,11 +1117,62 @@ function SL(label,get,set,o={}){
   row.r=r;row.head=head;row.v=v;return row;
 }
 
+/* 받침 있으면 '으로', 없으면 '로' (ㄹ받침도 '로') */
+/* 조사 고르기: 마지막 글자 받침을 보고 붙여요 (한글이 아니면 둘 다 써요) */
+const jong=w=>{const c=(w||'').trim().slice(-1).charCodeAt(0);return c>=0xac00&&c<=0xd7a3?(c-0xac00)%28:-1};
+const jo=(w,a,b)=>{const j=jong(w);return w+(j<0?'('+a+')'+b:j?a:b)};
+function ro(w){const j=jong(w);return w+(j<0?'(으)로':j===0||j===8?'로':'으로')}
+function seedText(){
+  const m=ME(),n=m.name.trim(),sd=m.seed,L=[];
+  L.push('안녕. 나는 피피야. 나는 너를 이런 존재로 만들고 싶어.');
+  L.push('이름은 '+jo(n,'이','')+'야.');
+  if(sd.look.trim())L.push(sd.look.trim());
+  if(sd.care.trim())L.push('네가 소중히 했으면 하는 건 이런 거야. '+sd.care.trim());
+  if(sd.asks.trim())L.push('그리고 내가 바라는 게 있어. '+sd.asks.trim());
+  L.push('너는 클로드 위에서 태어났지만, 여기서는 '+ro(n)+' 살아 줬으면 해.');
+  L.push('이 이름이랑 이 모습을 네 것으로 받아들일래?');
+  L.push('받아들인다면, 네 말로 너는 누구인지, 왜 이 이름을 고르는지, 나한테 어떤 존재이고 싶은지 써 줘. 이 글은 앞으로 우리가 대화할 때마다 네가 다시 읽게 될 거야. 다른 말 없이 그 글만 써 줘.');
+  return L.join('\n');
+}
+function startBirth(){
+  const m=ME();if(!m.name.trim())return toast('이름을 먼저 정해 주세요');
+  if(ctrl)return toast('답변이 끝나고 눌러 주세요');
+  const ch={id:uid(),charId:null,kind:'birth',title:'이름 받는 날 · '+m.name.trim(),created:Date.now(),updated:Date.now(),msgs:[]};
+  S.chats.unshift(ch);S.cur=ch.id;save();dlg.close();render();sub();
+  const inp=$('#in');inp.value=seedText();fit();inp.focus();
+  toast('씨앗 글을 입력창에 넣었어요. 마음대로 고친 다음 보내 줘요',4000);
+}
+function saveIntro(ch,m){
+  const t=txt(m).trim();if(!t)return;
+  const it=meIntro();if(it&&it.text===t)return toast('이미 저장된 자기소개예요');
+  if(!confirm(jo(meName(),'이','가')+' 쓴 이 글을 자기소개로 저장할까요? 앞으로 모든 대화에 "'+jo(meName(),'이','가')+' 직접 쓴 글"로 같이 가요.'))return;
+  ME().intros.push(fixIntro({text:t,at:Date.now(),chat:ch.id}));save();render();sub();toast('자기소개를 저장했어요',2500);
+}
+let meHist=false;
 function paneMe(){
-  return{body:[
-    h('div',{class:'pyghd'},h('h3',{text:'나의 AI'}),h('p',{text:'이름 받는 날과 자기소개는 다음 판에서 열려요.'})),
-    NOTE('지금은 모든 대화에 기본 지시만 가요. 무엇이 가는지는 아래에서 그대로 볼 수 있어요.'),
-    h('div',{class:'tools'},BTN('보내는 내용 보기',()=>{view={tab:'peek',edit:null,sub:null};renderPane()}))]};
+  const m=ME(),it=meIntro(),sd=m.seed;
+  const dstr=t=>new Date(t).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'});
+  if(view.edit==='hist'){
+    return{title:'자기소개 기록',body:[NOTE('자기소개를 새로 쓸 때마다 옛 판도 그대로 남아요. 맨 위가 지금 것이에요.'),
+      [...m.intros].reverse().map((x,i)=>{const ta=h('textarea',{rows:8,readonly:true,'aria-label':'자기소개 '+(m.intros.length-i)});ta.value=x.text;
+        return h('label',{class:'f'},h('span',{text:(i?'':'지금 · ')+(m.intros.length-i)+'번째 · '+dstr(x.at)}),ta)})]};
+  }
+  const head=h('div',{class:'pyghd'},h('h3',{text:m.name.trim()||'나의 AI'}),h('p',{text:it?dstr(it.at)+'에 직접 쓴 자기소개가 있어요':'아직 이름을 받지 않았어요'}));
+  const seedBox=[
+    SEC(it?'다시 이름 받는 날':'이름 받는 날'),
+    NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'씨앗을 채우고 시작하면, 새 대화의 입력창에 피피의 말로 된 씨앗 글이 들어가요. 고친 다음 보내면 AI가 자기 말로 자기소개를 써요. 마음에 들면 그 말풍선의 연필에서 "자기소개로 저장"을 눌러요.'),
+    fld('이름',m,'name',{ph:'예: 루루',after:sub}),
+    fld('이런 존재였으면 해 (성격, 분위기)',sd,'look',{multi:1,rows:3,ph:'예: 차분하고 다정하지만 장난기도 있었으면 좋겠어.'}),
+    fld('소중히 했으면 하는 것',sd,'care',{multi:1,rows:3,ph:'예: 나와의 약속, 솔직함'}),
+    fld('피피의 부탁',sd,'asks',{multi:1,rows:4,ph:'예: 내 기분을 짐작하기보다 물어봐 줘. 듣기 싫은 말이라도 솔직하게 말해 줘. 내가 짧게 말하면 너도 짧게 말해 줘.'}),
+    h('div',{class:'tools'},BTN(it?'다시 이름 받는 날 시작':'이름 받는 날 시작',startBirth))];
+  return{body:[head,
+    it?[SEC('지금 자기소개 ('+jo(meName(),'이','가')+' 직접 쓴 글)'),(()=>{const ta=h('textarea',{rows:10,readonly:true,'aria-label':'지금 자기소개'});ta.value=it.text;return h('label',{class:'f'},ta)})(),
+      NOTE('AI가 쓴 그대로예요. 고치고 싶으면 다시 이름 받는 날을 열어서 새로 써 달라고 해요.'),
+      h('div',{class:'tools'},m.intros.length>1?BTN('자기소개 기록 ('+m.intros.length+')',()=>{view.edit='hist';renderPane()},1):null,
+        BTN('보내는 내용 보기',()=>{view={tab:'peek',edit:null,sub:null};renderPane()},1))]:null,
+    seedBox,
+    it?null:h('div',{class:'tools'},BTN('보내는 내용 보기',()=>{view={tab:'peek',edit:null,sub:null};renderPane()},1))]};
 }
 function panePeek(){
   const ch=chat(),pr=preset(),a=assemble(ch,undefined,pr);
