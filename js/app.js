@@ -309,9 +309,10 @@ function fixCfg(c){
 const EFF=[['low','낮음','빠르고 가볍게'],['medium','중간','기본값 · 대부분 충분해요'],['high','높음','더 꼼꼼하게'],['xhigh','아주 높음','복잡한 설정도 깊게'],['max','최대','가장 깊게 · 느리고 비싸요']];
 /* 생각할 자리: max_tokens는 생각 + 답을 합친 한도라서, 고른 깊이만큼 여유를 더 줘요 */
 const EFF_ROOM={low:4000,medium:8000,high:16000,xhigh:32000,max:64000};
-const isOpus=m=>/opus/i.test(m||'');
-/* Opus 5 이후: 생각은 늘 켜져 있고, temperature·top_p·top_k는 받지 않아요 */
-const isOpus5=m=>/claude-opus-([5-9]|\d{2})/i.test(m||'');
+/* 생각 깊이를 고를 수 있는 모델: Opus, 그리고 Claude 5 세대(Fable·Mythos·Sonnet) */
+const isOpus=m=>/opus/i.test(m||'')||isOpus5(m);
+/* Claude 5 세대 이후: 생각이 늘 켜져 있어서(생각도 max_tokens에 들어감) 자리를 더 줘야 하고, temperature·top_p·top_k는 받지 않아요 */
+const isOpus5=m=>/claude-(opus|fable|mythos|sonnet)-([5-9]|\d{2})(?!\d)/i.test(m||'');
 /* 예전 구조(v2 이하): 대화·캐릭터·프리셋은 비우고 API 설정과 겉모습만 가져와요 */
 function fresh(d){
   const s=blank(),c=d.cfg||{};
