@@ -291,6 +291,10 @@ function norm(d){
 /* API 설정: 서비스마다 모델을 따로 기억하고, 직접 입력 서버는 여러 개 저장해요 */
 /* 보낼 수 있는 곳: index.html CSP의 connect-src와 똑같이 맞춰요. '직접 입력' 서버는 막아 둬서 화면에서도 숨겨요 */
 const PROV=['anthropic','openai'];
+/* 번역 설정: own이 꺼져 있으면 채팅과 같은 API·모델을 써요. 키는 API 탭과 같은 걸 같이 써요.
+   en·ko가 비어 있으면 기본 번역 프롬프트(TR_DEF)를 그대로 써요 */
+function fixTr(t){t=t||{};return{own:!!t.own,provider:PROV.includes(t.provider)?t.provider:'anthropic',model:str(t.model).slice(0,120),
+  effort:EFF.some(e=>e[0]===t.effort)?t.effort:'low',en:str(t.en),ko:str(t.ko)}}
 function fixCfg(c){
   const models={anthropic:MODELS.anthropic,openai:MODELS.openai,...(c.models||{})};
   if(!c.models&&c.model&&c.provider in models&&c.provider!=='custom')models[c.provider]=c.model;
@@ -299,7 +303,7 @@ function fixCfg(c){
   const server=servers.some(x=>x.id===c.server)?c.server:servers[0].id;
   const lists={};for(const k in c.lists||{})if(Array.isArray(c.lists[k]))lists[k]=c.lists[k].filter(x=>typeof x==='string').slice(0,400);
   return{provider:PROV.includes(c.provider)?c.provider:'anthropic',keys:{anthropic:str((c.keys||{}).anthropic),openai:str((c.keys||{}).openai)},
-    models,servers,server,lists,cache:c.cache!==false,effort:EFF.some(e=>e[0]===c.effort)?c.effort:'medium',think:!!c.think};
+    models,servers,server,lists,cache:c.cache!==false,effort:EFF.some(e=>e[0]===c.effort)?c.effort:'medium',think:!!c.think,tr:fixTr(c.tr)};
 }
 /* 생각 깊이 (Claude effort): 낮음 → 최대. Opus 5.5 기본은 중간 */
 const EFF=[['low','낮음','빠르고 가볍게'],['medium','중간','기본값 · 대부분 충분해요'],['high','높음','더 꼼꼼하게'],['xhigh','아주 높음','복잡한 설정도 깊게'],['max','최대','가장 깊게 · 느리고 비싸요']];
@@ -687,11 +691,11 @@ async function sse(res,on){
 let lastUse=null,lastStop=null;
 const sv=k=>{const x=preset().s[k];return x&&x.on?x.v:null};
 async function callA(ms,on,o={}){
-  const pr=preset(),{system,messages}=forClaude(ms),mdl=MDL(),body={model:mdl,max_tokens:o.max||pr.max,stream:true,messages};
+  const pr=preset(),{system,messages}=forClaude(ms),mdl=o.model||MDL(),body={model:mdl,max_tokens:o.max||pr.max,stream:true,messages};
   if(isOpus(mdl)){
     /* 생각 깊이 + 생각할 자리 */
-    const ef=S.cfg.effort||'medium';body.output_config={effort:ef};body.max_tokens=Math.min(128000,body.max_tokens+(EFF_ROOM[ef]||8000));
-    if(isOpus5(mdl)&&S.cfg.think)body.thinking={type:'adaptive',display:'summarized'};
+    const ef=o.effort||S.cfg.effort||'medium';body.output_config={effort:ef};body.max_tokens=Math.min(128000,body.max_tokens+(EFF_ROOM[ef]||8000));
+    if(isOpus5(mdl)&&S.cfg.think&&!o.model)body.thinking={type:'adaptive',display:'summarized'};
   }
   if(!isOpus5(mdl)){
     const t=sv('temp'),p=sv('topP'),k=sv('topK');
@@ -706,7 +710,7 @@ async function callA(ms,on,o={}){
     if(j>=0)messages[j]={role:'assistant',content:[{type:'text',text:messages[j].content,cache_control:{type:'ephemeral'}}]};
   }else if(system.trim())body.system=system;
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
-    headers:{'content-type':'application/json','x-api-key':K(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+    headers:{'content-type':'application/json','x-api-key':o.key||K(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
   await sse(r,j=>{
     if(j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage;lastUse={inp:u.input_tokens|0,read:u.cache_read_input_tokens|0,write:u.cache_creation_input_tokens|0}}
     if(j.type==='message_delta'&&j.delta&&j.delta.stop_reason)lastStop=j.delta.stop_reason;
@@ -716,14 +720,14 @@ async function callA(ms,on,o={}){
   });
 }
 async function callO(ms,on,o={}){
-  const oa=S.cfg.provider==='openai',base=BASE();
+  const prov=o.prov||S.cfg.provider,oa=prov==='openai',base=o.prov==='openai'?'https://api.openai.com/v1':BASE();
   if(!/^https:\/\//.test(base))throw fail('API 주소는 https로 시작해야 해요.');
-  const body={model:MDL(),messages:forOpenAI(ms),stream:true};
+  const body={model:o.model||MDL(),messages:forOpenAI(ms),stream:true};
   body[oa?'max_completion_tokens':'max_tokens']=o.max||preset().max;
   const map={temp:'temperature',topP:'top_p',freq:'frequency_penalty',pres:'presence_penalty'};if(!oa)map.topK='top_k';
   for(const k in map){const v=sv(k);if(v!=null)body[map[k]]=k==='topK'?Math.round(v):v}
   const r=await fetch(base+'/chat/completions',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
-    headers:{'content-type':'application/json','authorization':'Bearer '+K()},body:JSON.stringify(body)});
+    headers:{'content-type':'application/json','authorization':'Bearer '+(o.key||K())},body:JSON.stringify(body)});
   await sse(r,j=>{const c0=j.choices&&j.choices[0];if(c0&&c0.finish_reason)lastStop=c0.finish_reason;const t=c0&&c0.delta&&c0.delta.content;if(t)on(t)});
 }
 function busy(b){$('#go').innerHTML=b?ICON.stop:ICON.send;$('#go').setAttribute('aria-label',b?'멈추기':'보내기')}
@@ -960,9 +964,9 @@ function transcript(ch,limit){
     const line=(ch.msgs[i].role==='user'?uname():c?c.name:'AI')+': '+t,k=tok(line)+2;if(used+k>limit&&out.length)break;out.unshift(line);used+=k}
   return out.join('\n\n');
 }
-async function aiText(ms,max){
+async function aiText(ms,max,via){
   ctrl=new AbortController();let s='';
-  try{await(S.cfg.provider==='anthropic'?callA:callO)(ms,t=>{s+=t},{max})}finally{ctrl=null}
+  try{await((via&&via.prov||S.cfg.provider)==='anthropic'?callA:callO)(ms,t=>{s+=t},{max,...(via||{})})}finally{ctrl=null}
   return s;
 }
 function parseJSON(s){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw fail('AI 답을 읽지 못했어요. 다시 눌러 봐요.');
@@ -1291,21 +1295,35 @@ function paneChats(){
 const TR_V={
   us:['미국 영어','American English',`Use American spelling (color, realize, center, gray), American vocabulary (apartment, sidewalk, cookie, mom, fall, trash) and American idioms and rhythm.`],
   uk:['영국 영어','British English',`Use British spelling (colour, realise, centre, grey, travelling), British vocabulary (flat, pavement, biscuit, mum, autumn, rubbish, queue) and British idioms and rhythm. Lean into British understatement and dry wit only where it fits the character's voice — never force slang.`]};
+/* 기본 번역 프롬프트 (원래 쓰던 그대로). 빈칸 표시: {{name}} 부르는 이름, {{english}} 영어 종류, {{english_style}} 영어 종류 설명 */
+const TR_DEF={
+  en:(n,e,st)=>['You translate '+n+'\'s chat message into natural '+e+'. '+n+' will send your translation as her own message, so write it exactly the way she would say it if English were her first language.',
+    st,
+    'Keep her meaning, tone, warmth and casualness. Never mirror Korean sentence structure; restructure freely so it reads like natural spoken English.',
+    'If part of the message is already in English, keep that part as it is.',
+    'Reply with the translated message only: no quotes, no notes, no explanation.'].join('\n'),
+  ko:n=>['Translate the message below into natural Korean so that '+n+' can understand it fully.',
+    'Keep the nuance, tone and any wordplay; where an English idiom has no Korean equivalent, convey its meaning naturally.',
+    'Match the speech level to the tone of the original (casual stays casual).',
+    'Reply with the Korean translation only: no notes, no explanation.'].join('\n')};
+const TR_PH=['{{name}}','{{english}}','{{english_style}}'];
+const trFill=t=>{const V=TR_V[trVar()];return t.split('{{name}}').join(uname()).split('{{english_style}}').join(V[2]).split('{{english}}').join(V[1])};
+const trSys=k=>{const own=S.cfg.tr[k].trim();if(own)return trFill(own);const V=TR_V[trVar()];return k==='en'?TR_DEF.en(uname(),V[1],V[2]):TR_DEF.ko(uname())};
+/* 번역에 쓸 API: 전용 모델을 켜면 그 서비스·모델로, 아니면 채팅과 같은 걸로 */
+const trVia=()=>{const t=S.cfg.tr;if(!t.own)return null;return{prov:t.provider,model:t.model.trim()||MODELS[t.provider],key:S.cfg.keys[t.provider]||'',effort:t.effort}};
+const trOk=()=>{const v=trVia();return v?!!(v.key&&v.model):apiOk()};
+const trNo=()=>{if(S.cfg.tr.own){openMenu('settings');view.edit='tr';renderPane();toast('번역에 쓸 API 키와 모델을 확인해 주세요')}else{openMenu('api');toast('API 키, 모델, 주소를 확인해 주세요')}};
 const trKo=new Map();let trBusy=false;
 const trVar=()=>ls.get('trv')==='uk'?'uk':'us';
 const trKey=m=>m.id+':'+m.i;
 async function trToEn(){
   const inp=$('#in'),t=inp.value.trim();if(!S)return;if(!t)return toast('번역할 글을 먼저 써 주세요');
-  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(!trOk())return trNo();
   if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
-  const V=TR_V[trVar()],b=$('#tren');trBusy=true;b.classList.add('busy');b.disabled=true;
-  const sys=['You translate '+uname()+'\'s chat message into natural '+V[1]+'. '+uname()+' will send your translation as her own message, so write it exactly the way she would say it if English were her first language.',
-    V[2],
-    'Keep her meaning, tone, warmth and casualness. Never mirror Korean sentence structure; restructure freely so it reads like natural spoken English.',
-    'If part of the message is already in English, keep that part as it is.',
-    'Reply with the translated message only: no quotes, no notes, no explanation.'].join('\n');
+  const b=$('#tren');trBusy=true;b.classList.add('busy');b.disabled=true;
+  const sys=trSys('en');
   try{lastStop=null;
-    const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400))).trim();
+    const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400),trVia())).trim();
     if(!r)throw fail('번역하지 못했어요. 다시 눌러 봐요.');
     if(inp.value.trim()===t){inp.value=r;fit();inp.focus()}else toast('번역하는 동안 글이 바뀌어서 그대로 뒀어요',3000);
   }catch(e){if(e.name!=='AbortError')toast(e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3000)}
@@ -1314,14 +1332,11 @@ async function trToEn(){
 async function trToKo(m){
   const k=trKey(m);if(trKo.has(k)){trKo.delete(k);render();return}
   const t=txt(m).trim();if(!t)return;
-  if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
+  if(!trOk())return trNo();
   if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
   trBusy=true;trKo.set(k,null);paint(m);
-  const sys=['Translate the message below into natural Korean so that '+uname()+' can understand it fully.',
-    'Keep the nuance, tone and any wordplay; where an English idiom has no Korean equivalent, convey its meaning naturally.',
-    'Match the speech level to the tone of the original (casual stays casual).',
-    'Reply with the Korean translation only: no notes, no explanation.'].join('\n');
-  try{const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400))).trim();
+  const sys=trSys('ko');
+  try{const r=(await aiText([{role:'system',content:sys},{role:'user',content:t}],Math.max(1024,tok(t)*3+400),trVia())).trim();
     if(!r)throw fail('번역하지 못했어요. 다시 눌러 봐요.');trKo.set(k,r);
   }catch(e){trKo.delete(k);if(e.name!=='AbortError')toast(e.ok?e.message:'번역하지 못했어요. 잠시 후 다시 해 봐요.',3000)}
   trBusy=false;if(S&&chat()&&chat().msgs.includes(m))render();
@@ -2070,7 +2085,47 @@ function paneApi(){
 }
 
 /* ---------- 설정: 잠금 · 비밀번호 · 백업 ---------- */
+function paneTr(){
+  const t=S.cfg.tr,c=S.cfg,V=TR_V[trVar()];
+  const own=t.own?(()=>{
+    const pv=t.provider,key=h('input',{type:'password',autocomplete:'off',spellcheck:'false',placeholder:pv==='anthropic'?'sk-ant-...':'sk-...','aria-label':'번역 API 키'});key.value=c.keys[pv]||'';
+    key.oninput=()=>{c.keys[pv]=key.value;saveSoon()};
+    const mi=h('input',{type:'text',spellcheck:'false',autocapitalize:'off',autocomplete:'off',placeholder:MODELS[pv]||'모델 이름','aria-label':'번역 모델'});mi.value=t.model;
+    const all=[...new Set([...(PICKS[pv]||[]),...(c.lists[pv]||[])])].slice(0,16),chips=h('div',{class:'chips sm'});
+    const draw=()=>{const cur=t.model.trim()||MODELS[pv];chips.replaceChildren(...all.map(x=>h('button',{type:'button',class:'chip'+(x===cur?' on':''),text:x,onclick:()=>{t.model=x;mi.value=x;save();draw()}})))};
+    mi.oninput=()=>{t.model=mi.value;saveSoon();draw()};draw();
+    return[
+      h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},PROV.map(p=>h('button',{type:'button','aria-pressed':String(pv===p),text:p==='anthropic'?'Anthropic':'OpenAI',onclick:()=>{t.provider=p;t.model='';save();renderPane()}})))),
+      h('div',{class:'f'},h('span',{text:'API 키'}),key,h('small',{class:'hint',text:'API 탭의 '+(pv==='anthropic'?'Anthropic':'OpenAI')+' 키와 같은 칸이에요. 여기서 바꾸면 거기도 바뀌어요.'})),
+      h('div',{class:'f'},h('span',{text:'모델'}),mi,chips,h('small',{class:'hint',text:'비워 두면 '+MODELS[pv]+'를 써요. 다른 모델은 API 탭의 "모델 불러오기"로 목록에 넣을 수 있어요.'})),
+      pv==='anthropic'&&isOpus(t.model.trim()||MODELS[pv])?h('div',{class:'f'},h('span',{text:'생각 깊이'}),h('div',{class:'seg'},EFF.slice(0,3).map(([k,n])=>h('button',{type:'button','aria-pressed':String(t.effort===k),text:n,onclick:()=>{t.effort=k;save();renderPane()}}))),
+        h('small',{class:'hint',text:'번역은 낮음이면 충분하고 빨라요.'})):null];
+  })():[NOTE('지금은 채팅과 같은 API·모델('+(MDL()||'미설정')+')로 번역해요.')];
+  const pbox=(k,label)=>{
+    const ta=h('textarea',{rows:9,spellcheck:'false','aria-label':label});ta.value=t[k];
+    ta.placeholder='비워 두면 기본 프롬프트를 써요. 아래 "기본 불러오기"로 기본을 가져와서 고칠 수 있어요.';
+    ta.oninput=()=>{t[k]=ta.value;saveSoon();st.textContent=t[k].trim()?'직접 쓴 프롬프트를 써요':'기본 프롬프트를 써요'};
+    const st=h('small',{class:'hint',text:t[k].trim()?'직접 쓴 프롬프트를 써요':'기본 프롬프트를 써요'});
+    const def=k==='en'?TR_DEF.en(...TR_PH):TR_DEF.ko(TR_PH[0]);
+    return[h('div',{class:'f'},h('span',{text:label}),ta,st),
+      h('div',{class:'tools'},BTN('기본 불러오기',()=>{if(t[k].trim()&&!confirm('지금 쓴 프롬프트 대신 기본 프롬프트를 넣을까요?'))return;t[k]=def;save();renderPane()},1),
+        t[k].trim()?BTN('기본으로 되돌리기',()=>{if(!confirm('직접 쓴 프롬프트를 지우고 기본으로 돌아갈까요?'))return;t[k]='';save();renderPane()},1):null,
+        BTN('실제로 가는 글 보기',()=>{alert(trSys(k))},1))];
+  };
+  return{title:'번역',body:[
+    SEC('번역할 때 쓸 모델'),
+    h('div',{class:'tgs'},SWROW('번역 전용 모델 쓰기',t.own?'채팅과 다른 서비스·모델로 번역해요':'끄면 채팅과 같은 걸로 번역해요',t.own,v=>{t.own=v;save();renderPane()})),
+    own,
+    SEC('입력창 EN 버튼이 바꿀 영어'),
+    h('div',{class:'f'},h('div',{class:'seg'},Object.entries(TR_V).map(([k,v])=>h('button',{type:'button','aria-pressed':String(trVar()===k),text:v[0],onclick:()=>{ls.set('trv',k);renderPane()}})))),
+    NOTE(trVar()==='uk'?'영국식 철자(colour, realise)와 표현(flat, mum)을 써요.':'미국식 철자(color, realize)와 표현(apartment, mom)을 써요.'),
+    SEC('번역 프롬프트'),
+    NOTE('기본 프롬프트는 그대로 남아 있어요. 칸을 비워 두면 늘 기본을 써요. 빈칸 표시: {{name}} 나를 부르는 이름('+uname()+'), {{english}} 고른 영어('+V[1]+'), {{english_style}} 그 영어의 철자·표현 설명'),
+    pbox('en','EN 버튼 (한국어 → 영어)'),
+    pbox('ko','말풍선 "한국어로" (영어 → 한국어)')]};
+}
 function paneSettings(){
+  if(view.edit==='tr')return paneTr();
   const np=h('input',{type:'password',autocomplete:'new-password',placeholder:'6자 이상'}),np2=h('input',{type:'password',autocomplete:'new-password'});
   return{body:[
     SEC('잠금'),
@@ -2084,8 +2139,8 @@ function paneSettings(){
       salt=crypto.getRandomValues(new Uint8Array(16));vk=await derive(n,salt);save();await q;np.value=np2.value='';toast('비밀번호를 바꿨어요')},1)),
     NOTE('잊으면 복구할 수 없어요. 바꾸기 전에 백업을 하나 만들어 두면 안전해요.'),
     SEC('번역'),
-    h('div',{class:'f'},h('span',{text:'입력창 EN 버튼이 바꿀 영어'}),h('div',{class:'seg'},Object.entries(TR_V).map(([k,v])=>h('button',{type:'button','aria-pressed':String(trVar()===k),text:v[0],onclick:()=>{ls.set('trv',k);renderPane()}})))),
-    NOTE(trVar()==='uk'?'영국식 철자(colour, realise)와 표현(flat, mum)을 써요.':'미국식 철자(color, realize)와 표현(apartment, mom)을 써요.'),
+    NOTE((S.cfg.tr.own?'번역 전용: '+(S.cfg.tr.model.trim()||MODELS[S.cfg.tr.provider]):'채팅과 같은 모델로 번역')+' · '+TR_V[trVar()][0]+' · 프롬프트 '+(S.cfg.tr.en.trim()||S.cfg.tr.ko.trim()?'직접 씀':'기본')),
+    h('div',{class:'tools'},BTN('번역 설정',()=>{view.edit='tr';renderPane()})),
     SEC('백업'),
     ...paneBackup().body]};
 }
