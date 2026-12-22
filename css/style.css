@@ -1208,3 +1208,4 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 /* 이름 받는 날: 칸마다 접힌 예시 */
 .ex{margin:-2px 20px 10px;font-size:13px;opacity:.85}.ex summary{cursor:pointer;opacity:.8}.ex p{white-space:pre-wrap;line-height:1.6;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08)}
 .seedend{white-space:pre-wrap;line-height:1.6;margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px}
+.birth{padding:10px 0 4px;text-align:center}.birth .tools{padding:4px 0}.birth p{margin:4px 0 0;font-size:13px;opacity:.8}

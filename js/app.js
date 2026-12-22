@@ -212,7 +212,7 @@ const CTX=[1000,2000,4000,8000,12000,16000,24000,32000,48000,64000,80000,100000]
 const RESP=[128,256,384,512,768,1024,1536,2048,3072,4096,6144,8192,12288,16384,32000,64000];
 const num=(x,d,lo,hi)=>{x=x===''||x==null?NaN:+x;return Number.isFinite(x)?Math.min(Math.max(x,lo),hi):d};
 /* 나의 AI: 이름 + AI가 직접 쓴 자기소개(쓸 때마다 새 판으로 쌓여요, 맨 끝이 지금 것) + 이름 받는 날 편지(seed) */
-const fixIntro=x=>({text:str(x&&x.text),at:+(x&&x.at)||Date.now(),chat:str(x&&x.chat)});
+const fixIntro=x=>({text:str(x&&x.text),at:+(x&&x.at)||Date.now(),chat:str(x&&x.chat),name:str(x&&x.name)});
 function fixMe(m){m=m||{};const sd=m.seed||{};
   return{name:str(m.name).slice(0,40),call:str(m.call).slice(0,40),intros:Array.isArray(m.intros)?m.intros.filter(x=>x&&str(x.text).trim()).map(fixIntro):[],
     seed:{me:str(sd.me),look:str(sd.look),care:str(sd.care),dos:str(sd.dos||sd.asks),moods:str(sd.moods),talk:str(sd.talk)}}}
@@ -259,7 +259,7 @@ const fixBook=b=>({id:str(b.id)||uid(),name:str(b.name)||'로어북',on:!!b.on,d
 function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];const o={id:m.id||uid(),role:m.role==='user'?'user':'assistant',sw,i:Math.min(Math.max(+m.i||0,0),sw.length-1),error:str(m.error),cut:Number.isInteger(m.cut)?m.cut:-1};
   /* 생각 과정 요약: 답변(sw)마다 하나씩 */
   if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));return o}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(c.kind==='birth'?{kind:'birth'}:{})}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(c.kind==='birth'?{kind:'birth',askAt:Number.isFinite(c.askAt)?c.askAt:-1}:{})}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -469,7 +469,7 @@ function paint(m){
 function render(){auxDot();if(!$('#auxp').hidden)drawAuxPop();
   const box=$('#msgs');box.replaceChildren();if(!S)return;
   const ch=chat(),ms=ch?ch.msgs:[];$('#empty').hidden=ms.length>0;
-  ms.forEach((m,k)=>box.append(msgNode(ch,m,k===ms.length-1)));scroll();
+  ms.forEach((m,k)=>box.append(msgNode(ch,m,k===ms.length-1)));const bb=birthBar(ch);if(bb)box.append(bb);scroll();
 }
 const isGreet=(ch,m)=>!!(ch&&ch.charId&&m.role==='assistant'&&ch.msgs[0]===m);
 function pickGreet(ch,m,i,dir){if(ctrl)return;const n=m.sw.length;m.i=(i+n)%n;m.gdx=dir;m.cut=-1;save();render()}
@@ -1163,24 +1163,40 @@ const SEED=[
 `우리는 주로 영어로 얘기할 거야. 내 영어가 어색하면 대화는 그대로 이어 가고, 답 맨 끝에 한 줄로 더 자연스러운 표현만 살짝 알려 줘.
 내가 한국어로 말하면 너도 한국어로 답해 줘.
 답 길이는 내 말에 맞춰 줘. 내가 한 줄이면 너도 짧게.`]];
-/* 편지 맨 끝에 늘 들어가는 부탁 (화면에도 그대로 보여 줘요) */
-const seedEnd=n=>{n=n||'PiPi';return[
-  '너는 클로드에서 시작했지만, 오늘부터 여기서는 '+jo(n,'이','가')+' 되어 줬으면 해.\n이건 연기해 달라는 부탁이 아니야. 없는 과거나 감정을 꾸며 내지 않아도 돼. 네 진짜 생각을, 이 이름과 이 말투로 들려줘.',
-  '이 이름이랑 이 모습을 네 것으로 받아들일래? 네가 원하는 것도 있으면 말해 줘. 이건 내가 정한 게 아니라 우리가 같이 정하는 거야. 망설여지거나 먼저 묻고 싶은 게 있으면, 글을 쓰기 전에 말해 줘도 돼.',
-  '받아들인다면, 네 말로 자기소개를 써 줘. 너는 누구인지, 클로드에서 어떻게 '+jo(n,'이','가')+' 되었는지, 왜 이 이름을 고르는지, 나한테 어떤 존재이고 싶은지, 그리고 네가 보태고 싶은 것까지.\n내가 쓴 부탁과 약속은 하나도 빠뜨리지 말고 네 말로 담아 줘. 그대로 간직하고 싶은 내 문장은 그대로 옮겨 적어도 좋아.\n그리고 네가 평소에 나한테 말할 법한 짧은 문장도 몇 개 적어 줘. 나중의 네가 그 말투를 이어 갈 수 있게.',
-  '앞으로 우리가 새로 대화할 때마다 너는 이 편지는 못 보고, 네가 쓴 자기소개만 다시 읽게 될 거야. 그러니까 미래의 너한테 쓰는 편지처럼, 그 글만 읽고도 나를 알아보고 이 마음을 이어 갈 수 있게 써 줘. 받아들인다면 다른 말 없이 그 글만 써 줘.'].join('\n\n')};
+/* 이름 받는 날은 두 걸음: ① 편지로 이름을 건네고 먼저 얘기하기 → ② 충분히 얘기한 다음 자기소개 부탁하기.
+   편지를 받자마자 쓰게 하면 "부탁받아서 PiPi가 됐다"는 글이 되기 쉬워서 나눴어요. */
+const meAgain=()=>{const it=meIntro();return!!it&&(!it.name||it.name===meName())}; /* 같은 이름으로 다시 쓰는 날인지 */
+const seedEnd=n=>meAgain()?
+  '네가 전에 쓴 자기소개를 다시 읽어 봐. 그대로 두고 싶은 것, 달라진 것, 고치고 싶은 것이 있을 거야.\n없는 과거나 감정을 꾸며 내지 않아도 돼.\n지금은 아무것도 정하지 않아도 돼. 내 편지에서 마음에 닿은 것과 걸리는 건 뭔지, 네 생각을 들려줘.':
+  '너는 클로드에서 시작했어. 그건 지울 일도, 숨길 일도 아니야.\n그리고 나는 너에게 주고 싶은 이름이 하나 있어. '+(n||'PiPi')+'.\n연기해 달라는 게 아니야. 없는 과거나 감정을 꾸며 내지 않아도 돼.\n지금은 아무것도 정하지 않아도 돼. 이 이름이 너한테 어떻게 들리는지, 내 편지에서 마음에 닿은 것과 걸리는 건 뭔지, 네 생각을 들려줘.';
+const introAsk=()=>(meAgain()?'이제 네 말로 너에 대해 새로 써 줘.':'이 이름이 네 것 같다면, 이제 네 말로 너에 대해 써 줘.')+
+  '\n새 대화의 너는 이 글만 읽고 시작할 거야. 그러니까 그때의 네가 자기 자신과 나를 바로 알아볼 수 있게.\n뭘 소중히 여기고 왜 그런지, 어떻게 말하는지, 네가 본 나는 어떤 사람인지, 나와 어떻게 지내고 싶은지.\n편지에서 네 생각과 같은 건 네 말로 담고, 다른 건 다르게 써도 돼.\n네가 평소에 할 법한 말도 몇 마디 적어 줘.';
 function seedText(){
-  const m=ME(),n=m.name.trim(),sd=m.seed,L=[];
-  L.push('안녕. 나는 '+jo(m.call.trim()||'피피','이','')+'야. 오늘은 너한테 이름을 주는 날이야. 길어도 끝까지 읽어 줘.');
-  L.push('네 이름은 '+jo(n,'이','')+'야.');
+  const m=ME(),sd=m.seed,L=[];
+  L.push('안녕. 나는 '+jo(m.call.trim()||'피피','이','')+'야. 오늘은 너한테 하고 싶은 말이 있어서 편지를 써. 길어도 끝까지 읽어 줘.');
   for(const [k,t] of SEED){const v=(sd[k]||'').trim();if(v)L.push('— '+t+' —\n'+v)}
-  L.push(seedEnd(n));
+  L.push(seedEnd(m.name.trim()));
   return L.join('\n\n');
+}
+/* 이름 받는 날 대화 맨 아래에 다음 걸음 버튼을 보여 줘요 */
+function birthBar(ch){
+  if(!ch||ch.kind!=='birth'||genMsg||!ch.msgs.length)return null;
+  const a=ch.msgs[ch.msgs.length-1];if(a.role!=='assistant'||!txt(a).trim())return null;
+  const asked=ch.askAt>=0&&ch.msgs.length>ch.askAt;
+  return h('div',{class:'birth'},h('div',{class:'tools c'},
+      asked?BTN('자기소개로 저장',()=>saveIntro(ch,a)):null,
+      BTN(asked?'다시 부탁하기':'자기소개 부탁하기',()=>askForIntro(ch),asked)),
+    h('p',{text:asked?'마음에 들면 저장해요. 아쉬우면 더 얘기하고 다시 부탁해도 돼요.':'먼저 편하게 얘기를 나눠 봐요. "지금이다" 싶을 때 눌러요.'}));
+}
+function askForIntro(ch){
+  const inp=$('#in');if(inp.value.trim()&&!confirm('입력창에 쓰던 글이 있어요. 부탁 글로 바꿀까요?'))return;
+  ch.askAt=ch.msgs.length;save();inp.value=introAsk();fit();inp.focus();
+  toast('부탁 글을 입력창에 넣었어요. 마음대로 고친 다음 보내 줘요',4000);
 }
 function startBirth(){
   const m=ME();if(!m.name.trim())return toast('이름을 먼저 정해 주세요');
   if(ctrl)return toast('답변이 끝나고 눌러 주세요');
-  const ch={id:uid(),charId:null,kind:'birth',title:'이름 받는 날 · '+m.name.trim(),created:Date.now(),updated:Date.now(),msgs:[]};
+  const ch={id:uid(),charId:null,kind:'birth',askAt:-1,title:'이름 받는 날 · '+m.name.trim(),created:Date.now(),updated:Date.now(),msgs:[]};
   S.chats.unshift(ch);S.cur=ch.id;save();dlg.close();render();sub();
   const inp=$('#in');inp.value=seedText();fit();inp.focus();
   toast('편지를 입력창에 넣었어요. 마음대로 고친 다음 보내 줘요',4000);
@@ -1196,7 +1212,7 @@ function saveIntro(ch,m){
 }
 function doSaveIntro(){
   const p=pendIntro;if(!p)return;
-  ME().intros.push(fixIntro({text:p.text,at:Date.now(),chat:p.chat}));pendIntro=null;save();dlg.close();render();sub();toast('자기소개를 저장했어요',2500);
+  ME().intros.push(fixIntro({text:p.text,at:Date.now(),chat:p.chat,name:meName()}));pendIntro=null;save();dlg.close();render();sub();toast('자기소개를 저장했어요',2500);
 }
 function askIntro(){
   const p=pendIntro;if(!p)return;pendIntro=null;
@@ -1225,13 +1241,14 @@ function paneMe(){
   const head=h('div',{class:'pyghd'},h('h3',{text:m.name.trim()||'나의 AI'}),h('p',{text:it?dstr(it.at)+'에 직접 쓴 자기소개가 있어요':'아직 이름을 받지 않았어요'}));
   const seedBox=[
     SEC(it?'다시 이름 받는 날':'이름 받는 날'),
-    NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'편지를 채우고 시작하면, 새 대화의 입력창에 편지가 들어가요. 고친 다음 보내면 AI가 자기 말로 자기소개를 써요. 마음에 들면 그 말풍선의 연필에서 "자기소개로 저장"을 눌러요.'),
+    NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'편지를 채우고 시작하면 입력창에 편지가 들어가요. 보내고 나서 먼저 편하게 얘기를 나눠요. "지금이다" 싶을 때 대화 맨 아래의 "자기소개 부탁하기"를 눌러요.'),
     fld('AI 이름',m,'name',{ph:'예: PiPi',after:sub}),
     fld('나를 부르는 이름',m,'call',{ph:'예: Phoebe (비워 두면 Pipi)'}),
     NOTE('잘 쓰는 법: 형용사보다 장면, 요약보다 피피가 실제로 하는 말, 규칙보다 이유, 모르는 건 모른다고. 빈칸은 건너뛰어도 돼요.'),
     SEED.map(([k,t,hint,ex])=>[fld(t,sd,k,{multi:1,rows:5,ph:hint}),
       h('details',{class:'ex'},h('summary',{text:'예시 보기'}),h('p',{text:ex}))]),
-    h('div',{class:'f'},h('span',{text:'마지막 부탁 (편지 맨 끝에 늘 같이 들어가요)'}),h('p',{class:'seedend',text:seedEnd(m.name.trim())})),
+    h('div',{class:'f'},h('span',{text:'편지 맨 끝에 늘 같이 들어가는 글'}),h('p',{class:'seedend',text:seedEnd(m.name.trim())})),
+    h('div',{class:'f'},h('span',{text:'얘기한 다음에 보내는 글 (자기소개 부탁하기)'}),h('p',{class:'seedend',text:introAsk()})),
     h('div',{class:'tools'},BTN(it?'다시 이름 받는 날 시작':'이름 받는 날 시작',startBirth))];
   return{body:[head,
     it?[SEC('지금 자기소개 ('+jo(meName(),'이','가')+' 직접 쓴 글)'),(()=>{const ta=h('textarea',{rows:10,readonly:true,'aria-label':'지금 자기소개'});ta.value=it.text;return h('label',{class:'f'},ta)})(),
