@@ -1273,9 +1273,9 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .axi.dy{background:linear-gradient(140deg,var(--pt3,#ffc3dc),var(--pt1,#a9d4ff))}
 .dyp{position:relative;margin:8px 20px 14px;padding:14px 16px 10px;border-radius:16px;color:var(--f-ink);background:linear-gradient(90deg,transparent 0 0),color-mix(in srgb,var(--f-cream) 45%,#fff);box-shadow:0 1px 0 var(--f-cream-side),1px 4px 10px -3px var(--f-cast)}
 .dyp>b{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2)}
-.dyp>p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:15.5px;line-height:28px;background:repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--f-ink) 11%,transparent) 27px 28px)}
+.dyp>p.dyt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-size:15.5px;line-height:28px;background:repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--f-ink) 11%,transparent) 27px 28px)}
 .dyp>p.dyk{font-size:14.5px;color:var(--ink-2);border-top:1px dashed color-mix(in srgb,var(--f-ink) 35%,transparent);margin-top:12px;padding-top:4px;background:none;line-height:1.7}
-.dyb{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}
+.dyb{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:6px}
 .dyp.nt{background:color-mix(in srgb,var(--f-me) 34%,#fff)}
 .dyo .dyp{margin:10px 0}
 .case .dyp{border-radius:2px;border:1px solid rgba(90,60,26,.2)}
@@ -1284,3 +1284,17 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 /* 크림 시트 위에서는 배경용 글씨 그림자를 빼요 */
 .felt :is(dialog,#bdp) :is(.sec,.ab,.bsec){text-shadow:none}
 .felt .gfield-eye{color:var(--f-ink)}
+/* 일기 한 편씩 켜고 끄기 */
+.dys{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:12.5px;color:var(--ink-2);cursor:pointer}.dys.no{opacity:.5}
+/* 혼자만의 일기: 닫혀 있는 한 장 */
+.dyp.seal{background:var(--f-tex-img) 0 0/140px,color-mix(in srgb,var(--f-acc) 26%,var(--f-cream));background-blend-mode:soft-light,normal;outline:1.5px dashed color-mix(in srgb,var(--f-acc) 70%,transparent);outline-offset:-6px}
+.dyc{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 0 6px;font-weight:600;font-size:15px;text-align:center}.dyc small{font-weight:500;font-size:12.5px;color:var(--ink-2)}
+.dyl{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--f-acc);color:#fff}.dyl svg{width:24px;height:24px}
+.dyq{margin:10px 0 4px;padding:10px 14px 6px;border-radius:14px;background:color-mix(in srgb,#fff 62%,transparent)}.dyq small{font-size:12px;color:var(--ink-2)}.dyq p{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6}.dyq .dyk{font-size:14px;color:var(--ink-2);border-top:1px dashed color-mix(in srgb,var(--f-ink) 30%,transparent);margin-top:6px;padding-top:6px}.dyq .dyb{margin-top:0}
+.dyw{padding:12px 0;text-align:center;color:var(--ink-2);background:none!important}
+.f.in{padding:8px 0 0}.tools.in{padding:10px 0 4px}
+.case .dyp.seal{background:var(--f-tex-img) 0 0/300px,#cfa670;background-blend-mode:soft-light,normal;outline:0}
+.case .dyp.seal .dyc{padding-top:62px}
+.case .dyp.seal .dyc::before{content:"";position:absolute;top:44px;left:50%;width:196px;height:48px;margin-left:-98px;transform:rotate(-5deg);background:var(--cs-red);opacity:.85;-webkit-mask:var(--cs-st2) 50%/contain no-repeat;mask:var(--cs-st2) 50%/contain no-repeat}
+.case .dyl{display:none}.case .dyq{border-radius:2px;background:rgba(255,252,242,.75)}
+

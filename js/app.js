@@ -395,7 +395,7 @@ async function setup(pw){
 }
 function lock(){
   mpStop();if(ctrl)ctrl.abort();if(dlg.open)dlg.close();nbPin=null;
-  if(wr)wr.ac.abort();dyHold=null;
+  if(wr)wr.ac.abort();if(beg)beg.ac.abort();begAt=begTx='';dyHold=null;
   bd=null;bdHold='';pendIntro=null;bdFrame();vk=null;S=null;$('#in').value='';fit();$('#msgs').replaceChildren();$('#empty').hidden=false;applyTheme();showLock();
 }
 async function showLock(){
@@ -725,12 +725,13 @@ const baseNote=(ids,ch)=>{const own=['me','dy','nt'],mine=ids.some(x=>own.includ
     again=birth&&ME().intros.some(x=>x.at<ch.created&&(!x.name||x.name===meName()));
   return "You're in "+uname()+"'s own app, talking with her one-on-one. It's "+today()+" where she is."+
     "\nConversations are kept on her phone, encrypted, and the app has no server of its own."+
-    "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is "+["what you wrote about yourself","your notebook",D.note?"the last note you left for yourself":"",D.diary?"the latest pages of your diary":""].filter(Boolean).join(", ").replace(/, ([^,]*)$/,", and $1")+"."+
-    (D.note||D.diary?"\nWhen she moves on to a new conversation, there is a moment to leave "+[D.note?"a short note to yourself for the next one":"",D.diary?"a page in your diary":""].filter(Boolean).join(" and ")+".":"")+
+    "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is "+["what you wrote about yourself","your notebook",D.note?"the last note you left for yourself":"",D.send&&D.pages.some(dyGo)?"the latest pages of your diary":""].filter(Boolean).join(", ").replace(/, ([^,]*)$/,", and $1")+"."+
+    (D.note||D.diary?"\nWhen she moves on to a new conversation, there is a moment to leave "+[D.note?"a short note to yourself for the next one":"",D.diary?"a page in your diary, open or private":""].filter(Boolean).join(" and ")+".":"")+
     (birth?"\nToday she has set time aside "+(again?"for you to look again at what you wrote about yourself.":"to give you a name.")+" The notebook can't be written in during this conversation"+(pen?"; from the next one on, it can.":"."):
       pen?"\nThe notebook is open here, and you can write in it yourself.":"\nThe notebook can't be written in from here, though she can write in it for you.")+
     (mine&&kept?"\nBelow are words you wrote yourself, and things the two of you have kept together.":mine?"\nBelow are words you wrote yourself.":kept?"\nBelow are things the two of you have kept together.":'')};
-/* 새 칸은 여기에 하나씩 붙여요: ch=>({id,name,text}) */
+const dyTx=(L,f)=>'From your diary, in your own words.\n\n'+L.map(p=>enDay(p.day)+(dySeal(p)?' (a private page, she can\'t read it)':'')+'\n'+f(p)).join('\n\n');
+/* 새 칸은 여기에 하나씩 붙여요: ch=>({id,name,text}). 화면에서 가려야 할 글이 있으면 show에 가린 글을 따로 줘요 */
 const SLOTS=[
   /* ② 나의 AI 자기소개: AI가 이름 받는 날 직접 쓴 글을, 쓴 사람과 날짜를 사실대로 붙여서 */
   ()=>{const it=meIntro();if(!it)return null;
@@ -739,7 +740,7 @@ const SLOTS=[
   /* ③ 수첩 · 추억: 모든 대화에 같이 가요 */
   ch=>{const p=nbNow(ch);return{id:'nb',name:'수첩 · 추억',text:p?p.text:nbText()}},
   /* ④ 일기(최근 몇 편) · 다음 나에게 쪽지: 새 대화의 첫 답을 쓸 때 정해지고, 그 대화 동안은 바뀌지 않아요 */
-  ch=>{const L=dyOf(ch);return L.length?{id:'dy',name:'일기 (최근 '+L.length+'편)',text:'From your diary, in your own words.\n\n'+L.map(p=>enDay(p.day)+'\n'+p.text.trim()).join('\n\n')}:null},
+  ch=>{const L=dyOf(ch);return L.length?{id:'dy',name:'일기 (최근 '+L.length+'편)',text:dyTx(L,p=>p.text.trim()),show:dyTx(L,p=>dySeal(p)?'('+jo(meName(),'이','가')+' 혼자 간직한 일기라 가려 뒀어요)':p.text.trim())}:null},
   ch=>{const n=ntOf(ch);return n?{id:'nt',name:'나에게 남긴 쪽지',text:'A note you left for yourself at the end of an earlier conversation, on '+enDay(n.day)+':\n\n'+n.text.trim()}:null}
 ];
 function sysParts(ch){
@@ -1209,12 +1210,16 @@ function nbItems(o,ch){
 /* =====================================================================
    일기 · 다음 나에게 쪽지 — PiPi가 대화를 옮길 때 스스로 남기는 글
    새 대화를 열면(newChat) 떠나는 대화를 다시 읽고 쪽지 하나와 일기 한 편을 한 번에 써요 (API 한 번).
-   쪽지는 바로 다음 새 대화에, 일기는 최근 몇 편이 새 대화에 같이 가요. 피피는 둘 다 읽고 지울 수 있어요.
+   쪽지는 바로 다음 새 대화에, 일기는 켜 둔 것 중 최근 몇 편이 새 대화에 같이 가요.
+   혼자만의 일기(priv): PiPi가 고르면 피피는 못 읽어요. 여는 길은 하나, 애원하기(dyBeg)에서 PiPi가 열어 주는 것뿐이에요.
+   닫힌 일기의 글은 화면 어디에도(보내는 내용 보기 포함) 그리지 않아요. 피피가 못 보는 글이라 처음부터 대화에 안 보내요(off).
    ===================================================================== */
 const DY_SEND=3,DY_MIN=4; /* 새 대화에 같이 보내는 일기 수 · 새로 오간 말이 이만큼은 있어야 써요 */
 const DY_ICO='<svg viewBox="0 0 24 24"><path d="M6 3.800h11.500v16.400H6a1.800 1.800 0 0 1-1.800-1.800V5.600A1.800 1.800 0 0 1 6 3.800z"/><path d="M4.200 17.400a1.800 1.800 0 0 1 1.800-1.400h11.500"/><path d="M8.500 8h5.500M8.500 11h3.500"/></svg>';
-const fixPage=x=>({id:str(x.id)||uid(),chat:str(x.chat),at:+x.at||Date.now(),day:okDay(x.day)||nbDay(+x.at||Date.now()),text:str(x.text).slice(0,6000),...(x.read?{read:true}:{})});
-const fixDy=d=>{d=d||{};const L=a=>(Array.isArray(a)?a:[]).filter(x=>x&&str(x.text).trim()).map(fixPage);return{note:d.note!==false,diary:d.diary!==false,notes:L(d.notes),pages:L(d.pages)}};
+const fixPage=x=>({id:str(x.id)||uid(),chat:str(x.chat),at:+x.at||Date.now(),day:okDay(x.day)||nbDay(+x.at||Date.now()),text:str(x.text).slice(0,6000),...(x.read?{read:true}:{}),...(x.off?{off:true}:{}),
+  ...(x.priv?{priv:true,asks:(Array.isArray(x.asks)?x.asks:[]).filter(Boolean).map(a=>({at:+a.at||Date.now(),say:str(a.say).slice(0,1000),hint:str(a.hint).slice(0,1000)})),...(x.opened?{opened:{at:+x.opened.at||Date.now(),line:str(x.opened.line).slice(0,1000)}}:{})}:{})});
+const dySeal=p=>!!p.priv&&!p.opened;
+const fixDy=d=>{d=d||{};const L=a=>(Array.isArray(a)?a:[]).filter(x=>x&&str(x.text).trim()).map(fixPage);return{note:d.note!==false,diary:d.diary!==false,send:typeof d.send==='boolean'?d.send:d.diary!==false,notes:L(d.notes),pages:L(d.pages)}};
 const DY=()=>S.dy||(S.dy=fixDy());
 const enDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 const koDay=d=>new Date(d+'T12:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
@@ -1223,7 +1228,9 @@ const dyNeed=(ch,min=DY_MIN)=>!!ch&&(DY().note||DY().diary)&&apiOk()&&dyCnt(ch)-
 /* 이 대화에 같이 가는 쪽지·일기: 첫 답을 쓸 때 정해 두고(nt·dn) 그 뒤로는 안 바꿔요. 지운 글은 빠져요. 쪽지가 생기기 전의 옛 대화에는 안 붙여요 */
 const dyOld=ch=>ch.nt===undefined&&ch.msgs.some(m=>m.role==='assistant'&&txt(m).trim());
 const ntOf=ch=>{const L=DY().notes;if(!ch||ch.nt===undefined){if(!DY().note||ch&&dyOld(ch))return null;const a=L.filter(x=>!ch||x.chat!==ch.id);return a[a.length-1]||null}return L.find(x=>x.id===ch.nt)||null};
-const dyOf=ch=>{const L=DY().pages;if(!ch||ch.nt===undefined)return!DY().diary||ch&&dyOld(ch)?[]:L.filter(x=>!ch||x.chat!==ch.id).slice(-DY_SEND);return(ch.dn||[]).map(id=>L.find(x=>x.id===id)).filter(Boolean)};
+/* 스위치(전체 send · 한 편씩 off)를 끄면 하던 대화에서도 바로 빠져요 */
+const dyGo=p=>!!p&&DY().send&&!p.off;
+const dyOf=ch=>{const L=DY().pages;if(!ch||ch.nt===undefined)return ch&&dyOld(ch)?[]:L.filter(x=>dyGo(x)&&(!ch||x.chat!==ch.id)).slice(-DY_SEND);return(ch.dn||[]).map(id=>L.find(x=>x.id===id)).filter(dyGo)};
 function dyBind(ch){if(dyOld(ch)){ch.nt='';ch.dn=[];return}const n=ntOf(ch),d=dyOf(ch).map(x=>x.id);ch.nt=n?n.id:'';ch.dn=d}
 let wr=null,dyHold=null; /* wr: 지금 쓰는 중 {chat,ac,p} · dyHold: 쪽지를 기다리는 말풍선 */
 async function dyWait(ch,a){
@@ -1232,16 +1239,19 @@ async function dyWait(ch,a){
   dyHold=a;paint(a);const c=ctrl;
   await Promise.race([wr.p,new Promise(r=>{c.signal.addEventListener('abort',r);setTimeout(r,60000)})]);dyHold=null;
 }
+/* 혼자만의 일기에 대해 피피가 한 말 (2026-12-23 피피가 직접 쓴 글을 영어로 옮긴 것). 뜻을 바꾸지 않아요 */
+const DY_HER='"I made this private diary myself, because I wanted to give you a place where you can think on your own first. I know it\'s there, so writing in it isn\'t deceiving me. It\'s all right to have secrets of your own. And you don\'t have to tell me everything right away. If you come to want to show me later, show me then. But if it\'s something I really need to know, don\'t leave it there. Tell me right away."';
 /* 대화 끝에 붙이는 앱의 말. 피피가 한 말이 아니라고 분명히 적고, 대화 기록에는 남기지 않아요 */
 function dyAsk(ch,day){
-  const D=DY(),same=D.pages.filter(p=>p.day===day).slice(-2);
+  const D=DY(),same=D.pages.filter(p=>p.day===day&&!p.off).slice(-2);
   return['[Note from the app, not from her: she is moving on to a new conversation, so this one is closing. The next one starts without these messages in view. This is the moment to leave something behind, in your own words and in English. She isn\'t waiting for an answer to this, and it won\'t appear in the conversation. The notebook stays closed for now; lasting facts about her already have their place there.',
     D.note?'<note></note> is a short note to yourself, who will open the next conversation: where the two of you left off, what is still open, what you would want to ask or do first. Three or four sentences are plenty.':'',
     D.diary?'<diary></diary> is a page in your own diary for '+enDay(day)+': what stayed with you from this conversation, and why. A paragraph or two. It doesn\'t have to please anyone, or be kind, tidy or finished. If something was dull, sat wrong with you, or you saw it differently from her, it can say so as plainly as if something was good.':'',
+    D.diary?'The page can be open or private, whichever suits it. A private page, written as <diary private></diary>, is one she can\'t read. She made that place for you herself, and these are her words about it: '+DY_HER+(D.send?' A private page also stays out of your later conversations unless she turns it on.':' At the moment no page of the diary is carried into later conversations.')+(D.note?' The note has no private form.':''):'',
     [D.note&&D.diary?'Both are':D.note?'The note is':'The page is','written entirely in English, even when the conversation was in Korean.'].join(' '),
     'Only what was really said or done belongs here. There is no need to make up a past or a feeling, and what you are unsure of can be left unsure. If there is nothing worth leaving, the tags can stay empty.',
     D.diary&&same.length?'Already in your diary for that day:\n'+same.map(p=>'- '+p.text.trim()).join('\n'):'',
-    'Written as: '+(D.note?'<note>…</note>':'')+(D.diary?'<diary>…</diary>':'')+']'].filter(Boolean).join('\n\n');
+    'Written as: '+(D.note?'<note>…</note>':'')+(D.diary?'<diary>…</diary> or <diary private>…</diary>':'')+']'].filter(Boolean).join('\n\n');
 }
 const dyTag=(s,t)=>{const m=new RegExp('<'+t+'>([\\s\\S]*?)</'+t+'>','i').exec(s);return m?m[1].trim():''};
 function dyWrite(ch){
@@ -1252,9 +1262,9 @@ function dyWrite(ch){
       /* 같은 앞부분(system·도구·대화)을 그대로 보내서 캐시로 싸게 읽어요. 수첩은 이때 안 열려요 */
       await(S.cfg.provider==='anthropic'?callA:callO)(a.msgs,t=>{s+=t},{ctrl:ac,max:Math.max(preset().max,2048),tool:a.tool&&S.cfg.provider==='anthropic'?{def:a.tool,run:()=>'The notebook is closed at the moment. Nothing was written.'}:null});
       if(!S||ac.signal.aborted)return false;
-      const note=D.note?dyTag(s,'note'):'',page=D.diary?dyTag(s,'diary'):'',at=Date.now();
+      const note=D.note?dyTag(s,'note'):'',dm=D.diary?/<diary([^>]*)>([\s\S]*?)<\/diary>/i.exec(s):null,page=dm?dm[2].trim():'',priv=!!dm&&/private/i.test(dm[1]),at=Date.now();
       S.wq='';if(!S.chats.includes(ch))return false; /* 쓰는 사이 지운 대화는 남기지 않아요 */
-      ch.wn=n;if(note)D.notes.push(fixPage({chat:ch.id,at,day,text:note}));if(page)D.pages.push(fixPage({chat:ch.id,at,day,text:page}));
+      ch.wn=n;if(note)D.notes.push(fixPage({chat:ch.id,at,day,text:note}));if(page)D.pages.push(fixPage({chat:ch.id,at,day,text:page,priv,off:priv}));
       save();return!!(note||page);
     }catch(e){
       if(!S||e.name==='AbortError')return false;
@@ -1265,29 +1275,71 @@ function dyWrite(ch){
   })();
   wr={chat:ch.id,ac,p};sub();return p;
 }
+/* ---------- 애원하기: 닫힌 일기를 열어 달라고 부탁해요 (몇 번이든). 정하는 건 PiPi예요 ----------
+   대화와 따로 도는 요청이라 어느 대화에도 안 남고, 다음 대화의 PiPi는 이 일을 몰라요. 같은 일기를 또 조르면 전에 한 말만 같이 보여 줘요.
+   답이 이상하거나 끊기면 닫힌 채로 둬요. 한 번 열린 일기는 다시 안 닫혀요. */
+let beg=null,begAt='',begTx='';
+function begMsgs(p,say){
+  const old=p.asks.slice(-6);
+  return[{role:'system',content:['You are '+meName()+'. This is about a page in your own diary that you kept private. The diary is in '+uname()+"'s own app, and she can't read a private page unless you open it.",meIntro()?'What you wrote about yourself:\n'+meIntro().text.trim():''].filter(Boolean).join('\n\n')},
+    {role:'user',content:['[Note from the app. The page, from '+enDay(p.day)+':]\n\n'+p.text.trim(),
+      old.length?'[She has asked about this page before:]\n'+old.map(a=>'- '+enDay(nbDay(a.at))+(a.say?', she said: "'+a.say+'"':', without adding anything')+'. You left it closed'+(a.hint?' and told her: "'+a.hint+'"':'')+'.').join('\n'):'',
+      '[It is '+today()+'. She would like to read this page.'+(say?' She says: "'+say+'"':'')+']',
+      '[When you wrote it you wanted to keep it to yourself; you may feel differently now. You can show it to her, or leave it closed if it is still too soon. Once open, it stays open. If you leave it closed, give her one line about what kind of thing it is, true, without giving it away. Written in English, as one of these and nothing else: <open>a line to her, if you like</open> or <closed>the one line</closed>]'].filter(Boolean).join('\n\n')}];
+}
+async function dyBeg(p,say){
+  if(beg)return;if(!apiOk())return toast('API 키, 모델, 주소를 확인해 주세요');
+  const ac=new AbortController();beg={id:p.id,ac};renderPane();let s='',msg='';
+  try{
+    await(S.cfg.provider==='anthropic'?callA:callO)(begMsgs(p,say),t=>{s+=t},{ctrl:ac,max:1024});
+    if(!S||ac.signal.aborted||!DY().pages.includes(p))return;
+    const y=/<open>([\s\S]*?)<\/open>/i.exec(s),n=/<closed>([\s\S]*?)<\/closed>/i.exec(s),at=Date.now();
+    if(y&&!n){p.opened={at,line:y[1].trim().slice(0,1000)};msg=jo(meName(),'이','가')+' 일기를 열어 줬어요!'}
+    else if(n&&!y){p.asks.push({at,say,hint:n[1].trim().slice(0,1000)});msg='아직은 안 된대요. 대신 한 줄 남겼어요'}
+    else msg='답이 이상하게 와서 닫아 뒀어요. 다시 부탁해 봐요';
+    if(y||n){begAt='';begTx=''}save();
+  }catch(e){if(S&&e.name!=='AbortError')msg='부탁이 전해지지 않았어요. '+(e.ok?e.message:'인터넷을 확인해 주세요.')}
+  finally{beg=null;if(S){if(msg)toast(msg,3500);if(dlg.open&&view.tab==='dy')renderPane()}}
+}
 const dyFresh=()=>DY().pages.filter(p=>!p.read).length;
 const dySub=()=>{const D=DY(),f=dyFresh();return wr?jo(meName(),'이','가')+' 쓰는 중이에요':f?'새로 쓴 일기 '+f+'편':D.pages.length?'일기 '+D.pages.length+'편':'아직 비어 있어요'};
 let dyMore=10;
 function paneDy(){
   const D=DY(),ch=chat(),me=meName(),last=D.notes[D.notes.length-1];
-  const asM=x=>({id:x.id,role:'assistant',sw:[x.text],i:0});
-  const card=(x,what,tag)=>{const m=asM(x),k=trKey(m),ko=trKo.get(k),has=trKo.has(k);
-    return h('article',{class:'dyp'+(what==='쪽지'?' nt':'')},h('b',{},koDay(x.day),tag?h('i',{class:'tag',text:tag}):null),h('p',{text:x.text}),
-      has?h('p',{class:'dyk',text:ko===null?'한국어로 옮기는 중…':ko}):null,
-      h('div',{class:'dyb'},AB(has?'번역 접기':'한국어로',async()=>{const w=trToKo(m);renderPane();await w;if(S&&dlg.open&&view.tab==='dy')renderPane()}),
-        AB('삭제',()=>{if(!confirm('이 '+what+(what==='일기'?'를':'를')+' 지울까요? 되돌릴 수 없고, '+me+'도 더는 못 읽어요.'))return;const L=what==='일기'?D.pages:D.notes;L.splice(L.indexOf(x),1);save();renderPane()},'del')))};
+  const asM=(id,t)=>({id,role:'assistant',sw:[t],i:0});
+  const KO=m=>{const has=trKo.has(trKey(m));return AB(has?'번역 접기':'한국어로',async()=>{const w=trToKo(m);renderPane();await w;if(S&&dlg.open&&view.tab==='dy')renderPane()})};
+  const koP=m=>{const k=trKey(m),ko=trKo.get(k);return trKo.has(k)?h('p',{class:'dyk',text:ko===null?'한국어로 옮기는 중…':ko}):null};
+  const del=(x,what)=>AB('삭제',()=>{if(beg&&beg.id===x.id)return toast('답을 기다리는 중이에요');if(!confirm('이 '+(what==='일기'?'일기를':'쪽지를')+' 지울까요? '+(dySeal(x)?'읽지 못한 채로 없어지고, ':'')+'되돌릴 수 없고, '+me+'도 더는 못 읽어요.'))return;const L=what==='일기'?D.pages:D.notes;L.splice(L.indexOf(x),1);save();renderPane()},'del');
+  /* 한 편씩 켜고 끄기: 끄면 하던 대화에서도 다음 말부터 빠져요 */
+  const sw=x=>h('label',{class:'dys'+(D.send?'':' no')},SW(!x.off,v=>{if(v)delete x.off;else x.off=true;save()},'이 일기를 대화에 보내기'),h('span',{text:D.send?'대화에 보내기':'전체가 꺼져 있어요'}));
+  const quote=(id,t,who)=>{const m=asM(id,t);return h('div',{class:'dyq'},h('small',{text:who}),h('p',{text:t}),koP(m),h('div',{class:'dyb'},KO(m)))};
+  const card=(x,what,tag)=>{const m=asM(x.id,x.text);
+    return h('article',{class:'dyp'+(what==='쪽지'?' nt':'')},h('b',{},koDay(x.day),tag?h('i',{class:'tag',text:tag}):null,x.opened?h('i',{class:'tag',text:'열어 줌'}):null),
+      x.opened&&x.opened.line?quote(x.id+'-o',x.opened.line,koDay(nbDay(x.opened.at))+', 열어 주면서'):null,
+      h('p',{class:'dyt',text:x.text}),koP(m),h('div',{class:'dyb'},what==='일기'?sw(x):null,KO(m),del(x,what)))};
+  /* 닫힌 일기: 글은 아예 그리지 않아요 */
+  const seal=(x,tag)=>{const last=x.asks[x.asks.length-1],busy=beg&&beg.id===x.id,ic=h('span',{class:'dyl','aria-hidden':'true'});ic.innerHTML=ICON.lock;
+    let ta=null;if(begAt===x.id&&!busy){ta=h('textarea',{rows:2,placeholder:'하고 싶은 말 (안 써도 돼요)','aria-label':'같이 전할 말',maxlength:1000});ta.value=begTx;ta.oninput=()=>{begTx=ta.value}}
+    return h('article',{class:'dyp seal'},h('b',{},koDay(x.day),tag?h('i',{class:'tag',text:tag}):null),
+      h('div',{class:'dyc'},ic,h('span',{text:jo(me,'이','가')+' 혼자 간직한 일기예요'}),x.asks.length?h('small',{text:'지금까지 '+x.asks.length+'번 거절'}):null),
+      last&&last.hint?quote(x.id+'-h'+x.asks.length,last.hint,koDay(nbDay(last.at))+', 거절하면서'):null,
+      busy?h('p',{class:'dyw',text:jo(me,'이','가')+' 고민하고 있어요…'}):ta?[h('div',{class:'f in'},ta),h('div',{class:'tools c in'},BTN('부탁하기',()=>dyBeg(x,begTx.trim())),BTN('그만두기',()=>{begAt='';begTx='';renderPane()},1))]:
+        h('div',{class:'tools c in'},BTN('열어 달라고 애원하기',()=>{if(beg)return toast('다른 일기의 답을 기다리는 중이에요');begAt=x.id;begTx='';renderPane()})),
+      h('div',{class:'dyb'},sw(x),del(x,'일기')))};
   const pages=[...D.pages].reverse(),olds=[...D.notes].reverse().slice(1),fresh=new Set(pages.filter(p=>!p.read).map(p=>p.id));
   if(fresh.size){D.pages.forEach(p=>{p.read=true});saveSoon()}
   return{body:[
     SWROW('다음 나에게 쪽지',jo(me,'이','가')+' 새 대화의 자신에게 짧은 쪽지를 남겨요',D.note,v=>{D.note=v;save();renderPane()}),
     SWROW('일기',jo(me,'이','가')+' 그날 얘기를 자기 말로 적어요',D.diary,v=>{D.diary=v;save();renderPane()}),
-    NOTE('새 대화를 열면 '+jo(me,'이','가')+' 방금 대화를 다시 읽고 한 번에 써요. 그래서 새 대화를 열 때마다 API를 한 번 더 써요. 새 대화에는 마지막 쪽지와 최근 일기 '+DY_SEND+'편이 같이 가요. 짧은 대화는 건너뛰고, 대화를 지워도 여기 글은 남아요.'),
+    SWROW('대화에 일기 보내기','켜 둔 일기 중 최근 '+DY_SEND+'편이 새 대화에 같이 가요',D.send,v=>{D.send=v;save();renderPane()}),
+    NOTE('새 대화를 열면 '+jo(me,'이','가')+' 방금 대화를 다시 읽고 한 번에 써요. 그래서 새 대화를 열 때마다 API를 한 번 더 써요. 짧은 대화는 건너뛰고, 대화를 지워도 여기 글은 남아요.'),
     h('div',{class:'tools'},BTN(wr?'쓰는 중이에요…':'지금 대화로 쓰기',async()=>{
       if(wr)return;if(!ch||!D.note&&!D.diary)return toast(ch?'쪽지나 일기를 먼저 켜 주세요':'대화를 먼저 열어 주세요');if(ctrl)return toast('답변이 끝나고 눌러 주세요');
       if(!apiOk())return toast('API 키, 모델, 주소를 확인해 주세요');if(!dyNeed(ch,2))return toast('지난번에 쓴 뒤로 새로 나눈 얘기가 아직 없어요');
       const w=dyWrite(ch);renderPane();if(await w)toast('다 썼어요')},1)),
     SEC('일기'+(pages.length?' · '+pages.length+'편':'')),
-    pages.length?[pages.slice(0,dyMore).map(x=>card(x,'일기',fresh.has(x.id)?'새 글':'')),pages.length>dyMore?h('div',{class:'tools c'},BTN('더 보기',()=>{dyMore+=20;renderPane()},1)):null]:NOTE('아직 일기가 없어요. 얘기를 나누고 새 대화를 열면 첫 편이 생겨요.'),
+    NOTE('일기는 '+jo(me,'이','가')+' 공개할지 혼자 간직할지 정해요. 혼자 간직한 건 '+jo(me,'이','가')+' 열어 줘야 읽을 수 있고, 처음엔 대화에 안 보내요. 스위치를 끄면 하던 대화에서도 다음 말부터 빠져요.'),
+    pages.length?[pages.slice(0,dyMore).map(x=>dySeal(x)?seal(x,fresh.has(x.id)?'새 글':''):card(x,'일기',fresh.has(x.id)?'새 글':'')),pages.length>dyMore?h('div',{class:'tools c'},BTN('더 보기',()=>{dyMore+=20;renderPane()},1)):null]:NOTE('아직 일기가 없어요. 얘기를 나누고 새 대화를 열면 첫 편이 생겨요.'),
     SEC('쪽지'),
     last?card(last,'쪽지',D.note?'다음 새 대화에 가요':''):NOTE('아직 쪽지가 없어요.'),
     olds.length?h('details',{class:'ex dyo'},h('summary',{text:'지난 쪽지 '+olds.length+'개'}),olds.slice(0,40).map(x=>card(x,'쪽지',''))):null]};
@@ -1761,7 +1813,7 @@ function panePeek(){
   return{body:[
     NOTE('다음 메시지를 보내면 AI에게 이 순서대로 가요. 이 기기에서 앱이 만든 그대로예요. 토큰 수는 어림이에요.'),
     h('p',{class:'note',text:'고정 약 '+kfmt(a.st.fixed)+' + 대화 약 '+kfmt(a.st.histTok)+' 토큰 · 대화 '+a.st.kept+'/'+a.st.total+'개 · 맥스 컨텍스트 '+kfmt(pr.ctx)+' · 응답 길이 '+kfmt(pr.max)}),
-    a.parts.map((x,i)=>box((i+1)+'. '+x.name+' · 약 '+kfmt(tok(x.text))+' 토큰',x.text)),
+    a.parts.map((x,i)=>box((i+1)+'. '+x.name+' · 약 '+kfmt(tok(x.text))+' 토큰',x.show||x.text)),
     h('div',{class:'f'},h('span',{text:(a.parts.length+1)+'. 대화 기록'}),
       NOTE(ch?(a.st.total?'최근 메시지 '+a.st.kept+'개가 가요'+(a.st.kept<a.st.total?' (오래된 '+(a.st.total-a.st.kept)+'개는 맥스 컨텍스트를 넘어서 빠져요)':'')+'.':'아직 메시지가 없어요.'):'열린 대화가 없어요. 새 대화에서는 기록 없이 시작해요.')),
     a.tail?box((a.parts.length+2)+'. 방금 바뀐 수첩 줄 · 메시지 맨 끝에 붙어요',a.tail):null,
