@@ -10,7 +10,13 @@ const THEMES=[
   {id:'bead',name:'유리알 유희',au:'헤르만 헤세',desc:'모든 시작에는 마법이 깃들어 있다.',meta:'#c9b7ee'}];
 /* 질감: 하나만 골라요. 털이 기본이에요. 없어진 질감(유리·푸딩)을 골라 둔 데이터도 털로 열려요 */
 const TEX=[{id:'felt',name:'털',desc:'보송보송 펠트'},{id:'case',name:'사건 파일',desc:'낡은 종이와 도장'}];
-const normUi=u=>({tex:u&&TEX.some(x=>x.id===u.tex)?u.tex:'felt'});
+/* 글꼴: 한글과 영어를 따로 골라요. 파일은 fonts/ 폴더에 있고 고른 것만 받아요 (@font-face는 css 맨 아래).
+   my-…는 피피가 직접 넣은 글꼴 파일이고, 이 기기(IndexedDB 'font:my-…')에만 있어요 */
+const FT_KO=[['','기본'],['gowunbatang','고운바탕'],['gowundodum','고운돋움'],['nanummyeongjo','나눔명조'],['songmyung','송명'],['diphylleia','산하엽'],['coding','나눔고딕코딩'],['gaegu','개구'],['himelody','하이멜로디']];
+const FT_EN=[['','기본'],['same','한글과 같이'],['garamond','EB Garamond'],['cormorant','Cormorant'],['fell','IM Fell'],['quicksand','Quicksand'],['type','타자기'],['elite','Special Elite'],['caveat','Caveat'],['aurore','La Belle Aurore']];
+const FT_BASE="Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif";
+const okMy=x=>/^my-[a-z0-9]+$/.test(x||'');
+const normUi=u=>{u=u||{};const ok=(L,x)=>typeof x==='string'&&(okMy(x)||L.some(f=>f[0]===x))?x:'';return{tex:TEX.some(x=>x.id===u.tex)?u.tex:'felt',ko:ok(FT_KO,u.ko),en:ok(FT_EN,u.en)}};
 /* 테마 추가: 위 목록에 한 줄 + CSS에 .scene-아이디 { background: ... } 하나 */
 /* 없어진 테마를 쓰던 데이터는 비슷한 테마로 옮겨요 */
 /* 예전 테마 이름 → 지금 테마 (저장된 설정이 깨지지 않게) */
@@ -223,7 +229,7 @@ function blank(){
   const u=uid(),pr=fixPreset({name:'기본',ctx:64000,max:2048});
   const b={v:3,cfg:{provider:'anthropic',keys:{anthropic:'',openai:'',custom:''},base:'',model:MODELS.anthropic,cache:true},
     presets:[pr],preset:pr.id,personas:[{id:u,name:'나',desc:'',avatar:''}],persona:u,
-    chars:[],chats:[],books:[],favs:[],gifts:[],me:fixMe(),nb:fixNb(),aux:fixAux(),play:fixPlay(),cur:null,bd:'',bdOn:false,bdLetter:'',bdBase:'',bdIn:'',theme:normTheme(ls.get('theme')),font:16,css:'',ui:normUi()};
+    chars:[],chats:[],books:[],favs:[],gifts:[],me:fixMe(),nb:fixNb(),aux:fixAux(),play:fixPlay(),cur:null,bd:'',bdOn:false,bdLetter:'',bdBase:'',bdIn:'',dy:fixDy(),wq:'',fonts:[],theme:normTheme(ls.get('theme')),font:16,css:'',ui:normUi()};
   b.cfg=fixCfg(b.cfg);return b;
 }
 /* 즐겨찾기 말풍선: 그 순간의 글을 책갈피처럼 그대로 떠 둬요 (원래 메시지가 바뀌거나 지워져도 남아요) */
@@ -261,7 +267,7 @@ function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];
   if(Array.isArray(m.th)&&m.th.some(x=>typeof x==='string'&&x))o.th=sw.map((_,j)=>str(m.th[j]));
   /* 이 답을 쓰면서 수첩에 적은 것 (줄 번호만, 글은 수첩에만 있어요) */
   if(Array.isArray(m.nb)){const a=m.nb.filter(x=>x&&NB_OPS[x.op]&&str(x.id)).map(x=>({op:x.op,id:x.id}));if(a.length)o.nb=a}return o}
-function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(c.kind==='birth'?{kind:'birth',askAt:Number.isFinite(c.askAt)?c.askAt:-1}:{})}}
+function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(typeof c.nt==='string'?{nt:c.nt}:{}),...(Array.isArray(c.dn)?{dn:c.dn.filter(x=>typeof x==='string')}:{}),...(+c.wn>0?{wn:+c.wn}:{}),...(c.kind==='birth'?{kind:'birth',askAt:Number.isFinite(c.askAt)?c.askAt:-1}:{})}}
 function keepLook(o,d){
   o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
@@ -298,6 +304,7 @@ function norm(d){
   for(const c of o.chars)if(c.book&&!o.books.some(b=>b.id===c.book))c.book=null;
   o.me=fixMe(d.me);o.nb=fixNb(d.nb);
   fixBd(o,d);
+  o.dy=fixDy(d.dy);o.wq=str(d.wq);o.fonts=fixFonts(d.fonts);
   if(!o.chats.some(c=>c.id===o.cur&&c.kind!=='birth'))o.cur=null;
   keepLook(o,d);o.v=3;delete o.bg;
   return o;
@@ -388,6 +395,7 @@ async function setup(pw){
 }
 function lock(){
   mpStop();if(ctrl)ctrl.abort();if(dlg.open)dlg.close();nbPin=null;
+  if(wr)wr.ac.abort();dyHold=null;
   bd=null;bdHold='';pendIntro=null;bdFrame();vk=null;S=null;$('#in').value='';fit();$('#msgs').replaceChildren();$('#empty').hidden=false;applyTheme();showLock();
 }
 async function showLock(){
@@ -419,20 +427,77 @@ L.form.onsubmit=async e=>{
   L.reset();$('#lock').hidden=true;document.documentElement.classList.remove('locked');applyTheme();sub();render();fit();nav.set('home');if(S.bdOn)openBd();
   if(unlock.reset){unlock.reset=false;toast('새 구조로 바꾸면서 대화·캐릭터·프리셋을 비웠어요. API 키와 테마는 그대로예요',5000)}
 };
-L.link.onclick=async()=>{if(confirm('저장된 API 키, 캐릭터, 대화를 모두 지우고 처음부터 시작할까요?')){await store.del();await sndTidy(true);ls.del('cfg');ls.del('msgs');showLock()}};
+L.link.onclick=async()=>{if(confirm('저장된 API 키, 캐릭터, 대화를 모두 지우고 처음부터 시작할까요?')){await store.del();await sndTidy(true);await fntWipe();ls.del('cfg');ls.del('msgs');showLock()}};
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();if(vk)save()}
   else if(vk&&hiddenAt&&autoLock()&&Date.now()-hiddenAt>AUTOLOCK){lock()}
 });
 
 /* ---------- 테마 ---------- */
+/* 고른 글꼴 → --font. 영어 글꼴이 앞에 서고(영문·숫자만 들어 있어요) 한글은 다음 글꼴이 받아요. 둘 다 기본이면 질감이 정한 대로 */
+function fontVar(ui){
+  if(!ui.ko&&!ui.en)return'';const F=[];
+  if(ui.en&&ui.en!=='same')F.push(okMy(ui.en)?ui.en+'-l':ui.en==='type'?'PiPi Type':'PF en-'+ui.en);else if(!ui.en&&ui.tex==='case')F.push('PiPi Type');
+  if(ui.ko)F.push(okMy(ui.ko)?ui.ko:'PF ko-'+ui.ko);
+  return F.map(f=>"'"+f+"',").join('')+FT_BASE;
+}
+/* 내 글꼴 파일: 기기 안에서 바로 불러와요 (밖으로 나가지 않아요). '-l'은 영문·숫자에만 쓰는 짝 */
+const FT_LAT='U+0-24F,U+2010-2027,U+2030-205E,U+20A0-20CF,U+2122',fntOn=new Map();
+function fntLoad(id){
+  if(!fntOn.has(id)){const p=(async()=>{const v=await tx('readonly',s=>s.get('font:'+id));if(!v)throw fail('글꼴 파일이 이 기기에 없어요');
+      const a=new FontFace(id,v.b),b=new FontFace(id+'-l',v.b,{unicodeRange:FT_LAT});await Promise.all([a.load(),b.load()]);document.fonts.add(a);document.fonts.add(b)})();
+    fntOn.set(id,p);p.catch(()=>fntOn.delete(id))}
+  return fntOn.get(id);
+}
+async function fntAdd(file){
+  if(file.size>30e6)return toast('30MB보다 큰 글꼴은 넣을 수 없어요');
+  let b;try{b=await file.arrayBuffer()}catch(e){return toast('파일을 읽지 못했어요')}
+  const h4=String.fromCharCode(...new Uint8Array(b.slice(0,4)));
+  if(h4.slice(0,2)==='PK')return toast('압축 파일이에요. 파일 앱에서 한 번 눌러 푼 다음, 안에 있는 .ttf나 .otf를 골라 주세요',5000);
+  if(h4==='ttcf')return toast('여러 글꼴이 묶인 파일(.ttc)은 못 써요. .ttf나 .otf를 골라 주세요',4500);
+  if(!['\0\x01\0\0','OTTO','true','wOFF','wOF2'].includes(h4))return toast('글꼴 파일이 아니에요. .ttf, .otf, .woff, .woff2를 골라 주세요',4500);
+  try{await new FontFace('test',b.slice(0)).load()}catch(e){return toast('이 글꼴 파일은 열리지 않아요. 다른 파일로 해 봐요',4000)}
+  const f={id:'my-'+uid(),name:file.name.replace(/\.[^.]+$/,'').slice(0,60)||'내 글꼴',size:file.size,at:Date.now()};
+  try{await tx('readwrite',s=>s.put({b},'font:'+f.id))}catch(e){return toast('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요',4000)}
+  if(!S)return;S.fonts.push(f);save();renderPane();fntLoad(f.id).then(()=>{if(dlg.open&&view.tab==='theme')renderPane()}).catch(()=>{});
+  toast('넣었어요! 아래에서 한글이나 영어에 쓰기를 눌러요',3500);
+}
+async function fntDel(f){
+  S.fonts.splice(S.fonts.indexOf(f),1);for(const k of ['ko','en'])if(S.ui[k]===f.id)S.ui[k]='';
+  applyTheme();save();renderPane();try{await tx('readwrite',s=>s.delete('font:'+f.id))}catch(e){}
+}
+const fntWipe=()=>tx('readwrite',s=>s.delete(IDBKeyRange.bound('font:','font:\uffff'))).catch(()=>{});
+const fixFonts=a=>(Array.isArray(a)?a:[]).filter(f=>f&&okMy(f.id)).map(f=>({id:f.id,name:str(f.name).slice(0,60)||'내 글꼴',size:+f.size||0,at:+f.at||Date.now()}));
+function fntPick(k,id){
+  if(S.ui[k]===id)return;S.ui[k]=id;applyTheme();save();renderPane();
+  if(!id||id==='same'||id==='type'||okMy(id))return;
+  const t=setTimeout(()=>toast('글꼴을 받는 중이에요…'),500);
+  document.fonts.load("16px 'PF "+k+"-"+id+"'",k==='ko'?'가':'a').then(()=>clearTimeout(t),()=>{clearTimeout(t);toast('글꼴을 받지 못했어요. 인터넷을 확인하고 다시 골라 주세요',3500)});
+}
+function paneFonts(){
+  const row=(k,L,smp)=>h('div',{class:'fts',role:'group','aria-label':k==='ko'?'한글 글꼴':'영어 글꼴'},[...L,...S.fonts.map(f=>[f.id,f.name])].map(([id,n])=>
+    h('button',{type:'button',class:'ftb','aria-pressed':String(S.ui[k]===id),onclick:()=>fntPick(k,id)},
+      h('span',{class:'fts-s',text:smp,style:'font-family:'+(okMy(id)?"'"+id+"',":id==='type'||(!id&&k==='en'&&S.ui.tex==='case')?"'PiPi Type',":id&&id!=='same'?"'PV "+k+"-"+id+"',":id==='same'&&S.ui.ko?(okMy(S.ui.ko)?"'"+S.ui.ko+"',":"'PF ko-"+S.ui.ko+"',"):'')+FT_BASE}),
+      h('small',{text:n}))));
+  return[SEC('한글 글꼴'),row('ko',FT_KO,'오늘도 고마워 피피'),
+    SEC('영어 글꼴'),row('en',FT_EN,'Good evening'),
+    SEC('내 글꼴'),
+    S.fonts.length?h('div',{class:'list'},S.fonts.map(f=>h('div',{class:'it'},h('span',{class:'tx ftm'},h('b',{text:f.name,style:"font-family:'"+f.id+"',"+FT_BASE}),h('small',{text:f.size>=1e6?(f.size/1e6).toFixed(1)+'MB':Math.max(1,Math.round(f.size/1e3))+'KB'})),
+      AB('한글에 쓰기',()=>fntPick('ko',f.id)),AB('영어에 쓰기',()=>fntPick('en',f.id)),
+      AB('이름',()=>{const n=prompt('글꼴 이름',f.name);if(n&&n.trim()){f.name=n.trim().slice(0,60);save();renderPane()}}),
+      AB('삭제',()=>{if(confirm('「'+f.name+'」 글꼴을 지울까요?'))fntDel(f)},'del')))):null,
+    h('div',{class:'tools'},BTN('+ 글꼴 파일 넣기',()=>pickFile('',fntAdd))),
+    h('details',{class:'ex'},h('summary',{text:'글꼴 넣는 방법'}),h('p',{text:'1. 눈누(noonnu.cc)나 구글 폰트(fonts.google.com)에서 마음에 드는 글꼴을 받아요. 무료인지 한 번 확인해요.\n2. 받은 게 .zip이면 파일 앱에서 한 번 눌러 풀어요. 폴더가 생겨요.\n3. 위의 "글꼴 파일 넣기"를 누르고, 폴더 안의 .ttf나 .otf 파일을 골라요. 굵기가 여러 개면 Regular가 무난해요.\n4. "한글에 쓰기"나 "영어에 쓰기"를 누르면 끝!\n\n글꼴 파일은 이 기기에만 저장되고, 백업 파일에는 안 들어가요. 폰을 바꾸면 다시 넣어 주세요.'}))];
+}
 function readUi(){try{return normUi(JSON.parse(ls.get('ui')||'{}'))}catch(e){return normUi()}}
 function applyTheme(){
   let t=THEMES.find(x=>x.id===(S?S.theme:normTheme(ls.get('theme'))))||THEMES[0];
   const R=document.documentElement;
   R.dataset.theme=t.id;R.classList.add('felt');
   /* 사건 파일은 털의 뼈대 위에 재료만 갈아 끼워요 */
-  const tex=(S?S.ui:readUi()).tex;R.classList.toggle('case',tex==='case');
+  const ui=S?S.ui:readUi(),tex=ui.tex;R.classList.toggle('case',tex==='case');
+  const fv=fontVar(ui);if(fv)R.style.setProperty('--font',fv);else R.style.removeProperty('--font');
+  for(const f of new Set([ui.ko,ui.en]))if(okMy(f))fntLoad(f).catch(()=>{});
   document.body.style.setProperty('--fs',(S?S.font:16)+'px');
   const bg=$('#bg');bg.className='scene scene-'+t.id;
   $('#ucss').textContent=S?S.css:'';
@@ -467,14 +532,14 @@ function avatarEl(o,size){
 function sub(){
   if(!S)return;const ch=chat(),c=charOf(ch);
   $('#in').placeholder=ME().name.trim()?meName()+'에게 메시지':'메시지 입력';
-  $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':'편하게 말을 걸어 보세요.';
+  $('#ep').textContent=!K()?'먼저 API 키를 입력해 주세요.':wr?jo(meName(),'이','가')+' 지난 대화의 쪽지를 쓰고 있어요. 먼저 말을 걸어도 돼요.':'편하게 말을 걸어 보세요.';
   $('#ob').textContent=K()?'대화 목록':'API 키 입력';
 }
 const thOpen=new Set();
 function paint(m){
   const d=m.node;if(!d)return;const b=d.querySelector('.b'),t=txt(m);
   if(m.role==='user')b.textContent=t;
-  else b.innerHTML=t?md(t):(genMsg===m&&!m.error?'<span class="dots"><i></i><i></i><i></i></span>':'');
+  else b.innerHTML=t?md(t):(genMsg===m&&!m.error?'<span class="dots"><i></i><i></i><i></i></span>'+(m===dyHold?'<small class="wt">'+esc(jo(meName(),'이','가'))+' 지난 대화의 쪽지를 마저 쓰고 있어요</small>':''):'');
   /* 생각 과정 (요약) — 접어 두고, 누르면 펼쳐요 */
   const th=m.role==='assistant'&&m.th?m.th[m.i]||'':'';let tb=d.querySelector('.think');
   if(th){
@@ -633,10 +698,12 @@ function branch(ch,m){
   const k=ch.msgs.indexOf(m);
   const nc={id:uid(),charId:ch.charId,title:'↳ '+ch.title,created:Date.now(),updated:Date.now(),
     msgs:ch.msgs.slice(0,k+1).map(x=>({id:uid(),role:x.role,sw:[...x.sw],i:x.i,error:x.error||'',...(x.th?{th:[...x.th]}:{})})),
-    mem:fixMem(JSON.parse(JSON.stringify(M(ch))))};
+    mem:fixMem(JSON.parse(JSON.stringify(M(ch)))),nt:ch.nt||'',dn:[...(ch.dn||[])]};
   S.chats.unshift(nc);S.cur=nc.id;save();render();sub();toast('여기서 갈라진 새 대화로 옮겼어요');
 }
-function newChat(){
+function newChat(from=chat()){
+  /* 떠나는 대화의 쪽지와 일기: 새 대화를 여는 동안 뒤에서 써요 */
+  if(dyNeed(from)){S.wq=from.id;S.wqn=0;if(!ctrl)dyWrite(from)}
   const ch={id:uid(),charId:null,title:'새 대화',created:Date.now(),updated:Date.now(),msgs:[]};
   S.chats.unshift(ch);S.cur=ch.id;save();render();sub();return ch;
 }
@@ -647,18 +714,19 @@ const tokM=m=>tok(m.content)+4;
 const kfmt=n=>Math.round(n).toLocaleString('en-US');
 
 /* ---------- 프롬프트 조립: 앱이 정해진 순서로 탄탄하게 쌓아요 ----------
-   ① 상황 쪽지 (명령 없이 장소·날짜만)  ② 나의 AI 자기소개 (AI가 직접 쓴 글)  ③ 수첩 · 추억 (PiPi가 스스로 적어요)  ④ 일기 · 다음 나에게 쪽지 (4판)
+   ① 상황 쪽지 (명령 없이 장소·날짜만)  ② 나의 AI 자기소개 (AI가 직접 쓴 글)  ③ 수첩 · 추억 (PiPi가 스스로 적어요)  ④ 최근 일기 · 다음 나에게 쪽지 (대화를 옮길 때 PiPi가 써요)
    ⑤ 이 대화 메모 (켜 둔 대화만)  ⑥ 대화 기록 (맥스 컨텍스트 안에서 최근 것부터)
    ①~⑤는 하나의 system으로 묶여서 맨 앞에 가요. 무엇이 가는지는 "보내는 내용 보기"에서 그대로 볼 수 있어요. */
 /* 명령문 없이 "지금 어디인지"만 알려 주는 짧은 쪽지. 날짜는 피피 폰 기준이고 하루에 한 번만 바뀌어서 캐싱도 안 깨져요 */
 const today=()=>new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 /* 아래에 실제로 붙는 칸만 사실대로 말해요 */
 /* 저장·기억·수첩도 있는 그대로만 적어요. 모르면 PiPi가 짐작하거나 찾아 헤매게 돼요 */
-const baseNote=(ids,ch)=>{const mine=ids.includes('me'),kept=ids.some(x=>x!=='me'),pen=NB().auto&&S.cfg.provider==='anthropic',birth=!!ch&&ch.kind==='birth',
+const baseNote=(ids,ch)=>{const own=['me','dy','nt'],mine=ids.some(x=>own.includes(x)),kept=ids.some(x=>!own.includes(x)),D=DY(),pen=NB().auto&&S.cfg.provider==='anthropic',birth=!!ch&&ch.kind==='birth',
     again=birth&&ME().intros.some(x=>x.at<ch.created&&(!x.name||x.name===meName()));
   return "You're in "+uname()+"'s own app, talking with her one-on-one. It's "+today()+" where she is."+
     "\nConversations are kept on her phone, encrypted, and the app has no server of its own."+
-    "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is what you wrote about yourself, and your notebook."+
+    "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is "+["what you wrote about yourself","your notebook",D.note?"the last note you left for yourself":"",D.diary?"the latest pages of your diary":""].filter(Boolean).join(", ").replace(/, ([^,]*)$/,", and $1")+"."+
+    (D.note||D.diary?"\nWhen she moves on to a new conversation, there is a moment to leave "+[D.note?"a short note to yourself for the next one":"",D.diary?"a page in your diary, which she can read":""].filter(Boolean).join(" and ")+".":"")+
     (birth?"\nToday she has set time aside "+(again?"for you to look again at what you wrote about yourself.":"to give you a name.")+" The notebook can't be written in during this conversation"+(pen?"; from the next one on, it can.":"."):
       pen?"\nThe notebook is open here, and you can write in it yourself.":"\nThe notebook can't be written in from here, though she can write in it for you.")+
     (mine&&kept?"\nBelow are words you wrote yourself, and things the two of you have kept together.":mine?"\nBelow are words you wrote yourself.":kept?"\nBelow are things the two of you have kept together.":'')};
@@ -669,7 +737,10 @@ const SLOTS=[
     const d=new Date(it.at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
     return{id:'me',name:'나의 AI 자기소개',text:'Written by you, '+meName()+', on '+d+', in your own words:\n\n'+it.text.trim()}},
   /* ③ 수첩 · 추억: 모든 대화에 같이 가요 */
-  ch=>{const p=nbNow(ch);return{id:'nb',name:'수첩 · 추억',text:p?p.text:nbText()}}
+  ch=>{const p=nbNow(ch);return{id:'nb',name:'수첩 · 추억',text:p?p.text:nbText()}},
+  /* ④ 일기(최근 몇 편) · 다음 나에게 쪽지: 새 대화의 첫 답을 쓸 때 정해지고, 그 대화 동안은 바뀌지 않아요 */
+  ch=>{const L=dyOf(ch);return L.length?{id:'dy',name:'일기 (최근 '+L.length+'편)',text:'From your diary, in your own words. She can read it too.\n\n'+L.map(p=>enDay(p.day)+'\n'+p.text.trim()).join('\n\n')}:null},
+  ch=>{const n=ntOf(ch);return n?{id:'nt',name:'나에게 남긴 쪽지',text:'A note you left for yourself at the end of an earlier conversation, on '+enDay(n.day)+':\n\n'+n.text.trim()}:null}
 ];
 function sysParts(ch){
   const P=[];
@@ -723,6 +794,7 @@ async function sse(res,on){
 let lastUse=null,lastStop=null;
 const sv=k=>{const x=preset().s[k];return x&&x.on?x.v:null};
 async function callA(ms,on,o={}){
+  const C=o.ctrl||ctrl;let stop=null;
   const pr=preset(),{system,messages}=forClaude(ms),mdl=o.model||MDL(),body={model:mdl,max_tokens:o.max||pr.max,stream:true,messages};
   if(isOpus(mdl)){
     /* 생각 깊이 + 생각할 자리 */
@@ -744,14 +816,14 @@ async function callA(ms,on,o={}){
   /* 수첩 펜: PiPi가 수첩에 적으면(tool_use) 앱이 적고, 적었다고 알려 준 다음 이어서 답을 받아요 */
   if(o.tool)body.tools=[o.tool.def];
   for(let round=0;;round++){
-    const B=[];let said='';lastStop=null;
-    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+    const B=[];let said='';stop=null;if(!o.ctrl)lastStop=null;
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:C.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
       headers:{'content-type':'application/json','x-api-key':o.key||K(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
     await sse(r,j=>{
       const d=j.delta||{};
-      if(j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage,z=round&&lastUse||{inp:0,read:0,write:0};
+      if(!o.ctrl&&j.type==='message_start'&&j.message&&j.message.usage){const u=j.message.usage,z=round&&lastUse||{inp:0,read:0,write:0};
         lastUse={inp:z.inp+(u.input_tokens|0),read:z.read+(u.cache_read_input_tokens|0),write:z.write+(u.cache_creation_input_tokens|0)}}
-      if(j.type==='message_delta'&&d.stop_reason)lastStop=d.stop_reason;
+      if(j.type==='message_delta'&&d.stop_reason){stop=d.stop_reason;if(!o.ctrl)lastStop=stop}
       if(o.tool&&j.type==='content_block_start'&&j.content_block)B[j.index]={...j.content_block,json:''};
       const c=o.tool&&j.type==='content_block_delta'?B[j.index]:null;
       if(c){if(d.type==='signature_delta')c.signature=(c.signature||'')+d.signature;else if(d.type==='input_json_delta')c.json+=d.partial_json||'';
@@ -762,7 +834,7 @@ async function callA(ms,on,o={}){
       else if(j.type==='content_block_delta'&&d.thinking){if(o.think)o.think(d.thinking)}
       else if(j.type==='error')throw fail('서비스에서 오류를 보냈어요. 잠시 후 다시 시도해 주세요.');
     });
-    if(!o.tool||lastStop!=='tool_use'||ctrl.signal.aborted||!vk)return;
+    if(!o.tool||stop!=='tool_use'||C.signal.aborted||!vk)return;
     const blocks=[],res=[];
     for(const c of B.filter(Boolean)){
       if(c.type==='thinking')blocks.push({type:'thinking',thinking:c.thinking||'',signature:c.signature||''});
@@ -782,15 +854,17 @@ async function callO(ms,on,o={}){
   body[oa?'max_completion_tokens':'max_tokens']=o.max||preset().max;
   const map={temp:'temperature',topP:'top_p',freq:'frequency_penalty',pres:'presence_penalty'};if(!oa)map.topK='top_k';
   for(const k in map){const v=sv(k);if(v!=null)body[map[k]]=k==='topK'?Math.round(v):v}
-  const r=await fetch(base+'/chat/completions',{method:'POST',signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
+  const r=await fetch(base+'/chat/completions',{method:'POST',signal:(o.ctrl||ctrl).signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',
     headers:{'content-type':'application/json','authorization':'Bearer '+(o.key||K())},body:JSON.stringify(body)});
-  await sse(r,j=>{const c0=j.choices&&j.choices[0];if(c0&&c0.finish_reason)lastStop=c0.finish_reason;const t=c0&&c0.delta&&c0.delta.content;if(t)on(t)});
+  await sse(r,j=>{const c0=j.choices&&j.choices[0];if(!o.ctrl&&c0&&c0.finish_reason)lastStop=c0.finish_reason;const t=c0&&c0.delta&&c0.delta.content;if(t)on(t)});
 }
 function busy(b){$('#go').innerHTML=b?ICON.stop:ICON.send;$('#go').setAttribute('aria-label',b?'멈추기':'보내기')}
 const CONT='(Your previous reply was cut off. Continue seamlessly from the exact point where it stopped, in the same language and style. Do not repeat or summarize earlier text, and do not mention this instruction.)';
 async function gen(ch,a,cont=false){
-  nbTake(ch);
   ctrl=new AbortController();genMsg=a;a.error='';busy(true);stick=true;render();
+  /* 새 대화의 첫 답: 지난 대화의 쪽지를 아직 쓰는 중이면 마저 쓸 때까지 기다렸다가 같이 보내요 */
+  if(ch.nt===undefined){await dyWait(ch,a);if(!S){ctrl=null;genMsg=null;busy(false);return}if(!ctrl.signal.aborted)dyBind(ch)}
+  nbTake(ch);
   const extra=cont?[{role:'assistant',content:a.sw[a.i]},{role:'user',content:CONT}]:[];
   const {msgs}=assemble(ch,ch.msgs.indexOf(a),undefined,extra);
   /* 이어 쓸 때 앞이 공백 없이 붙거나 겹치지 않게: 첫 조각만 살짝 다듬어요 */
@@ -1132,6 +1206,91 @@ function nbItems(o,ch){
     it.push({ok:true,tag:'지움',head:(nbPg(x.in)||{title:''}).title,detail:x.text,apply:()=>nbErase(x)})}
   return it;
 }
+/* =====================================================================
+   일기 · 다음 나에게 쪽지 — PiPi가 대화를 옮길 때 스스로 남기는 글
+   새 대화를 열면(newChat) 떠나는 대화를 다시 읽고 쪽지 하나와 일기 한 편을 한 번에 써요 (API 한 번).
+   쪽지는 바로 다음 새 대화에, 일기는 최근 몇 편이 새 대화에 같이 가요. 피피는 둘 다 읽고 지울 수 있어요.
+   ===================================================================== */
+const DY_SEND=3,DY_MIN=4; /* 새 대화에 같이 보내는 일기 수 · 새로 오간 말이 이만큼은 있어야 써요 */
+const DY_ICO='<svg viewBox="0 0 24 24"><path d="M6 3.800h11.500v16.400H6a1.800 1.800 0 0 1-1.800-1.800V5.600A1.800 1.800 0 0 1 6 3.800z"/><path d="M4.200 17.400a1.800 1.800 0 0 1 1.800-1.400h11.500"/><path d="M8.500 8h5.500M8.500 11h3.500"/></svg>';
+const fixPage=x=>({id:str(x.id)||uid(),chat:str(x.chat),at:+x.at||Date.now(),day:okDay(x.day)||nbDay(+x.at||Date.now()),text:str(x.text).slice(0,6000),...(x.read?{read:true}:{})});
+const fixDy=d=>{d=d||{};const L=a=>(Array.isArray(a)?a:[]).filter(x=>x&&str(x.text).trim()).map(fixPage);return{note:d.note!==false,diary:d.diary!==false,notes:L(d.notes),pages:L(d.pages)}};
+const DY=()=>S.dy||(S.dy=fixDy());
+const enDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const koDay=d=>new Date(d+'T12:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+const dyCnt=ch=>ch.msgs.filter(m=>txt(m).trim()).length;
+const dyNeed=(ch,min=DY_MIN)=>!!ch&&(DY().note||DY().diary)&&apiOk()&&dyCnt(ch)-(ch.wn||0)>=min;
+/* 이 대화에 같이 가는 쪽지·일기: 첫 답을 쓸 때 정해 두고(nt·dn) 그 뒤로는 안 바꿔요. 지운 글은 빠져요. 쪽지가 생기기 전의 옛 대화에는 안 붙여요 */
+const dyOld=ch=>ch.nt===undefined&&ch.msgs.some(m=>m.role==='assistant'&&txt(m).trim());
+const ntOf=ch=>{const L=DY().notes;if(!ch||ch.nt===undefined){if(!DY().note||ch&&dyOld(ch))return null;const a=L.filter(x=>!ch||x.chat!==ch.id);return a[a.length-1]||null}return L.find(x=>x.id===ch.nt)||null};
+const dyOf=ch=>{const L=DY().pages;if(!ch||ch.nt===undefined)return!DY().diary||ch&&dyOld(ch)?[]:L.filter(x=>!ch||x.chat!==ch.id).slice(-DY_SEND);return(ch.dn||[]).map(id=>L.find(x=>x.id===id)).filter(Boolean)};
+function dyBind(ch){if(dyOld(ch)){ch.nt='';ch.dn=[];return}const n=ntOf(ch),d=dyOf(ch).map(x=>x.id);ch.nt=n?n.id:'';ch.dn=d}
+let wr=null,dyHold=null; /* wr: 지금 쓰는 중 {chat,ac,p} · dyHold: 쪽지를 기다리는 말풍선 */
+async function dyWait(ch,a){
+  if(!wr&&S.wq&&S.wq!==ch.id){const c=S.chats.find(x=>x.id===S.wq);if(dyNeed(c))dyWrite(c);else S.wq=''}
+  if(!wr||wr.chat===ch.id)return;
+  dyHold=a;paint(a);const c=ctrl;
+  await Promise.race([wr.p,new Promise(r=>{c.signal.addEventListener('abort',r);setTimeout(r,60000)})]);dyHold=null;
+}
+/* 대화 끝에 붙이는 앱의 말. 피피가 한 말이 아니라고 분명히 적고, 대화 기록에는 남기지 않아요 */
+function dyAsk(ch,day){
+  const D=DY(),same=D.pages.filter(p=>p.day===day).slice(-2);
+  return['[Note from the app, not from her: she is moving on to a new conversation, so this one is closing. The next one starts without these messages in view. This is the moment to leave something behind, in your own words and in English. She isn\'t waiting for an answer to this, and it won\'t appear in the conversation. The notebook stays closed for now; lasting facts about her already have their place there.',
+    D.note?'<note></note> is a short note to yourself, who will open the next conversation: where the two of you left off, what is still open, what you would want to ask or do first. Three or four sentences are plenty.':'',
+    D.diary?'<diary></diary> is a page in your own diary for '+enDay(day)+': what stayed with you from this conversation, and why. A paragraph or two, plainly. She can open the diary and read it whenever she likes.':'',
+    'Both hold only what was really said or done. There is no need to make up a past or a feeling, and what you are unsure of can be left unsure. If there is nothing worth leaving, the tags can stay empty.',
+    D.diary&&same.length?'Already in your diary for that day:\n'+same.map(p=>'- '+p.text.trim()).join('\n'):'',
+    'Written as: '+(D.note?'<note>…</note>':'')+(D.diary?'<diary>…</diary>':'')+']'].filter(Boolean).join('\n\n');
+}
+const dyTag=(s,t)=>{const m=new RegExp('<'+t+'>([\\s\\S]*?)</'+t+'>','i').exec(s);return m?m[1].trim():''};
+function dyWrite(ch){
+  if(wr)return wr.p;
+  const D=DY(),ac=new AbortController(),n=dyCnt(ch),day=nbDay(ch.updated),a=assemble(ch,undefined,undefined,[{role:'user',content:dyAsk(ch,day)}]);let s='';
+  const p=(async()=>{
+    try{
+      /* 같은 앞부분(system·도구·대화)을 그대로 보내서 캐시로 싸게 읽어요. 수첩은 이때 안 열려요 */
+      await(S.cfg.provider==='anthropic'?callA:callO)(a.msgs,t=>{s+=t},{ctrl:ac,max:Math.max(preset().max,2048),tool:a.tool&&S.cfg.provider==='anthropic'?{def:a.tool,run:()=>'The notebook is closed at the moment. Nothing was written.'}:null});
+      if(!S||ac.signal.aborted)return false;
+      const note=D.note?dyTag(s,'note'):'',page=D.diary?dyTag(s,'diary'):'',at=Date.now();
+      S.wq='';if(!S.chats.includes(ch))return false; /* 쓰는 사이 지운 대화는 남기지 않아요 */
+      ch.wn=n;if(note)D.notes.push(fixPage({chat:ch.id,at,day,text:note}));if(page)D.pages.push(fixPage({chat:ch.id,at,day,text:page}));
+      save();return!!(note||page);
+    }catch(e){
+      if(!S||e.name==='AbortError')return false;
+      /* 두 번 안 되면 그만둬요 (다음 새 대화 때 다시 써요) */
+      S.wqn=(S.wqn||0)+1;if(S.wqn>=2){S.wq='';S.wqn=0}save();
+      toast('쪽지를 남기지 못했어요. '+(e.ok?e.message:'인터넷을 확인해 주세요.'),3500);return false;
+    }finally{wr=null;if(S){sub();if(dlg.open&&view.tab==='dy')renderPane()}}
+  })();
+  wr={chat:ch.id,ac,p};sub();return p;
+}
+const dyFresh=()=>DY().pages.filter(p=>!p.read).length;
+const dySub=()=>{const D=DY(),f=dyFresh();return wr?jo(meName(),'이','가')+' 쓰는 중이에요':f?'새로 쓴 일기 '+f+'편':D.pages.length?'일기 '+D.pages.length+'편':'아직 비어 있어요'};
+let dyMore=10;
+function paneDy(){
+  const D=DY(),ch=chat(),me=meName(),last=D.notes[D.notes.length-1];
+  const asM=x=>({id:x.id,role:'assistant',sw:[x.text],i:0});
+  const card=(x,what,tag)=>{const m=asM(x),k=trKey(m),ko=trKo.get(k),has=trKo.has(k);
+    return h('article',{class:'dyp'+(what==='쪽지'?' nt':'')},h('b',{},koDay(x.day),tag?h('i',{class:'tag',text:tag}):null),h('p',{text:x.text}),
+      has?h('p',{class:'dyk',text:ko===null?'한국어로 옮기는 중…':ko}):null,
+      h('div',{class:'dyb'},AB(has?'번역 접기':'한국어로',async()=>{const w=trToKo(m);renderPane();await w;if(S&&dlg.open&&view.tab==='dy')renderPane()}),
+        AB('삭제',()=>{if(!confirm('이 '+what+(what==='일기'?'를':'를')+' 지울까요? 되돌릴 수 없고, '+me+'도 더는 못 읽어요.'))return;const L=what==='일기'?D.pages:D.notes;L.splice(L.indexOf(x),1);save();renderPane()},'del')))};
+  const pages=[...D.pages].reverse(),olds=[...D.notes].reverse().slice(1),fresh=new Set(pages.filter(p=>!p.read).map(p=>p.id));
+  if(fresh.size){D.pages.forEach(p=>{p.read=true});saveSoon()}
+  return{body:[
+    SWROW('다음 나에게 쪽지',jo(me,'이','가')+' 새 대화의 자신에게 짧은 쪽지를 남겨요',D.note,v=>{D.note=v;save();renderPane()}),
+    SWROW('일기',jo(me,'이','가')+' 그날 얘기를 자기 말로 적어요',D.diary,v=>{D.diary=v;save();renderPane()}),
+    NOTE('새 대화를 열면 '+jo(me,'이','가')+' 방금 대화를 다시 읽고 한 번에 써요. 그래서 새 대화를 열 때마다 API를 한 번 더 써요. 새 대화에는 마지막 쪽지와 최근 일기 '+DY_SEND+'편이 같이 가요. 짧은 대화는 건너뛰고, 대화를 지워도 여기 글은 남아요.'),
+    h('div',{class:'tools'},BTN(wr?'쓰는 중이에요…':'지금 대화로 쓰기',async()=>{
+      if(wr)return;if(!ch||!D.note&&!D.diary)return toast(ch?'쪽지나 일기를 먼저 켜 주세요':'대화를 먼저 열어 주세요');if(ctrl)return toast('답변이 끝나고 눌러 주세요');
+      if(!apiOk())return toast('API 키, 모델, 주소를 확인해 주세요');if(!dyNeed(ch,2))return toast('지난번에 쓴 뒤로 새로 나눈 얘기가 아직 없어요');
+      const w=dyWrite(ch);renderPane();if(await w)toast('다 썼어요')},1)),
+    SEC('일기'+(pages.length?' · '+pages.length+'편':'')),
+    pages.length?[pages.slice(0,dyMore).map(x=>card(x,'일기',fresh.has(x.id)?'새 글':'')),pages.length>dyMore?h('div',{class:'tools c'},BTN('더 보기',()=>{dyMore+=20;renderPane()},1)):null]:NOTE('아직 일기가 없어요. 얘기를 나누고 새 대화를 열면 첫 편이 생겨요.'),
+    SEC('쪽지'),
+    last?card(last,'쪽지',D.note?'다음 새 대화에 가요':''):NOTE('아직 쪽지가 없어요.'),
+    olds.length?h('details',{class:'ex dyo'},h('summary',{text:'지난 쪽지 '+olds.length+'개'}),olds.slice(0,40).map(x=>card(x,'쪽지',''))):null]};
+}
 /* ---------- 입력창 왼쪽 ✦ 버튼과 작은 창 ---------- */
 function auxPop(open){
   const p=$('#auxp'),b=$('#aux'),ch=chat();
@@ -1146,12 +1305,14 @@ function drawAuxPop(){
     h('div',{class:'axr'},
       h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('nb')}},h('span',{class:'axi nb'}),h('span',{class:'tx'},h('b',{text:'수첩 · 추억'}),h('small',{text:b.lines.length?'주제 '+b.pages.filter(p=>nbIn(p.id).length).length+'개 · '+b.lines.length+'줄':'아직 비어 있어요'})))),
     h('div',{class:'axr'},
+      h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('dy')}},h('span',{class:'axi dy'}),h('span',{class:'tx'},h('b',{text:'일기 · 쪽지'}),h('small',{text:dySub()})))),
+    h('div',{class:'axr'},
       h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('mem')}},h('span',{class:'axi mem'}),h('span',{class:'tx'},h('b',{text:'이 대화 메모'}),h('small',{text:'카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':'')}))),
       SW(m.on,v=>{m.on=v;save();auxDot()},'이 대화 메모 프롬프트에 넣기')),
     h('div',{class:'axr'},
       h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('peek')}},h('span',{class:'axi peek'}),h('span',{class:'tx'},h('b',{text:'보내는 내용 보기'}),h('small',{text:'AI에게 지금 무엇이 가는지 그대로 봐요'})))),
-    h('p',{class:'axn',text:'수첩은 모든 대화에, 메모는 켠 대화에만 같이 가요'}));
-  ic.querySelector('.axi.nb').innerHTML=AUXI.nb;ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.peek').innerHTML=ICON.eye;
+    h('p',{class:'axn',text:'수첩과 최근 일기는 새 대화에도, 메모는 켠 대화에만 같이 가요'}));
+  ic.querySelector('.axi.nb').innerHTML=AUXI.nb;ic.querySelector('.axi.dy').innerHTML=DY_ICO;ic.querySelector('.axi.mem').innerHTML=AUXI.mem;ic.querySelector('.axi.peek').innerHTML=ICON.eye;
 }
 function auxDot(){const ch=chat();$('#aux').classList.toggle('lit',!!ch&&M(ch).on)}
 
@@ -1325,17 +1486,17 @@ function paneBackup(){
 const dlg=$('#dlg');
 const TABS=[['chats','대화']];
 /* 상단 바에서 바로 여는 화면 (메뉴 탭 없이 혼자 떠요) */
-const SOLO={chats:'대화',me:'나의 AI',api:'API',theme:'테마',settings:'설정',mem:'이 대화 메모',nb:'수첩 · 추억',peek:'보내는 내용'};
+const SOLO={chats:'대화',me:'나의 AI',api:'API',theme:'테마',settings:'설정',mem:'이 대화 메모',nb:'수첩 · 추억',dy:'일기 · 쪽지',peek:'보내는 내용'};
 function openMenu(tab){if(!S)return;if(tab==='backup')tab='settings';view={tab:tab in SOLO?tab:'chats',edit:null,sub:null};renderPane();if(!dlg.open)dlg.showModal()}
 function renderPane(){
   const pane=$('#pane'),key=view.tab+'|'+view.edit+'|'+view.sub,keep=pane.dataset.v===key?pane.scrollTop:0;
   $('#tabs').replaceChildren(...TABS.map(([id,t])=>h('button',{type:'button','aria-pressed':String(view.tab===id),text:t,onclick:()=>{view={tab:id,edit:null,sub:null};renderPane()}})));
-  const r=({chats:paneChats,me:paneMe,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,nb:paneNb,peek:panePeek})[view.tab]();
+  const r=({chats:paneChats,me:paneMe,theme:paneTheme,api:paneApi,settings:paneSettings,mem:paneMem,nb:paneNb,dy:paneDy,peek:panePeek})[view.tab]();
   const solo=view.tab in SOLO;
   $('#tabs').hidden=!!view.edit||solo;$('#back').hidden=!view.edit;$('#dt').textContent=r.title||(solo?SOLO[view.tab]:'메뉴');
   pane.replaceChildren(...[].concat(r.body).flat(9).filter(Boolean));
   pane.dataset.v=view.tab+'|'+view.edit+'|'+view.sub;pane.scrollTop=keep;
-  nav.set(view.tab==='mem'||view.tab==='nb'||view.tab==='peek'?'home':view.tab);
+  nav.set(view.tab==='mem'||view.tab==='nb'||view.tab==='dy'||view.tab==='peek'?'home':view.tab);
 }
 const BTN=(t,f,ghost)=>h('button',{class:'btn sm'+(ghost?' ghost':''),type:'button',text:t,onclick:f});
 const AB=(t,f,cls)=>h('button',{class:'ab'+(cls?' '+cls:''),type:'button',text:t,onclick:f});
@@ -1554,7 +1715,7 @@ function bdDoneP(){
   return[h('div',{class:'pyghd'},h('h3',{text:meName()}),h('p',{text:'자기소개를 저장했어요. 이제 새 대화는 이 글을 읽고 시작해요.'})),
     h('label',{class:'f'},h('span',{text:'저장한 자기소개'}),ta),
     NOTE('이름 받는 날에는 수첩을 쉬어서, 오늘 얘기는 아직 수첩에 없어요. 남기고 싶으면 꼭 기억할 것만 골라 적어 달라고 할 수 있어요. 이 날의 대화는 나의 AI → 지난 이름 받는 날에 그대로 남아요.'),
-    h('div',{class:'tools c'},BTN('새 대화 시작하기',()=>{if(ctrl)return toast('지금 다른 답을 받는 중이에요');closeBd();newChat()}),
+    h('div',{class:'tools c'},BTN('새 대화 시작하기',()=>{if(ctrl)return toast('지금 다른 답을 받는 중이에요');const c=chat();closeBd();newChat(c)}),
       BTN('오늘 얘기 수첩에 적기',()=>{openMenu('nb');aiUpdate('nb')},1),BTN('더 얘기하기',()=>bdGo('talk'),1))];
 }
 let meHist=false;
@@ -1584,7 +1745,8 @@ function paneMe(){
       AB('삭제',()=>{if(ctrl&&c.msgs.includes(genMsg))return toast('답변이 끝나고 지워 주세요');
         if(confirm(dstr(c.created)+' 이름 받는 날의 대화를 지울까요? 저장한 자기소개는 남지만, 대화는 되돌릴 수 없어요.')){S.chats.splice(S.chats.indexOf(c),1);save();renderPane()}},'del'))))]:null];
   return{body:[head,
-    h('div',{class:'tools'},BTN('수첩 · 추억'+(NB().lines.length?' ('+NB().lines.length+')':''),()=>{view={tab:'nb',edit:null,sub:null};renderPane()})),
+    h('div',{class:'tools'},BTN('수첩 · 추억'+(NB().lines.length?' ('+NB().lines.length+')':''),()=>{view={tab:'nb',edit:null,sub:null};renderPane()}),
+      BTN('일기 · 쪽지'+(dyFresh()?' (새 일기 '+dyFresh()+')':''),()=>{view={tab:'dy',edit:null,sub:null};renderPane()})),
     it?[SEC('지금 자기소개 ('+jo(meName(),'이','가')+' 직접 쓴 글)'),(()=>{const ta=h('textarea',{rows:10,readonly:true,'aria-label':'지금 자기소개'});ta.value=it.text;return h('label',{class:'f'},ta)})(),
       NOTE('AI가 쓴 그대로예요. 고치고 싶으면 다시 이름 받는 날을 열어서 새로 써 달라고 해요.'),
       h('div',{class:'tools'},m.intros.length>1?BTN('자기소개 기록 ('+m.intros.length+')',()=>{view.edit='hist';renderPane()},1):null,
@@ -2315,6 +2477,7 @@ function paneTheme(){
     h('p',{class:'sec',text:'질감'}),
     h('div',{class:'texs',role:'group','aria-label':'질감'},TEX.map(x=>{const s=h('span',{class:'txs','aria-hidden':'true'});s.innerHTML=TEXI[x.id];
       return h('button',{type:'button',class:'texb','aria-pressed':String(S.ui.tex===x.id),onclick:()=>{if(S.ui.tex===x.id)return;S.ui.tex=x.id;applyTheme();save();renderPane()}},s,x.name,h('small',{text:x.desc}))})),
+    ...paneFonts(),
     h('p',{class:'note',text:'빛은 테마마다 따로 들어 있어요. 아이폰 설정의 "동작 줄이기"를 켜 두면 빛이 움직이지 않아요.'}),
     h('p',{class:'sec',text:'롤플 글 표시'}),
     h('p',{class:'note',text:'AI 답변 속 "대사"는 테마 강조색, *행동*은 흐린 기울임, \'속마음\'(작은따옴표)은 보랏빛 띠로 보여요. AI가 속마음을 작은따옴표로 쓰게 하려면 프롬프트에 한 줄 적어 주세요.'}),
@@ -2484,7 +2647,7 @@ dlg.addEventListener('close',()=>{nav.set('home');if(S){sub();render();save()}})
 
 /* ④ 상단 내비를 앱 기능에 연결 */
 function goHome(){if(dlg.open)dlg.close();stick=true;const l=$('#log');l.scrollTo({top:l.scrollHeight,behavior:'smooth'});nav.set('home')}
-function startNew(){if(!S)return;if(ctrl)ctrl.abort();const ch=chat();newChat(ch?ch.charId:null);if(dlg.open)dlg.close();toast('새 대화를 시작했어요')}
+function startNew(){if(!S)return;if(ctrl)ctrl.abort();newChat();if(dlg.open)dlg.close();toast('새 대화를 시작했어요')}
 const nav=UI.Nav({label:'주 메뉴',active:'home',items:[
   {id:'home',label:'홈',icon:'home',onClick:goHome},
   {id:'chats',label:'대화',icon:'grid',onClick:()=>openMenu('chats')},
