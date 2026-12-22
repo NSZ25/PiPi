@@ -1218,4 +1218,5 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .nbi{display:flex;align-items:baseline;gap:8px;min-height:36px;border:0;background:none;color:var(--ink-2);font:inherit;font-size:13.5px;line-height:1.5;text-align:left;padding:6px 4px;border-radius:10px;cursor:pointer}
 .nbi:disabled{opacity:.55;cursor:default}.nbi .tag{flex:none;margin:0}.nbi span{min-width:0;overflow-wrap:anywhere}
 .mcard.nbk p{color:inherit;font-size:14.5px;line-height:1.55;-webkit-line-clamp:5;overflow-wrap:anywhere}
+.cntn{font-style:normal;font-size:12.5px;font-weight:600;opacity:.7;margin-left:7px}
 .f .tools.in{padding:6px 0 0}

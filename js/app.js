@@ -929,26 +929,45 @@ function memText(ch){
    수첩 · 추억 — 모든 대화에 같이 가는 기억
    PiPi가 대화하다가 스스로 적고(notebook 도구), 피피도 직접 적고 고치고 지울 수 있어요.
    ===================================================================== */
-const NB_OPS={add:'적음',edit:'고침',erase:'지움'},NB_W={about:'수첩',memories:'추억'},NB_MAX=4000; /* 토큰 어림. 넘으면 PiPi가 먼저 줄이게 해요 */
+const NB_OPS={add:'적음',edit:'고침',erase:'지움'},NB_MAX=4000; /* 토큰 어림. 넘으면 PiPi가 먼저 줄이게 해요 */
+/* 주제(쪽): 제목 하나에 줄이 여러 개. "피피의 취미"처럼 PiPi가 알아서 만들고 이어 적어요. 추억은 늘 있고 줄마다 날짜가 붙어요 */
+const NB_MEM='memories',NB_BASE={about:'피피에 대해',memories:'추억'};
 const nbDay=(t=Date.now())=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const okDay=x=>/^\d{4}-\d\d-\d\d$/.test(x||'')&&!isNaN(Date.parse(x))?x:'';
-/* 줄 하나: by 쓴 사람(ai·me), ed 피피가 고쳤는지, old PiPi가 고치기 전 글 */
-const fixLine=x=>({id:str(x.id),in:x.in==='memories'?'memories':'about',text:str(x.text).slice(0,1500),day:okDay(x.day)||nbDay(+x.at||Date.now()),at:+x.at||Date.now(),by:x.by==='me'?'me':'ai',ed:!!x.ed,old:str(x.old)});
+const okPg=x=>/^(about|memories|p\d+)$/.test(x||'')?x:'';
+const oneLine=(t,n)=>str(t).replace(/\s+/g,' ').trim().slice(0,n);
+/* 줄 하나: in 주제, by 쓴 사람(ai·me), ed 피피가 고쳤는지, old PiPi가 고치기 전 글, pt 지울 때의 주제 제목(되살리기용) */
+const fixLine=x=>{const pg=okPg(x.in)||'about';return{id:str(x.id),in:pg,text:str(x.text).slice(0,1500),day:okDay(x.day)||(pg===NB_MEM?nbDay(+x.at||Date.now()):''),at:+x.at||Date.now(),by:x.by==='me'?'me':'ai',ed:!!x.ed,old:str(x.old),pt:str(x.pt)}};
 function fixNb(b){
   b=b||{};const seen=new Set(),L=a=>(Array.isArray(a)?a:[]).filter(x=>x&&str(x.text).trim()&&/^n\d+$/.test(str(x.id))&&!seen.has(x.id)&&seen.add(x.id)).map(fixLine);
-  const lines=L(b.lines),gone=L(b.gone).slice(0,50);
-  return{auto:b.auto!==false,n:Math.max(+b.n||0,...[...lines,...gone].map(x=>+x.id.slice(1))),lines,gone};
+  const lines=L(b.lines),gone=L(b.gone).slice(0,50),pages=[];
+  if(!Array.isArray(b.pages))for(const x of lines)if(x.in!==NB_MEM)x.day=''; /* 예전 수첩 줄에는 날짜를 안 보여 줬어요 */
+  const put=(id,title,by)=>{if(id&&!pages.some(p=>p.id===id))pages.push({id,title:oneLine(title,60)||NB_BASE[id]||'제목 없음',by:by==='me'?'me':'ai'})};
+  for(const p of Array.isArray(b.pages)?b.pages:[])if(p)put(okPg(p.id),p.title,p.by);
+  put(NB_MEM,'추억','me');for(const x of lines)put(x.in,'','ai'); /* 주제가 없던 예전 수첩은 "피피에 대해"로 */
+  return{auto:b.auto!==false,n:Math.max(+b.n||0,...[...lines,...gone,...pages].map(x=>+x.id.slice(1)||0)),pages,lines,gone};
 }
 const NB=()=>S.nb||(S.nb=fixNb());
+const nbPg=id=>NB().pages.find(p=>p.id===id)||null;
+const nbIn=id=>NB().lines.filter(x=>x.in===id);
+/* 제목이나 번호로 주제 찾기 (대소문자·띄어쓰기 차이는 같은 주제로) */
+const nbKey=t=>str(t).toLowerCase().replace(/[\s·.,'’"“”\[\]]/g,'');
+const nbFind=t=>{const k=nbKey(t);return k?NB().pages.find(p=>p.id===k)||NB().pages.find(p=>nbKey(p.title)===k)||null:null};
+const nbMake=(title,by,id)=>{const b=NB(),p={id:id||'p'+(++b.n),title:oneLine(title,60)||'새 주제',by};b.pages.push(p);return p};
+const nbGet=(t,by)=>nbFind(t)||nbMake(t,by);
+/* 비어 버린 주제 치우기: PiPi가 만든 것만 (피피가 만든 주제는 비어 있어도 그대로 둬요) */
+const nbSweep=id=>{const b=NB(),p=nbPg(id);if(p&&p.id!==NB_MEM&&p.by==='ai'&&!nbIn(id).length)b.pages.splice(b.pages.indexOf(p),1)};
+const nbPages=()=>{const a=NB().pages;return[...a.filter(p=>p.id!==NB_MEM),...a.filter(p=>p.id===NB_MEM)]};
 const nbNew=(o)=>{const b=NB(),x=fixLine({...o,id:'n'+(++b.n),at:Date.now()});b.lines.push(x);return x};
 /* PiPi가 스스로 적기: 켜져 있고, Claude일 때만. 이름 받는 날은 편지와 대화에만 집중하게 빼요 */
 const nbOn=ch=>!!(S&&NB().auto&&S.cfg.provider==='anthropic'&&!(ch&&ch.kind==='birth'));
-const nbLine=x=>'['+x.id+'] '+(x.in==='memories'?x.day+' — ':'')+x.text.trim()+(x.by==='me'?' (written by '+uname()+')':x.ed?' (edited by '+uname()+')':'');
+const nbLine=x=>'['+x.id+'] '+(x.day?x.day+' — ':'')+x.text.trim()+(x.by==='me'?' (written by '+uname()+')':x.ed?' (edited by '+uname()+')':'');
+const nbSort=(id,L)=>id===NB_MEM?[...L].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0):L;
 function nbText(){
-  const L=NB().lines.filter(x=>x.text.trim()),A=L.filter(x=>x.in==='about'),D=L.filter(x=>x.in==='memories').sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0);
-  if(!L.length)return'';
-  return['Your notebook, kept on '+uname()+"'s phone. It comes with you into every conversation. The lines are yours unless marked otherwise.",
-    A.length?'About '+uname()+':\n'+A.map(nbLine).join('\n'):'',D.length?'Memories:\n'+D.map(nbLine).join('\n'):''].filter(Boolean).join('\n\n');
+  const P=nbPages().map(p=>[p,nbSort(p.id,nbIn(p.id).filter(x=>x.text.trim()))]).filter(([p,L])=>L.length||(p.id!==NB_MEM&&p.by==='me'));
+  if(!P.length)return'';
+  return['Your notebook, kept on '+uname()+"'s phone. It comes with you into every conversation. It is sorted into pages by topic. The lines are yours unless marked otherwise.",
+    ...P.map(([p,L])=>'## '+p.title+' ['+p.id+']\n'+(L.map(nbLine).join('\n')||'(nothing here yet)'))].join('\n\n');
 }
 const nbTok=()=>tok(nbText());
 /* 캐싱 지키기: 수첩은 맨 앞(system)에 있어서, 한 줄만 바뀌어도 대화 전체를 비싸게 다시 읽어요.
@@ -960,37 +979,44 @@ function nbTake(ch){const p=nbNow(ch);if(p)p.at=Date.now();else nbPin={chat:ch.i
 const nbTouch=()=>{nbRev++;saveSoon()};
 function nbTail(ch){
   const p=nbNow(ch);if(!p||!p.ids.size)return'';
-  const L=[...p.ids].map(id=>{const x=NB().lines.find(y=>y.id===id);return x?nbLine(x):'['+id+'] (erased)'});
+  const L=[...p.ids].map(id=>{const x=NB().lines.find(y=>y.id===id);if(x)return nbLine(x)+' (on page "'+(nbPg(x.in)||{title:''}).title+'" ['+x.in+'])';
+    if(id[0]==='n')return'['+id+'] (erased)';const g=nbPg(id);return g?'Page ['+id+'] is now titled "'+g.title+'"':'Page ['+id+'] is gone'});
   return'[Note from the app, not from '+uname()+": your notebook changed during this conversation. These lines now read:\n"+L.join('\n')+']';
 }
 const nbTool=()=>({name:'notebook',
   description:'Your own notebook about '+uname()+' and the two of you. It is kept on her phone and comes with you into every new conversation; whatever is not in it, or in what you wrote about yourself, is gone once a conversation ends. '+
-    'You can add a line when something seems worth keeping beyond this conversation (who she is, what she likes or dislikes, plans, promises, moments the two of you shared, anything she asks you to remember), edit a line that has changed, and erase one that is wrong or that she wants forgotten. '+
-    '"about" holds what stays true about her; "memories" holds things that happened, each with a date. One line holds one thing, in a sentence or two, in the language you are speaking together, and only what was really said or done, not guesses. '+
+    'It is sorted into pages by topic, each with a short title, such as "'+uname()+'\'s hobbies". You can add a line when something seems worth keeping beyond this conversation (who she is, what she likes or dislikes, plans, promises, moments the two of you shared, anything she asks you to remember), edit a line that has changed, move it to another page, and erase one that is wrong or that she wants forgotten. '+
+    'A new line goes on the page that already fits it; naming a page that does not exist yet starts a new one. The page [memories] holds things that happened, each with a date. One line holds one thing, in a sentence or two, in the language you are speaking together, and only what was really said or done, not guesses. '+
     'Most messages need no note. She sees a small mark under your message whenever you write, and can read, change or remove every line, so there is no need to announce it.',
   input_schema:{type:'object',properties:{changes:{type:'array',items:{type:'object',properties:{
-    action:{type:'string',enum:['add','edit','erase']},
-    id:{type:'string',description:'The line to edit or erase, such as n3'},
-    section:{type:'string',enum:['about','memories'],description:'Where a new line goes'},
-    text:{type:'string',description:'The full new text of the line (add and edit)'},
-    date:{type:'string',description:'YYYY-MM-DD, for a memory. Today if left out'}},required:['action']}}},required:['changes']}});
+    action:{type:'string',enum:['add','edit','erase','rename_page']},
+    id:{type:'string',description:'The line to edit or erase, such as n3, or the page to rename, such as p2'},
+    page:{type:'string',description:'The title or id of the page a line goes on. Needed to add; with edit it moves the line'},
+    text:{type:'string',description:'The full new text of the line, or the new page title'},
+    date:{type:'string',description:'YYYY-MM-DD, for something that happened. On the memories page, today if left out'}},required:['action']}}},required:['changes']}});
 function nbRun(v,m){
   const b=NB(),out=[],C=v&&Array.isArray(v.changes)?v.changes.filter(c=>c&&typeof c==='object').slice(0,30):null;
   if(!C)return'Nothing was written: the changes could not be read.';
   const log=(op,id)=>{(m.nb||(m.nb=[])).push({op,id});if(nbPin)nbPin.ids.add(id)};
   for(const c of C){
-    const t=str(c.text).trim().slice(0,1500),i=b.lines.findIndex(x=>x.id===c.id),x=b.lines[i];
+    const t=str(c.text).trim().slice(0,1500),i=b.lines.findIndex(x=>x.id===c.id),x=b.lines[i],pt=oneLine(c.page,60);
     if(c.action==='add'){
       const same=b.lines.find(y=>y.text.trim()===t);
       if(!t)out.push('An empty line was skipped.');
       else if(same)out.push('Already there as ['+same.id+'].');
       else if(nbTok()+tok(t)>NB_MAX)out.push('Not added, the notebook is full: "'+t.slice(0,60)+'". Merging or erasing older lines makes room.');
-      else{const n=nbNew({in:c.section,text:t,day:okDay(c.date),by:'ai'});log('add',n.id);out.push('Added ['+n.id+'].')}
+      else{const old=nbFind(pt),pg=old||(pt&&b.pages.length<40?nbMake(pt,'ai'):nbFind('about')||nbMake(NB_BASE.about,'ai','about'));
+        const n=nbNew({in:pg.id,text:t,day:okDay(c.date),by:'ai'});log('add',n.id);out.push('Added ['+n.id+'] to '+(old?'':'the new page ')+'"'+pg.title+'" ['+pg.id+'].')}
+    }else if(c.action==='rename_page'){
+      const g=nbFind(c.id)||nbFind(pt),nt=oneLine(t,60);if(!g||!nt){out.push('That page was not renamed.');continue}
+      g.title=nt;if(nbPin)nbPin.ids.add(g.id);out.push('The page ['+g.id+'] is now "'+nt+'".');
     }else if(!x)out.push('There is no line ['+str(c.id).slice(0,12)+'].');
     else if(c.action==='edit'){
-      const day=okDay(c.date)||x.day;if(!t||(t===x.text&&day===x.day)){out.push('['+x.id+'] is unchanged.');continue}
-      if(t!==x.text)x.old=x.text;x.text=t;x.day=day;x.at=Date.now();x.by='ai';x.ed=false;log('edit',x.id);out.push('Changed ['+x.id+'].');
-    }else if(c.action==='erase'){b.lines.splice(i,1);b.gone.unshift({...x,at:Date.now()});b.gone.length=Math.min(b.gone.length,50);log('erase',x.id);out.push('Erased ['+x.id+'].')}
+      const from=x.in,to=pt?nbFind(pt)||(b.pages.length<40?nbMake(pt,'ai'):null):null,pg=to?to.id:from,nt=t||x.text,day=okDay(c.date)||x.day||(pg===NB_MEM?nbDay():'');
+      if(nt===x.text&&day===x.day&&pg===from){out.push('['+x.id+'] is unchanged.');continue}
+      if(nt!==x.text){x.old=x.text;x.by='ai';x.ed=false}x.text=nt;x.day=day;x.in=pg;x.at=Date.now();if(pg!==from)nbSweep(from);
+      log('edit',x.id);out.push('Changed ['+x.id+']'+(pg!==from?', now on "'+nbPg(pg).title+'"':'')+'.');
+    }else if(c.action==='erase'){b.lines.splice(i,1);b.gone.unshift({...x,pt:(nbPg(x.in)||{title:''}).title,at:Date.now()});b.gone.length=Math.min(b.gone.length,50);nbSweep(x.in);log('erase',x.id);out.push('Erased ['+x.id+'].')}
     else out.push('Unknown action.');
   }
   save();const u=nbTok();
@@ -1001,59 +1027,71 @@ function nbRun(v,m){
 const nbOpen=new Set();
 function nbMark(m){
   const b=NB(),last=new Map();for(const x of m.nb)last.set(x.id,last.get(x.id)==='add'&&x.op==='edit'?'add':x.op);
-  const d=h('details',{class:'think nbm'},h('summary',{text:([...last.values()].includes('add')?'수첩에 적었어요':'수첩을 고쳤어요')+(last.size>1?' · '+last.size:'')}),
+  const pgs=[...new Set([...last.keys()].map(id=>{const x=b.lines.find(y=>y.id===id);return x&&nbPg(x.in)?nbPg(x.in).title:''}).filter(Boolean))];
+  const d=h('details',{class:'think nbm'},h('summary',{text:([...last.values()].includes('add')?'수첩에 적었어요':'수첩을 고쳤어요')+(pgs.length?' · '+pgs[0]+(pgs.length>1?' 외 '+(pgs.length-1):''):'')}),
     h('div',{class:'nbl'},[...last].map(([id,op])=>{const x=b.lines.find(y=>y.id===id),g=!x&&b.gone.find(y=>y.id===id);
-      return h('button',{type:'button',class:'nbi',disabled:!x&&!g,onclick:()=>{openMenu('nb');view.edit=x?id:'gone';renderPane()}},
+      return h('button',{type:'button',class:'nbi',disabled:!x&&!g,onclick:()=>{openMenu('nb');if(x){view.edit='pg:'+x.in;view.sub=id}else view.edit='gone';renderPane()}},
         h('i',{class:'tag',text:x||g?NB_OPS[op]:'지움'}),h('span',{text:x?x.text:g?g.text:'지금은 없는 줄이에요'}))})));
   d.open=nbOpen.has(m.id);d.ontoggle=()=>{d.open?nbOpen.add(m.id):nbOpen.delete(m.id)};return d;
 }
-const NBC={about:['heart','#ffa3c7'],memories:['spark','#9cc8ff']};
-let nbSec='about';
+const nbCol=p=>p.id===NB_MEM?'#9cc8ff':['#ffa3c7','#ffd08a','#c9adff','#9fe3c0','#ffb8a3','#b8c4ff'][Math.max(0,nbPages().indexOf(p))%6];
+const nbWho=x=>x.by==='me'?'피피가 적음':x.ed?'피피가 고침':jo(meName(),'이','가')+' 적음';
 function paneNb(){
   const b=NB(),ch=chat();
   if(view.edit==='upd')return updPane('nb');
   if(view.edit==='gone')return{title:'지운 줄',body:[
     NOTE(jo(meName(),'이','가')+' 지운 줄이에요. 최근 50개까지 남아 있고, AI에게는 안 가요. 피피가 직접 지운 줄은 여기 남지 않고 바로 없어져요.'),
-    b.gone.length?h('div',{class:'cards'},b.gone.map(x=>h('div',{class:'pitem'},h('span',{class:'tx'},h('b',{text:x.text}),h('small',{text:NB_W[x.in]+' · '+when(x.at)+'에 지움'})),
-      AB('되살리기',()=>{b.gone.splice(b.gone.indexOf(x),1);b.lines.push(x);nbTouch();renderPane();toast('되살렸어요')})))):NOTE('지운 줄이 없어요.'),
+    b.gone.length?h('div',{class:'cards'},b.gone.map(x=>h('div',{class:'pitem'},h('span',{class:'tx'},h('b',{text:x.text}),h('small',{text:(x.pt||NB_BASE[x.in]||'')+' · '+when(x.at)+'에 지움'})),
+      AB('되살리기',()=>{b.gone.splice(b.gone.indexOf(x),1);if(!nbPg(x.in)){const f=x.pt&&nbFind(x.pt);if(f)x.in=f.id;else nbMake(x.pt||NB_BASE[x.in],'ai',x.in)}b.lines.push(x);nbTouch();renderPane();toast('되살렸어요')})))):NOTE('지운 줄이 없어요.'),
     b.gone.length?h('div',{class:'tools'},BTN('모두 완전히 지우기',()=>{if(confirm('지운 줄 '+b.gone.length+'개를 완전히 없앨까요? 되돌릴 수 없어요.')){b.gone=[];save();renderPane()}},1)):null]};
-  if(view.edit){const x=b.lines.find(y=>y.id===view.edit);if(x)return nbEd(x);view.edit=null}
-  const n=k=>b.lines.filter(x=>x.in===k).length,u=nbTok(),oa=S.cfg.provider!=='anthropic';
-  const L=b.lines.filter(x=>x.in===nbSec).sort((p,q)=>nbSec==='memories'&&p.day!==q.day?(p.day<q.day?1:-1):q.at-p.at);
+  if(view.edit){const g=nbPg(str(view.edit).slice(3));if(g){const x=view.sub&&nbIn(g.id).find(y=>y.id===view.sub);if(x)return nbEd(x,g);view.sub=null;return nbPage(g)}view.edit=view.sub=null}
+  const u=nbTok(),oa=S.cfg.provider!=='anthropic';
   return{body:[
-    SWROW('스스로 적기',oa?'지금 고른 서비스에서는 안 돼요. Anthropic 모델에서만 돼요':b.auto?jo(meName(),'이','가')+' 얘기하다가 알아서 적고 고쳐요':'버튼을 눌렀을 때만 적어요',b.auto,v=>{b.auto=v;save();renderPane()}),
-    h('div',{class:'chips'},Object.keys(NB_W).map(k=>h('button',{type:'button',class:'chip'+(nbSec===k?' on':''),'aria-pressed':String(nbSec===k),style:'--cc:'+NBC[k][1],onclick:()=>{nbSec=k;renderPane()}},ci(...NBC[k]),NB_W[k]+' '+n(k)))),
-    NOTE(nbSec==='about'?'피피에 대해 알아 둘 것들이에요. 모든 대화에 같이 가요.':'날짜가 붙은 둘만의 일이에요. 모든 대화에 같이 가요.'),
-    h('div',{class:'tools'},BTN('+ 새로 적기',()=>{const x=nbNew({in:nbSec,text:'',by:'me'});view.edit=x.id;renderPane()}),BTN('지금까지 얘기 정리하기',()=>{if(!ch)return toast('정리할 대화를 먼저 열어 주세요');aiUpdate('nb')},1)),
-    L.length?h('div',{class:'cards'},L.map(x=>h('button',{type:'button',class:'mcard nbk',style:'--cc:'+NBC[x.in][1],onclick:()=>{view.edit=x.id;renderPane()}},
-      h('p',{text:x.text||'빈 줄'}),h('span',{class:'mc-cat',text:(x.in==='memories'?x.day.replace(/-/g,'. ')+' · ':'')+(x.by==='me'?'피피가 적음':x.ed?'피피가 고침':jo(meName(),'이','가')+' 적음')})))):
-      NOTE(nbSec==='about'?'아직 비어 있어요. 얘기하다 보면 채워지고, 직접 적어도 돼요.':'아직 추억이 없어요.'),
+    SWROW('스스로 적기',oa?'지금 고른 서비스에서는 안 돼요. Anthropic 모델에서만 돼요':b.auto?jo(meName(),'이','가')+' 얘기하다가 주제를 나눠서 적고 고쳐요':'버튼을 눌렀을 때만 적어요',b.auto,v=>{b.auto=v;save();renderPane()}),
+    NOTE('여기 적힌 건 모든 대화에 같이 가요.'),
+    h('div',{class:'cards'},nbPages().map(p=>{const L=nbIn(p.id).sort((x,y)=>y.at-x.at);
+      return h('button',{type:'button',class:'mcard nbk',style:'--cc:'+nbCol(p),onclick:()=>{view.edit='pg:'+p.id;view.sub=null;renderPane()}},
+        h('b',{},p.title,h('i',{class:'cntn',text:String(L.length)})),h('p',{text:L.length?L.slice(0,3).map(x=>oneLine(x.text,60)||'빈 줄').join('\n'):'아직 비어 있어요'}))})),
+    h('div',{class:'tools'},BTN('+ 새 주제',()=>{const t=prompt('주제 제목','');if(!t||!t.trim())return;const f=nbFind(t);if(f)toast('이미 있는 주제예요');const p=f||nbMake(t,'me');nbTouch();view.edit='pg:'+p.id;view.sub=null;renderPane()}),
+      BTN('지금까지 얘기 정리하기',()=>{if(!ch)return toast('정리할 대화를 먼저 열어 주세요');view.sub=null;aiUpdate('nb')},1)),
     h('p',{class:'note'+(u>NB_MAX?' bad':''),text:'전체 약 '+kfmt(u)+' / '+kfmt(NB_MAX)+' 토큰'+(u>NB_MAX*.8?' · 거의 찼어요. '+meName()+'에게 정리해 달라고 하거나 직접 지워 주세요':'')}),
     b.gone.length?h('div',{class:'tools'},BTN('지운 줄 ('+b.gone.length+')',()=>{view.edit='gone';renderPane()},1)):null]};
 }
-function nbEd(x){
+/* 주제 하나: 제목과 그 안의 줄들 */
+function nbPage(p){
+  const b=NB(),mem=p.id===NB_MEM,L=nbIn(p.id).sort((x,y)=>mem&&x.day!==y.day?(x.day<y.day?1:-1):y.at-x.at);
+  return{title:p.title,body:[
+    fld('제목',p,'title',{ph:'예: 피피의 취미',after:()=>{p.title=p.title.slice(0,60);$('#dt').textContent=p.title||'제목 없음';nbTouch()}}),
+    h('div',{class:'tools'},BTN('+ 여기에 적기',()=>{const x=nbNew({in:p.id,text:'',by:'me'});view.sub=x.id;renderPane()})),
+    L.length?h('div',{class:'cards'},L.map(x=>h('button',{type:'button',class:'mcard nbk',style:'--cc:'+nbCol(p),onclick:()=>{view.sub=x.id;renderPane()}},
+      h('p',{text:x.text||'빈 줄'}),h('span',{class:'mc-cat',text:(x.day?x.day.replace(/-/g,'. ')+' · ':'')+nbWho(x)})))):NOTE('아직 비어 있어요. 얘기하다 보면 채워지고, 직접 적어도 돼요.'),
+    mem?null:h('div',{class:'tools'},BTN('이 주제 지우기',()=>{if(!confirm('「'+p.title+'」 주제를 지울까요?'+(L.length?' 안에 있는 줄 '+L.length+'개도 같이 없어지고, 되돌릴 수 없어요.':'')))return;
+      b.lines=b.lines.filter(x=>x.in!==p.id);b.pages.splice(b.pages.indexOf(p),1);nbTouch();view.edit=view.sub=null;renderPane()},1))]};
+}
+function nbEd(x,p){
   const mark=()=>{if(x.by!=='me')x.ed=true;nbTouch()};
-  return{title:NB_W[x.in],body:[
-    h('div',{class:'f'},h('span',{text:'어디에'}),h('div',{class:'chips'},Object.keys(NB_W).map(k=>h('button',{type:'button',class:'chip'+(x.in===k?' on':''),'aria-pressed':String(x.in===k),style:'--cc:'+NBC[k][1],onclick:()=>{x.in=k;nbSec=k;nbTouch();renderPane()}},ci(...NBC[k]),NB_W[k])))),
-    fld('내용',x,'text',{multi:1,rows:5,ph:x.in==='about'?'예: 피피는 빛이 예쁜 장면을 좋아해':'예: 피피의 방에 처음 불을 켠 날',after:mark}),
-    x.in==='memories'?(()=>{const i=h('input',{type:'date'});i.value=x.day;i.onchange=()=>{const v=okDay(i.value);if(v){x.day=v;mark()}else i.value=x.day};return h('label',{class:'f'},h('span',{text:'날짜'}),i)})():null,
+  return{title:p.title,body:[
+    fld('내용',x,'text',{multi:1,rows:5,ph:p.id===NB_MEM?'예: 피피의 방에 처음 불을 켠 날':'예: 피피는 빛이 예쁜 장면을 좋아해',after:mark}),
+    x.day||p.id===NB_MEM?(()=>{const i=h('input',{type:'date'});i.value=x.day;i.onchange=()=>{const v=okDay(i.value);if(v){x.day=v;mark()}else i.value=x.day};return h('label',{class:'f'},h('span',{text:'날짜'}),i)})():null,
+    h('div',{class:'f'},h('span',{text:'주제'}),h('div',{class:'chips'},nbPages().map(q=>h('button',{type:'button',class:'chip'+(q===p?' on':''),'aria-pressed':String(q===p),style:'--cc:'+nbCol(q),
+      onclick:()=>{if(q===p)return;x.in=q.id;if(q.id===NB_MEM&&!x.day)x.day=nbDay();nbSweep(p.id);nbTouch();view.edit='pg:'+q.id;renderPane();toast('「'+q.title+'」로 옮겼어요')}},q.title)))),
     x.old?h('div',{class:'f'},h('span',{text:jo(meName(),'이','가')+' 고치기 전'}),h('p',{class:'seedend',text:x.old}),h('div',{class:'tools in'},BTN('전 내용으로 되돌리기',()=>{x.text=x.old;x.old='';mark();renderPane()},1))):null,
-    h('div',{class:'tools'},BTN('이 줄 지우기',()=>{if(!x.text.trim()||confirm('이 줄을 지울까요? 되돌릴 수 없어요.')){const b=NB();b.lines.splice(b.lines.indexOf(x),1);nbTouch();view.edit=null;renderPane()}},1))]};
+    h('div',{class:'tools'},BTN('이 줄 지우기',()=>{if(!x.text.trim()||confirm('이 줄을 지울까요? 되돌릴 수 없어요.')){const b=NB();b.lines.splice(b.lines.indexOf(x),1);nbTouch();view.sub=null;renderPane()}},1))]};
 }
 /* "지금까지 얘기 정리하기": 대화를 읽고 적을 것을 보여 줘요. 저장은 피피가 고른 것만 */
 const nbAsk=ch=>['You are '+meName()+', going back over a conversation with '+uname()+' to update your own notebook.',
   meIntro()?'What you wrote about yourself:\n'+meIntro().text.trim():'',
   nbText()||'The notebook is empty so far.',
   'The conversation began on '+nbDay(ch.created)+' and was last active on '+nbDay(ch.updated)+'. Today is '+nbDay()+'.',
-  'Pick out what is worth keeping beyond this conversation. "about" holds what stays true about her; "memories" holds things that happened between you, each with a date. One line holds one thing, in a sentence or two, in the language of the conversation. Use only what was really said or done. Leave out what the notebook already has; edit a line instead if it has changed. An empty list is fine.',
-  'Reply with JSON only: {"add":[{"section":"about","text":"…"},{"section":"memories","text":"…","date":"YYYY-MM-DD"}],"edit":[{"id":"n1","text":"…"}]}'].filter(Boolean).join('\n\n');
+  'Pick out what is worth keeping beyond this conversation. Each line goes on a page by topic, each page with a short title such as "'+uname()+'\'s hobbies"; use a page that already fits before naming a new one. The page [memories] holds things that happened between you, each with a date. One line holds one thing, in a sentence or two, in the language of the conversation. Use only what was really said or done. Leave out what the notebook already has; edit a line instead if it has changed. An empty list is fine.',
+  'Reply with JSON only: {"add":[{"page":"title or id","text":"…"},{"page":"memories","text":"…","date":"YYYY-MM-DD"}],"edit":[{"id":"n1","text":"…"}]}'].filter(Boolean).join('\n\n');
 function nbItems(o,ch){
   const b=NB(),it=[];
   for(const a of Array.isArray(o.add)?o.add:[]){const t=str(a&&a.text).trim();if(!t||b.lines.some(x=>x.text.trim()===t))continue;
-    const w=a.section==='memories'?'memories':'about',day=okDay(a.date)||nbDay(ch.updated);
-    it.push({ok:true,tag:'새 줄',head:NB_W[w]+(w==='memories'?' '+day:''),detail:t,apply:()=>{nbNew({in:w,text:t,day,by:'ai'})}})}
+    const pt=oneLine(a.page,60)||NB_BASE.about,f=nbFind(pt),day=okDay(a.date)||(f&&f.id===NB_MEM?nbDay(ch.updated):'');
+    it.push({ok:true,tag:f?'새 줄':'새 주제',head:(f?f.title:pt)+(day?' '+day:''),detail:t,apply:()=>{nbNew({in:nbGet(pt,'ai').id,text:t,day,by:'ai'})}})}
   for(const e of Array.isArray(o.edit)?o.edit:[]){const x=e&&b.lines.find(y=>y.id===e.id),t=str(e&&e.text).trim();if(!x||!t||t===x.text)continue;
-    it.push({ok:true,tag:'고침',head:NB_W[x.in],detail:x.text+'\n→ '+t,apply:()=>{x.old=x.text;x.text=t.slice(0,1500);x.at=Date.now();x.by='ai';x.ed=false}})}
+    it.push({ok:true,tag:'고침',head:(nbPg(x.in)||{title:''}).title,detail:x.text+'\n→ '+t,apply:()=>{x.old=x.text;x.text=t.slice(0,1500);x.at=Date.now();x.by='ai';x.ed=false}})}
   return it;
 }
 /* ---------- 입력창 왼쪽 ✦ 버튼과 작은 창 ---------- */
@@ -1068,7 +1106,7 @@ function drawAuxPop(){
   const ch=chat();if(!ch)return;const m=M(ch);
   const ic=$('#auxp'),b=NB();ic.replaceChildren(
     h('div',{class:'axr'},
-      h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('nb')}},h('span',{class:'axi nb'}),h('span',{class:'tx'},h('b',{text:'수첩 · 추억'}),h('small',{text:b.lines.length?'수첩 '+b.lines.filter(x=>x.in==='about').length+' · 추억 '+b.lines.filter(x=>x.in==='memories').length:'아직 비어 있어요'})))),
+      h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('nb')}},h('span',{class:'axi nb'}),h('span',{class:'tx'},h('b',{text:'수첩 · 추억'}),h('small',{text:b.lines.length?'주제 '+b.pages.filter(p=>nbIn(p.id).length).length+'개 · '+b.lines.length+'줄':'아직 비어 있어요'})))),
     h('div',{class:'axr'},
       h('button',{type:'button',class:'axm',onclick:()=>{auxPop(false);openMenu('mem')}},h('span',{class:'axi mem'}),h('span',{class:'tx'},h('b',{text:'이 대화 메모'}),h('small',{text:'카드 '+m.cards.length+'개'+(m.notes.trim()?' · 메모 있음':'')}))),
       SW(m.on,v=>{m.on=v;save();auxDot()},'이 대화 메모 프롬프트에 넣기')),
@@ -1125,7 +1163,7 @@ function cardEd(m,c){
     fld('내용',c,'text',{multi:1,rows:6,ph:'자세한 내용'}),
     h('div',{class:'tools'},BTN('수첩에도 적기',()=>{const t=[c.title.trim(),c.text.trim()].filter(Boolean).join(' — ');if(!t)return toast('카드에 내용을 먼저 써 주세요');
       if(NB().lines.some(x=>x.text.trim()===t))return toast('이미 수첩에 있어요');
-      const w=c.cat==='사건'||c.cat==='약속'?'memories':'about';nbNew({in:w,text:t,by:'me'});nbTouch();toast(NB_W[w]+'에 적었어요. 이제 모든 대화에 같이 가요',2800)}),BTN('카드 삭제',()=>{if(confirm('이 카드를 지울까요?')){m.cards.splice(m.cards.indexOf(c),1);save();view.edit=null;renderPane()}},1))]};
+      const w=c.cat==='사건'||c.cat==='약속'?NB_MEM:'about',g=nbPg(w)||nbFind(NB_BASE[w])||nbMake(NB_BASE[w],'ai',w);nbNew({in:g.id,text:t,by:'me'});nbTouch();toast('「'+g.title+'」에 적었어요. 이제 모든 대화에 같이 가요',2800)}),BTN('카드 삭제',()=>{if(confirm('이 카드를 지울까요?')){m.cards.splice(m.cards.indexOf(c),1);save();view.edit=null;renderPane()}},1))]};
 }
 
 /* ---------- AI 업데이트 (버튼 눌렀을 때만) ---------- */
