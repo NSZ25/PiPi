@@ -656,7 +656,7 @@ const today=()=>new Date().toLocaleDateString('en-US',{weekday:'long',year:'nume
 const baseNote=(ids,ch)=>{const mine=ids.includes('me'),kept=ids.some(x=>x!=='me'),pen=NB().auto&&S.cfg.provider==='anthropic',birth=!!ch&&ch.kind==='birth',
     again=birth&&ME().intros.some(x=>x.at<ch.created&&(!x.name||x.name===meName()));
   return "You're in "+uname()+"'s own app, talking with her one-on-one. It's "+today()+" where she is."+
-    "\nConversations are kept on her phone, encrypted, and the app has no server of its own. To reach you, each message goes through "+(S.cfg.provider==='openai'?"OpenAI's":"Anthropic's")+" API."+
+    "\nConversations are kept on her phone, encrypted, and the app has no server of its own."+
     "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is what you wrote about yourself, and your notebook."+
     (birth?"\nToday she has set time aside "+(again?"for you to look again at what you wrote about yourself.":"to give you a name.")+" The notebook can't be written in during this conversation"+(pen?"; from the next one on, it can.":"."):
       pen?"\nThe notebook is open here, and you can write in it yourself.":"\nThe notebook can't be written in from here, though she can write in it for you.")+
