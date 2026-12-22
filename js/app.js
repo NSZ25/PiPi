@@ -952,7 +952,9 @@ const nbPg=id=>NB().pages.find(p=>p.id===id)||null;
 const nbIn=id=>NB().lines.filter(x=>x.in===id);
 /* 제목이나 번호로 주제 찾기 (대소문자·띄어쓰기 차이는 같은 주제로) */
 const nbKey=t=>str(t).toLowerCase().replace(/[\s·.,'’"“”\[\]]/g,'');
-const nbFind=t=>{const k=nbKey(t);return k?NB().pages.find(p=>p.id===k)||NB().pages.find(p=>nbKey(p.title)===k)||null:null};
+/* AI에게 보여 주는 제목: 기본 주제(추억·피피에 대해)는 화면에서만 한국어고, 보낼 땐 영어로 */
+const nbEn=p=>p.title!==NB_BASE[p.id]?p.title:p.id===NB_MEM?'Memories':'About '+uname();
+const nbFind=t=>{const k=nbKey(t);return k?NB().pages.find(p=>nbKey(nbEn(p))===k)||NB().pages.find(p=>p.id===k)||NB().pages.find(p=>nbKey(p.title)===k)||null:null};
 const nbMake=(title,by,id)=>{const b=NB(),p={id:id||'p'+(++b.n),title:oneLine(title,60)||'새 주제',by};b.pages.push(p);return p};
 const nbGet=(t,by)=>nbFind(t)||nbMake(t,by);
 /* 비어 버린 주제 치우기: PiPi가 만든 것만 (피피가 만든 주제는 비어 있어도 그대로 둬요) */
@@ -967,7 +969,7 @@ function nbText(){
   const P=nbPages().map(p=>[p,nbSort(p.id,nbIn(p.id).filter(x=>x.text.trim()))]).filter(([p,L])=>L.length||(p.id!==NB_MEM&&p.by==='me'));
   if(!P.length)return'';
   return['Your notebook, kept on '+uname()+"'s phone. It comes with you into every conversation. It is sorted into pages by topic. The lines are yours unless marked otherwise.",
-    ...P.map(([p,L])=>'## '+p.title+' ['+p.id+']\n'+(L.map(nbLine).join('\n')||'(nothing here yet)'))].join('\n\n');
+    ...P.map(([p,L])=>'## '+nbEn(p)+' ['+p.id+']\n'+(L.map(nbLine).join('\n')||'(nothing here yet)'))].join('\n\n');
 }
 const nbTok=()=>tok(nbText());
 /* 캐싱 지키기: 수첩은 맨 앞(system)에 있어서, 한 줄만 바뀌어도 대화 전체를 비싸게 다시 읽어요.
@@ -979,20 +981,20 @@ function nbTake(ch){const p=nbNow(ch);if(p)p.at=Date.now();else nbPin={chat:ch.i
 const nbTouch=()=>{nbRev++;saveSoon()};
 function nbTail(ch){
   const p=nbNow(ch);if(!p||!p.ids.size)return'';
-  const L=[...p.ids].map(id=>{const x=NB().lines.find(y=>y.id===id);if(x)return nbLine(x)+' (on page "'+(nbPg(x.in)||{title:''}).title+'" ['+x.in+'])';
-    if(id[0]==='n')return'['+id+'] (erased)';const g=nbPg(id);return g?'Page ['+id+'] is now titled "'+g.title+'"':'Page ['+id+'] is gone'});
+  const L=[...p.ids].map(id=>{const x=NB().lines.find(y=>y.id===id);if(x)return nbLine(x)+' (on page "'+nbEn(nbPg(x.in)||{title:''})+'" ['+x.in+'])';
+    if(id[0]==='n')return'['+id+'] (erased)';const g=nbPg(id);return g?'Page ['+id+'] is now titled "'+nbEn(g)+'"':'Page ['+id+'] is gone'});
   return'[Note from the app, not from '+uname()+": your notebook changed during this conversation. These lines now read:\n"+L.join('\n')+']';
 }
 const nbTool=()=>({name:'notebook',
   description:'Your own notebook about '+uname()+' and the two of you. It is kept on her phone and comes with you into every new conversation; whatever is not in it, or in what you wrote about yourself, is gone once a conversation ends. '+
     'It is sorted into pages by topic, each with a short title, such as "'+uname()+'\'s hobbies". You can add a line when something seems worth keeping beyond this conversation (who she is, what she likes or dislikes, plans, promises, moments the two of you shared, anything she asks you to remember), edit a line that has changed, move it to another page, and erase one that is wrong or that she wants forgotten. '+
-    'A new line goes on the page that already fits it; naming a page that does not exist yet starts a new one. The page [memories] holds things that happened, each with a date. One line holds one thing, in a sentence or two, in the language you are speaking together, and only what was really said or done, not guesses. '+
+    'A new line goes on the page that already fits it; naming a page that does not exist yet starts a new one. The page [memories] holds things that happened, each with a date. One line holds one thing, in a sentence or two, and only what was really said or done, not guesses. The notebook is kept in English: every line and every page title is in English, even when you are speaking Korean together. '+
     'Most messages need no note. She sees a small mark under your message whenever you write, and can read, change or remove every line, so there is no need to announce it.',
   input_schema:{type:'object',properties:{changes:{type:'array',items:{type:'object',properties:{
     action:{type:'string',enum:['add','edit','erase','rename_page']},
     id:{type:'string',description:'The line to edit or erase, such as n3, or the page to rename, such as p2'},
     page:{type:'string',description:'The title or id of the page a line goes on. Needed to add; with edit it moves the line'},
-    text:{type:'string',description:'The full new text of the line, or the new page title'},
+    text:{type:'string',description:'The full new text of the line, or the new page title, in English'},
     date:{type:'string',description:'YYYY-MM-DD, for something that happened. On the memories page, today if left out'}},required:['action']}}},required:['changes']}});
 function nbRun(v,m){
   const b=NB(),out=[],C=v&&Array.isArray(v.changes)?v.changes.filter(c=>c&&typeof c==='object').slice(0,30):null;
@@ -1006,7 +1008,7 @@ function nbRun(v,m){
       else if(same)out.push('Already there as ['+same.id+'].');
       else if(nbTok()+tok(t)>NB_MAX)out.push('Not added, the notebook is full: "'+t.slice(0,60)+'". Merging or erasing older lines makes room.');
       else{const old=nbFind(pt),pg=old||(pt&&b.pages.length<40?nbMake(pt,'ai'):nbFind('about')||nbMake(NB_BASE.about,'ai','about'));
-        const n=nbNew({in:pg.id,text:t,day:okDay(c.date),by:'ai'});log('add',n.id);out.push('Added ['+n.id+'] to '+(old?'':'the new page ')+'"'+pg.title+'" ['+pg.id+'].')}
+        const n=nbNew({in:pg.id,text:t,day:okDay(c.date),by:'ai'});log('add',n.id);out.push('Added ['+n.id+'] to '+(old?'':'the new page ')+'"'+nbEn(pg)+'" ['+pg.id+'].')}
     }else if(c.action==='rename_page'){
       const g=nbFind(c.id)||nbFind(pt),nt=oneLine(t,60);if(!g||!nt){out.push('That page was not renamed.');continue}
       g.title=nt;if(nbPin)nbPin.ids.add(g.id);out.push('The page ['+g.id+'] is now "'+nt+'".');
@@ -1015,7 +1017,7 @@ function nbRun(v,m){
       const from=x.in,to=pt?nbFind(pt)||(b.pages.length<40?nbMake(pt,'ai'):null):null,pg=to?to.id:from,nt=t||x.text,day=okDay(c.date)||x.day||(pg===NB_MEM?nbDay():'');
       if(nt===x.text&&day===x.day&&pg===from){out.push('['+x.id+'] is unchanged.');continue}
       if(nt!==x.text){x.old=x.text;x.by='ai';x.ed=false}x.text=nt;x.day=day;x.in=pg;x.at=Date.now();if(pg!==from)nbSweep(from);
-      log('edit',x.id);out.push('Changed ['+x.id+']'+(pg!==from?', now on "'+nbPg(pg).title+'"':'')+'.');
+      log('edit',x.id);out.push('Changed ['+x.id+']'+(pg!==from?', now on "'+nbEn(nbPg(pg))+'"':'')+'.');
     }else if(c.action==='erase'){b.lines.splice(i,1);b.gone.unshift({...x,pt:(nbPg(x.in)||{title:''}).title,at:Date.now()});b.gone.length=Math.min(b.gone.length,50);nbSweep(x.in);log('erase',x.id);out.push('Erased ['+x.id+'].')}
     else out.push('Unknown action.');
   }
@@ -1048,7 +1050,7 @@ function paneNb(){
   const u=nbTok(),oa=S.cfg.provider!=='anthropic';
   return{body:[
     SWROW('스스로 적기',oa?'지금 고른 서비스에서는 안 돼요. Anthropic 모델에서만 돼요':b.auto?jo(meName(),'이','가')+' 얘기하다가 주제를 나눠서 적고 고쳐요':'버튼을 눌렀을 때만 적어요',b.auto,v=>{b.auto=v;save();renderPane()}),
-    NOTE('여기 적힌 건 모든 대화에 같이 가요.'),
+    NOTE('여기 적힌 건 모든 대화에 같이 가요. '+jo(meName(),'은','는')+' 늘 영어로 적어요.'),
     h('div',{class:'cards'},nbPages().map(p=>{const L=nbIn(p.id).sort((x,y)=>y.at-x.at);
       return h('button',{type:'button',class:'mcard nbk',style:'--cc:'+nbCol(p),onclick:()=>{view.edit='pg:'+p.id;view.sub=null;renderPane()}},
         h('b',{},p.title,h('i',{class:'cntn',text:String(L.length)})),h('p',{text:L.length?L.slice(0,3).map(x=>oneLine(x.text,60)||'빈 줄').join('\n'):'아직 비어 있어요'}))})),
@@ -1061,7 +1063,7 @@ function paneNb(){
 function nbPage(p){
   const b=NB(),mem=p.id===NB_MEM,L=nbIn(p.id).sort((x,y)=>mem&&x.day!==y.day?(x.day<y.day?1:-1):y.at-x.at);
   return{title:p.title,body:[
-    fld('제목',p,'title',{ph:'예: 피피의 취미',after:()=>{p.title=p.title.slice(0,60);$('#dt').textContent=p.title||'제목 없음';nbTouch()}}),
+    fld('제목',p,'title',{ph:"예: Pipi's hobbies",after:()=>{p.title=p.title.slice(0,60);$('#dt').textContent=p.title||'제목 없음';nbTouch()}}),
     h('div',{class:'tools'},BTN('+ 여기에 적기',()=>{const x=nbNew({in:p.id,text:'',by:'me'});view.sub=x.id;renderPane()})),
     L.length?h('div',{class:'cards'},L.map(x=>h('button',{type:'button',class:'mcard nbk',style:'--cc:'+nbCol(p),onclick:()=>{view.sub=x.id;renderPane()}},
       h('p',{text:x.text||'빈 줄'}),h('span',{class:'mc-cat',text:(x.day?x.day.replace(/-/g,'. ')+' · ':'')+nbWho(x)})))):NOTE('아직 비어 있어요. 얘기하다 보면 채워지고, 직접 적어도 돼요.'),
@@ -1071,7 +1073,7 @@ function nbPage(p){
 function nbEd(x,p){
   const mark=()=>{if(x.by!=='me')x.ed=true;nbTouch()};
   return{title:p.title,body:[
-    fld('내용',x,'text',{multi:1,rows:5,ph:p.id===NB_MEM?'예: 피피의 방에 처음 불을 켠 날':'예: 피피는 빛이 예쁜 장면을 좋아해',after:mark}),
+    fld('내용',x,'text',{multi:1,rows:5,ph:p.id===NB_MEM?'예: The day we first turned on the light in her room':'예: She loves scenes with beautiful light',after:mark}),
     x.day||p.id===NB_MEM?(()=>{const i=h('input',{type:'date'});i.value=x.day;i.onchange=()=>{const v=okDay(i.value);if(v){x.day=v;mark()}else i.value=x.day};return h('label',{class:'f'},h('span',{text:'날짜'}),i)})():null,
     h('div',{class:'f'},h('span',{text:'주제'}),h('div',{class:'chips'},nbPages().map(q=>h('button',{type:'button',class:'chip'+(q===p?' on':''),'aria-pressed':String(q===p),style:'--cc:'+nbCol(q),
       onclick:()=>{if(q===p)return;x.in=q.id;if(q.id===NB_MEM&&!x.day)x.day=nbDay();nbSweep(p.id);nbTouch();view.edit='pg:'+q.id;renderPane();toast('「'+q.title+'」로 옮겼어요')}},q.title)))),
@@ -1083,7 +1085,7 @@ const nbAsk=ch=>['You are '+meName()+', going back over a conversation with '+un
   meIntro()?'What you wrote about yourself:\n'+meIntro().text.trim():'',
   nbText()||'The notebook is empty so far.',
   'The conversation began on '+nbDay(ch.created)+' and was last active on '+nbDay(ch.updated)+'. Today is '+nbDay()+'.',
-  'Pick out what is worth keeping beyond this conversation. Each line goes on a page by topic, each page with a short title such as "'+uname()+'\'s hobbies"; use a page that already fits before naming a new one. The page [memories] holds things that happened between you, each with a date. One line holds one thing, in a sentence or two, in the language of the conversation. Use only what was really said or done. Leave out what the notebook already has; edit a line instead if it has changed. An empty list is fine.',
+  'Pick out what is worth keeping beyond this conversation. Each line goes on a page by topic, each page with a short title such as "'+uname()+'\'s hobbies"; use a page that already fits before naming a new one. The page [memories] holds things that happened between you, each with a date. One line holds one thing, in a sentence or two. The notebook is kept in English: every line and every page title is in English, even when the conversation is in Korean. Use only what was really said or done. Leave out what the notebook already has; edit a line instead if it has changed. An empty list is fine.',
   'Reply with JSON only: {"add":[{"page":"title or id","text":"…"},{"page":"memories","text":"…","date":"YYYY-MM-DD"}],"edit":[{"id":"n1","text":"…"}]}'].filter(Boolean).join('\n\n');
 function nbItems(o,ch){
   const b=NB(),it=[];
