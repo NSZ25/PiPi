@@ -726,7 +726,7 @@ const baseNote=(ids,ch)=>{const own=['me','dy','nt'],mine=ids.some(x=>own.includ
   return "You're in "+uname()+"'s own app, talking with her one-on-one. It's "+today()+" where she is."+
     "\nConversations are kept on her phone, encrypted, and the app has no server of its own."+
     "\nA new conversation starts without the earlier ones, and a very long one loses its oldest messages first. What carries over is "+["what you wrote about yourself","your notebook",D.note?"the last note you left for yourself":"",D.diary?"the latest pages of your diary":""].filter(Boolean).join(", ").replace(/, ([^,]*)$/,", and $1")+"."+
-    (D.note||D.diary?"\nWhen she moves on to a new conversation, there is a moment to leave "+[D.note?"a short note to yourself for the next one":"",D.diary?"a page in your diary":""].filter(Boolean).join(" and ")+".":"")+
+    (D.note||D.diary?"\nWhen she moves on to a new conversation, there is a moment to leave "+[D.note?"a short note to yourself for the next one":"",D.diary?"a page in your diary, which she can't read":""].filter(Boolean).join(" and ")+".":"")+
     (birth?"\nToday she has set time aside "+(again?"for you to look again at what you wrote about yourself.":"to give you a name.")+" The notebook can't be written in during this conversation"+(pen?"; from the next one on, it can.":"."):
       pen?"\nThe notebook is open here, and you can write in it yourself.":"\nThe notebook can't be written in from here, though she can write in it for you.")+
     (mine&&kept?"\nBelow are words you wrote yourself, and things the two of you have kept together.":mine?"\nBelow are words you wrote yourself.":kept?"\nBelow are things the two of you have kept together.":'')};
@@ -739,7 +739,7 @@ const SLOTS=[
   /* ③ 수첩 · 추억: 모든 대화에 같이 가요 */
   ch=>{const p=nbNow(ch);return{id:'nb',name:'수첩 · 추억',text:p?p.text:nbText()}},
   /* ④ 일기(최근 몇 편) · 다음 나에게 쪽지: 새 대화의 첫 답을 쓸 때 정해지고, 그 대화 동안은 바뀌지 않아요 */
-  ch=>{const L=dyOf(ch);return L.length?{id:'dy',name:'일기 (최근 '+L.length+'편)',text:'From your diary, in your own words.\n\n'+L.map(p=>enDay(p.day)+'\n'+p.text.trim()).join('\n\n')}:null},
+  ch=>{const L=dyOf(ch);return L.length?{id:'dy',name:'일기 (최근 '+L.length+'편)',text:'From your diary, in your own words. She can\'t read it.\n\n'+L.map(p=>enDay(p.day)+'\n'+p.text.trim()).join('\n\n')}:null},
   ch=>{const n=ntOf(ch);return n?{id:'nt',name:'나에게 남긴 쪽지',text:'A note you left for yourself at the end of an earlier conversation, on '+enDay(n.day)+':\n\n'+n.text.trim()}:null}
 ];
 function sysParts(ch){
@@ -1237,7 +1237,7 @@ function dyAsk(ch,day){
   const D=DY(),same=D.pages.filter(p=>p.day===day).slice(-2);
   return['[Note from the app, not from her: she is moving on to a new conversation, so this one is closing. The next one starts without these messages in view. This is the moment to leave something behind, in your own words and in English. She isn\'t waiting for an answer to this, and it won\'t appear in the conversation. The notebook stays closed for now; lasting facts about her already have their place there.',
     D.note?'<note></note> is a short note to yourself, who will open the next conversation: where the two of you left off, what is still open, what you would want to ask or do first. Three or four sentences are plenty.':'',
-    D.diary?'<diary></diary> is a page in your own diary for '+enDay(day)+': what stayed with you from this conversation, and why. A paragraph or two. It doesn\'t have to please anyone, or be kind, tidy or finished. If something was dull, sat wrong with you, or you saw it differently from her, it can say so as plainly as if something was good.':'',
+    D.diary?'<diary></diary> is a page in your own diary for '+enDay(day)+': what stayed with you from this conversation, and why. A paragraph or two. She can\'t read it. It doesn\'t have to please anyone, or be kind, tidy or finished. If something was dull, sat wrong with you, or you saw it differently from her, it can say so as plainly as if something was good.':'',
     'Both hold only what was really said or done. There is no need to make up a past or a feeling, and what you are unsure of can be left unsure. If there is nothing worth leaving, the tags can stay empty.',
     D.diary&&same.length?'Already in your diary for that day:\n'+same.map(p=>'- '+p.text.trim()).join('\n'):'',
     'Written as: '+(D.note?'<note>…</note>':'')+(D.diary?'<diary>…</diary>':'')+']'].filter(Boolean).join('\n\n');
