@@ -1209,3 +1209,13 @@ i.chip{cursor:default;font-size:12px;padding:2px 9px;--cc:var(--rl-pos)}
 .ex{margin:-2px 20px 10px;font-size:13px;opacity:.85}.ex summary{cursor:pointer;opacity:.8}.ex p{white-space:pre-wrap;line-height:1.6;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08)}
 .seedend{white-space:pre-wrap;line-height:1.6;margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px}
 .birth{padding:10px 0 4px;text-align:center}.birth .tools{padding:4px 0}.birth p{margin:4px 0 0;font-size:13px;opacity:.8}
+/* ---------- 수첩 · 추억 ---------- */
+.axi.nb{background:linear-gradient(140deg,var(--pt2,#c6b2ff),var(--pt3,#ffc3dc))}
+/* 말풍선 밖 배경 위에 바로 놓여서, 밝은 테마에서도 읽히게 어두운 유리 판을 깔아요 */
+.nbm{margin:6px 0 0;width:fit-content;max-width:100%;padding:4px 13px;border-radius:16px;background:rgba(45,32,78,.56);color:#fff}
+.nbm summary,.nbm .nbi{color:#fff;text-shadow:none}.nbm[open]{padding-bottom:8px}
+.nbl{display:flex;flex-direction:column;gap:2px;margin-top:4px;padding-left:9px;border-left:2px solid color-mix(in srgb,var(--pt2) 70%,transparent)}
+.nbi{display:flex;align-items:baseline;gap:8px;min-height:36px;border:0;background:none;color:var(--ink-2);font:inherit;font-size:13.5px;line-height:1.5;text-align:left;padding:6px 4px;border-radius:10px;cursor:pointer}
+.nbi:disabled{opacity:.55;cursor:default}.nbi .tag{flex:none;margin:0}.nbi span{min-width:0;overflow-wrap:anywhere}
+.mcard.nbk p{color:inherit;font-size:14.5px;line-height:1.55;-webkit-line-clamp:5;overflow-wrap:anywhere}
+.f .tools.in{padding:6px 0 0}
