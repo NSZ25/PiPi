@@ -289,6 +289,8 @@ function norm(d){
   return o;
 }
 /* API 설정: 서비스마다 모델을 따로 기억하고, 직접 입력 서버는 여러 개 저장해요 */
+/* 보낼 수 있는 곳: index.html CSP의 connect-src와 똑같이 맞춰요. '직접 입력' 서버는 막아 둬서 화면에서도 숨겨요 */
+const PROV=['anthropic','openai'];
 function fixCfg(c){
   const models={anthropic:MODELS.anthropic,openai:MODELS.openai,...(c.models||{})};
   if(!c.models&&c.model&&c.provider in models&&c.provider!=='custom')models[c.provider]=c.model;
@@ -296,7 +298,7 @@ function fixCfg(c){
   if(!servers.length)servers=[{id:uid(),name:'서버 1',base:str(c.base),key:str((c.keys||{}).custom),model:c.provider==='custom'?str(c.model):''}];
   const server=servers.some(x=>x.id===c.server)?c.server:servers[0].id;
   const lists={};for(const k in c.lists||{})if(Array.isArray(c.lists[k]))lists[k]=c.lists[k].filter(x=>typeof x==='string').slice(0,400);
-  return{provider:c.provider in MODELS?c.provider:'anthropic',keys:{anthropic:str((c.keys||{}).anthropic),openai:str((c.keys||{}).openai)},
+  return{provider:PROV.includes(c.provider)?c.provider:'anthropic',keys:{anthropic:str((c.keys||{}).anthropic),openai:str((c.keys||{}).openai)},
     models,servers,server,lists,cache:c.cache!==false,effort:EFF.some(e=>e[0]===c.effort)?c.effort:'medium',think:!!c.think};
 }
 /* 생각 깊이 (Claude effort): 낮음 → 최대. Opus 5.5 기본은 중간 */
@@ -2047,7 +2049,7 @@ function paneApi(){
   ];
   const st=apiChk&&(apiChk.busy?'확인하는 중…':apiChk.t);
   return{body:[
-    h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},Object.keys(MODELS).map(p=>h('button',{type:'button','aria-pressed':String(pv===p),text:names[p],
+    h('div',{class:'f'},h('span',{text:'서비스'}),h('div',{class:'seg'},PROV.map(p=>h('button',{type:'button','aria-pressed':String(pv===p),text:names[p],
       onclick:()=>{c.provider=p;apiChk=null;mfilter='';save();sub();renderPane()}})))),
     srvBox,
     h('div',{class:'f'},h('span',{text:'API 키'}),h('div',{class:'kr'},key,eye)),
@@ -2064,7 +2066,7 @@ function paneApi(){
     SEC('길이'),
     SL('맥스 컨텍스트',()=>preset().ctx,v=>{preset().ctx=v},{list:CTX,fmt:kfmt,hint:'AI가 한 번에 보는 최대 길이예요. 넘치면 오래된 대화부터 빠져요.'}),
     SL('응답 길이',()=>preset().max,v=>{preset().max=v},{list:RESP,fmt:kfmt,hint:'AI 답 하나의 최대 길이예요.'}),
-    NOTE('키, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요.')]};
+    NOTE('키, 설정, 대화는 비밀번호로 암호화되어 이 기기의 브라우저에만 저장되고, 요청은 선택한 서비스로만 전송돼요. 이 앱은 Anthropic과 OpenAI 말고 다른 곳에는 보낼 수 없게 브라우저 규칙으로 막혀 있어요.')]};
 }
 
 /* ---------- 설정: 잠금 · 비밀번호 · 백업 ---------- */

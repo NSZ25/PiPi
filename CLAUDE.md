@@ -33,4 +33,5 @@ PiPi는 롤플 앱이 아니라 **피피만의 AI와 대화하는 앱**이다. �
 - 보안 때문에 CSP는 **딱 두 파일만** 불러오게 허용한다: `https://nsz25.github.io/PiPi/js/app.js`, `https://nsz25.github.io/PiPi/css/style.css`. `'self'`(같은 주소 전체 허용)는 쓰지 않는다.
 - 나중에 파일을 더 나누면, **새로 생긴 그 파일 주소만** CSP에 하나씩 추가한다. 폴더 전체나 `'self'`로 넓히지 않는다.
 - 새 CSS/JS 파일을 추가하면 `build.py`도 같이 고친다: 합치기에 포함시키고, 합친 파일의 CSP는 원래대로(`script-src 'unsafe-inline'; style-src 'unsafe-inline';`) 돌아가게.
+- 데이터를 보낼 수 있는 곳(`connect-src`)은 `https://api.anthropic.com`과 `https://api.openai.com` 두 곳뿐이다. `https:` 전체로 넓히지 않는다. 다른 서비스를 추가하려면 먼저 피피에게 물어보고, 그 주소 하나만 넣은 뒤 js/app.js의 `PROV`도 같이 맞춘다.
 - 앱 주소(`nsz25.github.io/PiPi/`, 대소문자 그대로)가 바뀌면 CSP 주소도 같이 바꾼다. 안 바꾸면 앱이 하얀 화면이 된다.
