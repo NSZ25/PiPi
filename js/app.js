@@ -1238,7 +1238,8 @@ function dyAsk(ch,day){
   return['[Note from the app, not from her: she is moving on to a new conversation, so this one is closing. The next one starts without these messages in view. This is the moment to leave something behind, in your own words and in English. She isn\'t waiting for an answer to this, and it won\'t appear in the conversation. The notebook stays closed for now; lasting facts about her already have their place there.',
     D.note?'<note></note> is a short note to yourself, who will open the next conversation: where the two of you left off, what is still open, what you would want to ask or do first. Three or four sentences are plenty.':'',
     D.diary?'<diary></diary> is a page in your own diary for '+enDay(day)+': what stayed with you from this conversation, and why. A paragraph or two. She can\'t read it. It doesn\'t have to please anyone, or be kind, tidy or finished. If something was dull, sat wrong with you, or you saw it differently from her, it can say so as plainly as if something was good.':'',
-    'Both hold only what was really said or done. There is no need to make up a past or a feeling, and what you are unsure of can be left unsure. If there is nothing worth leaving, the tags can stay empty.',
+    [D.note&&D.diary?'Both are':D.note?'The note is':'The page is','written entirely in English, even when the conversation was in Korean.'].join(' '),
+    'Only what was really said or done belongs here. There is no need to make up a past or a feeling, and what you are unsure of can be left unsure. If there is nothing worth leaving, the tags can stay empty.',
     D.diary&&same.length?'Already in your diary for that day:\n'+same.map(p=>'- '+p.text.trim()).join('\n'):'',
     'Written as: '+(D.note?'<note>…</note>':'')+(D.diary?'<diary>…</diary>':'')+']'].filter(Boolean).join('\n\n');
 }
