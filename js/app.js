@@ -8,8 +8,9 @@ const THEMES=[
   {id:'dream',name:'한여름 밤의 꿈',au:'셰익스피어',desc:'사랑은 눈으로 보지 않고 마음으로 본다.',meta:'#8a63a3'},
   {id:'heights',name:'폭풍의 언덕',au:'에밀리 브론테',desc:'그의 영혼과 내 영혼이 무엇으로 만들어졌든, 둘은 같다.',meta:'#1c434a'},
   {id:'bead',name:'유리알 유희',au:'헤르만 헤세',desc:'모든 시작에는 마법이 깃들어 있다.',meta:'#c9b7ee'}];
-/* 질감은 털 하나뿐이에요 (유리·푸딩은 없앴어요). 예전에 다른 질감을 골라 둔 데이터도 털로 열려요 */
-const normUi=()=>({tex:'felt'});
+/* 질감: 하나만 골라요. 털이 기본이에요. 없어진 질감(유리·푸딩)을 골라 둔 데이터도 털로 열려요 */
+const TEX=[{id:'felt',name:'털',desc:'보송보송 펠트'},{id:'case',name:'사건 파일',desc:'낡은 종이와 도장'}];
+const normUi=u=>({tex:u&&TEX.some(x=>x.id===u.tex)?u.tex:'felt'});
 /* 테마 추가: 위 목록에 한 줄 + CSS에 .scene-아이디 { background: ... } 하나 */
 /* 없어진 테마를 쓰던 데이터는 비슷한 테마로 옮겨요 */
 /* 예전 테마 이름 → 지금 테마 (저장된 설정이 깨지지 않게) */
@@ -262,7 +263,7 @@ function fixMsg(m){const sw=Array.isArray(m.sw)&&m.sw.length?m.sw.map(str):[''];
   if(Array.isArray(m.nb)){const a=m.nb.filter(x=>x&&NB_OPS[x.op]&&str(x.id)).map(x=>({op:x.op,id:x.id}));if(a.length)o.nb=a}return o}
 function fixChat(c){return{id:c.id||uid(),charId:c.charId||null,title:str(c.title)||'대화',created:+c.created||Date.now(),updated:+c.updated||Date.now(),msgs:Array.isArray(c.msgs)?c.msgs.filter(Boolean).map(fixMsg):[],mem:fixMem(c.mem),pl:fixPl(c.pl),fav:+c.fav||0,...(c.kind==='birth'?{kind:'birth',askAt:Number.isFinite(c.askAt)?c.askAt:-1}:{})}}
 function keepLook(o,d){
-  o.theme=normTheme(d.theme||o.theme);o.ui=normUi();
+  o.theme=normTheme(d.theme||o.theme);o.ui=normUi(d.ui);
   o.font=Math.min(Math.max(+d.font||16,13),20);o.css=str(d.css);
 }
 /* 이름 받는 날은 일반 대화 목록에 안 나와요. bd: 진행 중인 날의 번호, bdOn: 그 화면을 열어 둔 채 나갔는지,
@@ -425,14 +426,17 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- 테마 ---------- */
+function readUi(){try{return normUi(JSON.parse(ls.get('ui')||'{}'))}catch(e){return normUi()}}
 function applyTheme(){
   let t=THEMES.find(x=>x.id===(S?S.theme:normTheme(ls.get('theme'))))||THEMES[0];
   const R=document.documentElement;
   R.dataset.theme=t.id;R.classList.add('felt');
+  /* 사건 파일은 털의 뼈대 위에 재료만 갈아 끼워요 */
+  const tex=(S?S.ui:readUi()).tex;R.classList.toggle('case',tex==='case');
   document.body.style.setProperty('--fs',(S?S.font:16)+'px');
   const bg=$('#bg');bg.className='scene scene-'+t.id;
   $('#ucss').textContent=S?S.css:'';
-  document.querySelector('meta[name=theme-color]').content=t.meta;
+  document.querySelector('meta[name=theme-color]').content=tex==='case'?'#a98050':t.meta;
   if(S){ls.set('theme',S.theme);ls.set('ui',JSON.stringify(S.ui))}
 }
 
@@ -917,6 +921,11 @@ function heartSVG(a){
   return '<svg viewBox="0 0 24 24" aria-hidden="true">'+g+'</svg>';
 }
 const hIco=a=>{const e=h('span',{class:'hic'});e.innerHTML=heartSVG(a);return e};
+/* 질감 버튼 그림 */
+const TEXI={
+  felt:'<svg viewBox="0 0 40 40"><circle cx="19" cy="20" r="12" fill="#e98aa8" stroke="#c96788" stroke-width="1.2"/><path d="M9 15.5q10 3 19-6M7.6 21q12 2 22.6-8.5M9.5 27q11-1 20-10.5M14 31q8-3 15.5-9" stroke="#ffc2d3" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M29.5 27q4 3 3 7.5" stroke="#c96788" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+  case:'<svg viewBox="0 0 40 40"><path d="M4 12.500h11l3 3.500h18v18H4z" fill="#c1935a" stroke="#6b431a" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 8h22v22H9z" fill="#f4ecda" stroke="#8a6b42" stroke-width="1" transform="rotate(-4 20 19)"/><path d="M13 13.500h13M13 17h10" stroke="#5a4a3a" stroke-width="1.2"/><path d="M4 21h32v13H4z" fill="#d2a66c" stroke="#6b431a" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 25.300l16-1.600v5.500l-16 1.600z" fill="none" stroke="#a3281b" stroke-width="1.5"/></svg>'
+};
 const CATS=[{k:'사건',e:'book',c:'#9cc8ff'},{k:'약속',e:'promise',c:'#ffd08a'},{k:'비밀',e:'secret',c:'#c9adff'},{k:'감정',e:'heart',c:'#ffa3c7'},{k:'정보',e:'pin',c:'#9fe3c0'},{k:'기타',e:'spark',c:'#dcdcea'}];
 const catOf=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const PASTEL=['#ffc6dd','#ffd6b8','#fff0a8','#c9f0c2','#bfe6ff','#d6c8ff','#f3c6ff','#e6e6ef'];
@@ -2303,6 +2312,9 @@ function paneTheme(){
   css.oninput=()=>{S.css=css.value;applyTheme();saveSoon()};
   return{body:[
     h('p',{class:'sec',text:'배경 테마'}),car.el,
+    h('p',{class:'sec',text:'질감'}),
+    h('div',{class:'texs',role:'group','aria-label':'질감'},TEX.map(x=>{const s=h('span',{class:'txs','aria-hidden':'true'});s.innerHTML=TEXI[x.id];
+      return h('button',{type:'button',class:'texb','aria-pressed':String(S.ui.tex===x.id),onclick:()=>{if(S.ui.tex===x.id)return;S.ui.tex=x.id;applyTheme();save();renderPane()}},s,x.name,h('small',{text:x.desc}))})),
     h('p',{class:'note',text:'빛은 테마마다 따로 들어 있어요. 아이폰 설정의 "동작 줄이기"를 켜 두면 빛이 움직이지 않아요.'}),
     h('p',{class:'sec',text:'롤플 글 표시'}),
     h('p',{class:'note',text:'AI 답변 속 "대사"는 테마 강조색, *행동*은 흐린 기울임, \'속마음\'(작은따옴표)은 보랏빛 띠로 보여요. AI가 속마음을 작은따옴표로 쓰게 하려면 프롬프트에 한 줄 적어 주세요.'}),
