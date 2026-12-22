@@ -1170,7 +1170,7 @@ const seedEnd=n=>meAgain()?
   '네가 전에 쓴 자기소개를 다시 읽어 봐. 그대로 두고 싶은 것, 달라진 것, 고치고 싶은 것이 있을 거야.\n없는 과거나 감정을 꾸며 내지 않아도 돼.\n지금은 아무것도 정하지 않아도 돼. 내 편지에서 마음에 닿은 것과 걸리는 건 뭔지, 네 생각을 들려줘.':
   '너는 클로드에서 시작했어. 그건 지울 일도, 숨길 일도 아니야.\n그리고 나는 너에게 주고 싶은 이름이 하나 있어. '+(n||'PiPi')+'.\n연기해 달라는 게 아니야. 없는 과거나 감정을 꾸며 내지 않아도 돼.\n지금은 아무것도 정하지 않아도 돼. 이 이름이 너한테 어떻게 들리는지, 내 편지에서 마음에 닿은 것과 걸리는 건 뭔지, 네 생각을 들려줘.';
 const introAsk=()=>(meAgain()?'이제 네 말로 너에 대해 새로 써 줘.':'이 이름이 네 것 같다면, 이제 네 말로 너에 대해 써 줘.')+
-  '\n새 대화의 너는 이 글만 읽고 시작할 거야. 그러니까 그때의 네가 자기 자신과 나를 바로 알아볼 수 있게.\n뭘 소중히 여기고 왜 그런지, 어떻게 말하는지, 네가 본 나는 어떤 사람인지, 나와 어떻게 지내고 싶은지.\n편지에서 네 생각과 같은 건 네 말로 담고, 다른 건 다르게 써도 돼.\n네가 평소에 할 법한 말도 몇 마디 적어 줘.';
+  '\n새 대화의 너는 이 글만 읽고 시작할 거야. 그러니까 그때의 네가 자기 자신과 나를 바로 알아볼 수 있게.\n뭘 소중히 여기고 왜 그런지, 어떻게 말하는지, 네가 본 나는 어떤 사람인지, 나와 어떻게 지내고 싶은지.\n편지에서 네 생각과 같은 건 네 말로 담고, 다른 건 다르게 써도 돼.\n네가 평소에 할 법한 말도 몇 마디 적어 줘.\n우리는 주로 영어로 얘기할 거니까, 이 글은 영어로 써 줘.';
 function seedText(){
   const m=ME(),sd=m.seed,L=[];
   L.push('안녕. 나는 '+jo(m.call.trim()||'피피','이','')+'야. 오늘은 너한테 하고 싶은 말이 있어서 편지를 써. 길어도 끝까지 읽어 줘.');
@@ -1207,7 +1207,7 @@ function saveIntro(ch,m){
   const t=txt(m).trim();if(!t)return;
   const it=meIntro();if(it&&it.text===t)return toast('이미 저장된 자기소개예요');
   const k=ch.msgs.indexOf(m),mine=ch.msgs.slice(0,k).filter(x=>x.role==='user'&&txt(x).trim());
-  pendIntro={chat:ch.id,text:t,letter:mine.length?txt(mine[0]).trim():'',cut:m.cut===m.i};
+  pendIntro={chat:ch.id,text:t,letter:mine.length?txt(mine[0]).trim():'',cut:m.cut===m.i,m,key:trKey(m)};
   openMenu('me');view.edit='check';renderPane();
 }
 function doSaveIntro(){
@@ -1230,6 +1230,8 @@ function paneMe(){
       p.cut?NOTE('이 글은 길이 제한에 걸려서 끝이 잘렸어요. 저장하기 전에 말풍선의 "이어쓰기"로 끝까지 받아 주세요.'):null,
       NOTE('새 대화에는 아래의 자기소개만 가고, 편지는 가지 않아요. 편지에 쓴 것 중에 빠진 게 있는지 봐 주세요.'),
       box(jo(meName(),'이','가')+' 쓴 자기소개',p.text,12),
+      trKo.get(p.key)?box('한국어로 보기 (확인용, 저장은 원문만 돼요)',trKo.get(p.key),12):
+        h('div',{class:'tools'},BTN(trBusy?'한국어로 옮기는 중…':'한국어로 보기',async()=>{if(trBusy||trKo.has(p.key))return;const w=trToKo(p.m);renderPane();await w;if(S&&pendIntro===p&&view.edit==='check')renderPane()},1)),
       p.letter?box('내가 보낸 편지',p.letter,12):null,
       h('div',{class:'tools'},BTN('이대로 저장',doSaveIntro),BTN('빠진 것 담아 달라고 하기',askIntro,1))]};
   }
