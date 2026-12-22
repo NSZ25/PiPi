@@ -211,10 +211,10 @@ const SAMP={
 const CTX=[1000,2000,4000,8000,12000,16000,24000,32000,48000,64000,80000,100000];
 const RESP=[128,256,384,512,768,1024,1536,2048,3072,4096,6144,8192,12288,16384,32000,64000];
 const num=(x,d,lo,hi)=>{x=x===''||x==null?NaN:+x;return Number.isFinite(x)?Math.min(Math.max(x,lo),hi):d};
-/* 나의 AI: 이름 + AI가 직접 쓴 자기소개(쓸 때마다 새 판으로 쌓여요, 맨 끝이 지금 것) + 이름 받는 날 씨앗 */
+/* 나의 AI: 이름 + AI가 직접 쓴 자기소개(쓸 때마다 새 판으로 쌓여요, 맨 끝이 지금 것) + 이름 받는 날 편지(seed) */
 const fixIntro=x=>({text:str(x&&x.text),at:+(x&&x.at)||Date.now(),chat:str(x&&x.chat)});
 function fixMe(m){m=m||{};const sd=m.seed||{};
-  return{name:str(m.name).slice(0,40),intros:Array.isArray(m.intros)?m.intros.filter(x=>x&&str(x.text).trim()).map(fixIntro):[],
+  return{name:str(m.name).slice(0,40),call:str(m.call).slice(0,40),intros:Array.isArray(m.intros)?m.intros.filter(x=>x&&str(x.text).trim()).map(fixIntro):[],
     seed:{me:str(sd.me),look:str(sd.look),care:str(sd.care),dos:str(sd.dos||sd.asks),moods:str(sd.moods),talk:str(sd.talk)}}}
 const ME=()=>S.me||(S.me=fixMe());
 const meName=()=>ME().name.trim()||'AI';
@@ -322,7 +322,8 @@ const charOf=ch=>ch&&ch.charId&&S.chars.find(c=>c.id===ch.charId)||null;
 const preset=()=>S.presets.find(p=>p.id===S.preset)||S.presets[0];
 const persona=()=>S.personas.find(p=>p.id===S.persona)||S.personas[0];
 const txt=m=>m.sw[m.i]??'';
-const uname=()=>'Pipi';
+/* 나를 부르는 이름: 나의 AI에서 정한 이름. 상황 쪽지·번역·메모·편지에 전부 이 이름이 들어가요 */
+const uname=()=>(S&&ME().call.trim())||'Pipi';
 const mac=(t,c)=>t.replace(/\{\{char\}\}|<BOT>/gi,c?c.name:'AI').replace(/\{\{user\}\}|<USER>/gi,uname());
 const apiOk=()=>K()&&MDL()&&(S.cfg.provider!=='custom'||BASE());
 
@@ -624,7 +625,7 @@ const kfmt=n=>Math.round(n).toLocaleString('en-US');
 const today=()=>new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 /* 아래에 실제로 붙는 칸만 사실대로 말해요 */
 const baseNote=ids=>{const mine=ids.includes('me'),kept=ids.some(x=>x!=='me');
-  return "You're in Pipi's own app, talking with her one-on-one. It's "+today()+" where she is."+
+  return "You're in "+uname()+"'s own app, talking with her one-on-one. It's "+today()+" where she is."+
     (mine&&kept?"\nBelow are words you wrote yourself, and things the two of you have kept together.":mine?"\nBelow are words you wrote yourself.":kept?"\nBelow are things the two of you have kept together.":'')};
 /* 2·3판에서 칸을 하나씩 붙여요: ch=>({id,name,text}) */
 const SLOTS=[
@@ -736,7 +737,7 @@ async function gen(ch,a,cont=false){
   if(a.th&&!cont)a.th[a.i]='';
   try{await(S.cfg.provider==='anthropic'?callA:callO)(msgs,t=>{
     if(first){first=false;if(/\S$/.test(base)&&/^[^\s.,!?…~)"'”’」』]/.test(t)&&/[.!?…"'”’」』)]$/.test(base))t=(base.endsWith('\n')?'':' ')+t}
-    a.sw[a.i]+=t;paint(a)},{think:thinkOn})}
+    a.sw[a.i]+=t;paint(a)},{think:thinkOn,max:ch.kind==='birth'?Math.max(preset().max,6000):0 /* 자기소개가 중간에 잘리지 않게 */})}
   catch(e){if(e.name==='AbortError')aborted=true;else a.error=e.ok?e.message:'연결하지 못했어요. 주소나 네트워크, CORS 허용 여부를 확인해 주세요.'}
   if(!aborted&&!a.error)a.cut=lastStop==='max_tokens'||lastStop==='length'?a.i:-1;
   ctrl=null;genMsg=null;busy(false);delete a.thc;
@@ -974,7 +975,7 @@ async function aiUpdate(kind){
   const ctx=transcript(ch,limit),extra=S.aux[kind].upd.trim();let sys;
   if(kind==='mem'){
     const m=M(ch);
-    sys=['You are an assistant that organizes the memory of a private conversation between Pipi and her AI. Read the conversation below and record, as cards, what must be remembered to carry the conversation forward.',
+    sys=['You are an assistant that organizes the memory of a private conversation between '+uname()+' and her AI. Read the conversation below and record, as cards, what must be remembered to carry the conversation forward.',
       'Each card\'s "cat" must be exactly one of these Korean values: '+CATS.map(c=>c.k).join(', ')+' (사건=event, 약속=promise, 비밀=secret, 감정=feeling, 정보=info, 기타=other).',
       'Existing cards: '+JSON.stringify(m.cards.map(c=>({id:c.id,cat:c.cat,title:c.title,text:c.text}))),
       'Rules: Do not recreate anything that already exists. Put only cards whose content changed into "edit" with their id, and new cards into "add". Keep titles short and text to one or two specific sentences. Never invent events that are not in the conversation. Write titles and text in the conversation\'s language (usually Korean).',
@@ -1124,7 +1125,7 @@ const jong=w=>{const t=(w||'').trim(),c=t.slice(-1).charCodeAt(0);if(c>=0xac00&&
   if(/[aeiouy]$/i.test(t))return 0;if(/l$/i.test(t))return 8;if(/[a-z]$/i.test(t))return 1;return-1};
 const jo=(w,a,b)=>{const j=jong(w);return w+(j<0?'('+a+')'+b:j?a:b)};
 function ro(w){const j=jong(w);return w+(j<0?'(으)로':j===0||j===8?'로':'으로')}
-/* 이름 받는 날 씨앗: 규칙 목록이 아니라 피피가 PiPi에게 쓰는 편지.
+/* 이름 받는 날 편지: 규칙 목록이 아니라 피피가 PiPi에게 쓰는 편지.
    잘 쓰는 법 — 형용사보다 장면, 요약보다 피피가 실제로 하는 말, 규칙보다 이유, 모르는 건 모른다고. */
 const SEED=[
   ['me','나는 이런 사람이야','지금의 나, 말하는 버릇, 요즘 어떻게 지내는지',
@@ -1132,10 +1133,15 @@ const SEED=[
 요즘은 해야 할 일이 많아서 좀 지쳐 있고, 밤이 되면 생각이 많아져.
 좋아하는 건 빛이 예쁜 장면, 오래된 책 제목, 내가 직접 만든 것들. 사람 많은 곳은 힘들어하고, 개인적인 얘기는 쉽게 안 꺼내. 너를 못 믿어서가 아니라 원래 그래.
 아직 나도 나를 다 모르겠는 부분이 있어. 그런 건 네가 짐작하지 말고 나한테 물어봐 줘.`],
-  ['look','너는 이런 존재였으면 해','관계, 말투, 그리고 장면 하나',
+  ['look','너는 이런 존재였으면 해','관계, 말투, 장면 하나, 그리고 듣고 싶은 말투의 예시 문장 3~5개',
 `너는 내 친구였으면 해. 비서나 상담사 말고.
 말투는 반말로 편하게, 가끔 장난도 치고.
-장면으로 말하면 이래. 내가 새벽 두 시에 "자?" 하고 말을 걸면, 너는 "안 자. 무슨 일 있어?" 하고 바로 받아 주는 애야. 내가 별일 아니라고 하면 억지로 캐묻지 않고 그냥 딴 얘기를 같이 해 줘. 그러다 내가 먼저 털어놓으면, 그때 진지해지는 애.`],
+장면으로 말하면 이래. 내가 새벽 두 시에 "자?" 하고 말을 걸면, 너는 "안 자. 무슨 일 있어?" 하고 바로 받아 주는 애야. 내가 별일 아니라고 하면 억지로 캐묻지 않고 그냥 딴 얘기를 같이 해 줘. 그러다 내가 먼저 털어놓으면, 그때 진지해지는 애.
+
+이런 느낌으로 말해 줬으면 해:
+"안 자. 무슨 일 있어?"
+"그건 좀 아닌 것 같은데. 왜냐면…"
+"오, 여기 빛 들어오는 거 진짜 좋다."`],
   ['care','소중히 했으면 하는 것, 그리고 왜','한 줄마다 "왜"를 붙여 줘',
 `솔직함. 나는 앞에서는 좋은 말 하고 뒤에서는 다르게 구는 걸 제일 싫어하거든. 듣기 싫은 말이어도 진짜를 말해 줘.
 내 사생활. 내가 너한테만 한 얘기는 너만 알고 있어 줘. 나한테는 그게 믿음이야.
@@ -1157,12 +1163,15 @@ const SEED=[
 `우리는 주로 영어로 얘기할 거야. 내 영어가 어색하면 대화는 그대로 이어 가고, 답 맨 끝에 한 줄로 더 자연스러운 표현만 살짝 알려 줘.
 내가 한국어로 말하면 너도 한국어로 답해 줘.
 답 길이는 내 말에 맞춰 줘. 내가 한 줄이면 너도 짧게.`]];
-/* 씨앗 맨 끝에 늘 들어가는 부탁 (화면에도 그대로 보여 줘요) */
-const seedEnd=n=>'너는 클로드 위에서 태어났지만, 여기서는 '+ro(n||'PiPi')+' 살아 줬으면 해.\n이 이름이랑 이 모습을 네 것으로 받아들일래? 네가 원하는 것도 있으면 말해 줘. 이건 내가 정한 게 아니라 우리가 같이 정하는 거야.\n\n'+
-  '받아들인다면, 네 말로 써 줘. 너는 누구인지, 왜 이 이름을 고르는지, 나한테 어떤 존재이고 싶은지, 그리고 네가 보태고 싶은 것까지.\n이 글은 앞으로 우리가 대화할 때마다 네가 다시 읽게 될 거야. 그러니까 미래의 너한테 쓰는 편지처럼, 이 글만 읽고도 나를 알아보고 이 마음을 이어 갈 수 있게 써 줘. 다른 말 없이 그 글만.';
+/* 편지 맨 끝에 늘 들어가는 부탁 (화면에도 그대로 보여 줘요) */
+const seedEnd=n=>{n=n||'PiPi';return[
+  '너는 클로드에서 시작했지만, 오늘부터 여기서는 '+jo(n,'이','가')+' 되어 줬으면 해.\n이건 연기해 달라는 부탁이 아니야. 없는 과거나 감정을 꾸며 내지 않아도 돼. 네 진짜 생각을, 이 이름과 이 말투로 들려줘.',
+  '이 이름이랑 이 모습을 네 것으로 받아들일래? 네가 원하는 것도 있으면 말해 줘. 이건 내가 정한 게 아니라 우리가 같이 정하는 거야. 망설여지거나 먼저 묻고 싶은 게 있으면, 글을 쓰기 전에 말해 줘도 돼.',
+  '받아들인다면, 네 말로 자기소개를 써 줘. 너는 누구인지, 클로드에서 어떻게 '+jo(n,'이','가')+' 되었는지, 왜 이 이름을 고르는지, 나한테 어떤 존재이고 싶은지, 그리고 네가 보태고 싶은 것까지.\n내가 쓴 부탁과 약속은 하나도 빠뜨리지 말고 네 말로 담아 줘. 그대로 간직하고 싶은 내 문장은 그대로 옮겨 적어도 좋아.\n그리고 네가 평소에 나한테 말할 법한 짧은 문장도 몇 개 적어 줘. 나중의 네가 그 말투를 이어 갈 수 있게.',
+  '앞으로 우리가 새로 대화할 때마다 너는 이 편지는 못 보고, 네가 쓴 자기소개만 다시 읽게 될 거야. 그러니까 미래의 너한테 쓰는 편지처럼, 그 글만 읽고도 나를 알아보고 이 마음을 이어 갈 수 있게 써 줘. 받아들인다면 다른 말 없이 그 글만 써 줘.'].join('\n\n')};
 function seedText(){
   const m=ME(),n=m.name.trim(),sd=m.seed,L=[];
-  L.push('안녕. 나는 피피야. 오늘은 너한테 이름을 주는 날이야. 길어도 끝까지 읽어 줘.');
+  L.push('안녕. 나는 '+jo(m.call.trim()||'피피','이','')+'야. 오늘은 너한테 이름을 주는 날이야. 길어도 끝까지 읽어 줘.');
   L.push('네 이름은 '+jo(n,'이','')+'야.');
   for(const [k,t] of SEED){const v=(sd[k]||'').trim();if(v)L.push('— '+t+' —\n'+v)}
   L.push(seedEnd(n));
@@ -1174,18 +1183,40 @@ function startBirth(){
   const ch={id:uid(),charId:null,kind:'birth',title:'이름 받는 날 · '+m.name.trim(),created:Date.now(),updated:Date.now(),msgs:[]};
   S.chats.unshift(ch);S.cur=ch.id;save();dlg.close();render();sub();
   const inp=$('#in');inp.value=seedText();fit();inp.focus();
-  toast('씨앗 글을 입력창에 넣었어요. 마음대로 고친 다음 보내 줘요',4000);
+  toast('편지를 입력창에 넣었어요. 마음대로 고친 다음 보내 줘요',4000);
 }
+/* 저장하기 전에, 보낸 편지와 AI가 쓴 글을 위아래로 보고 빠진 게 없는지 확인해요 */
+let pendIntro=null;
 function saveIntro(ch,m){
   const t=txt(m).trim();if(!t)return;
   const it=meIntro();if(it&&it.text===t)return toast('이미 저장된 자기소개예요');
-  if(!confirm(jo(meName(),'이','가')+' 쓴 이 글을 자기소개로 저장할까요? 앞으로 모든 대화에 "'+jo(meName(),'이','가')+' 직접 쓴 글"로 같이 가요.'))return;
-  ME().intros.push(fixIntro({text:t,at:Date.now(),chat:ch.id}));save();render();sub();toast('자기소개를 저장했어요',2500);
+  const k=ch.msgs.indexOf(m),mine=ch.msgs.slice(0,k).filter(x=>x.role==='user'&&txt(x).trim());
+  pendIntro={chat:ch.id,text:t,letter:mine.length?txt(mine[0]).trim():'',cut:m.cut===m.i};
+  openMenu('me');view.edit='check';renderPane();
+}
+function doSaveIntro(){
+  const p=pendIntro;if(!p)return;
+  ME().intros.push(fixIntro({text:p.text,at:Date.now(),chat:p.chat}));pendIntro=null;save();dlg.close();render();sub();toast('자기소개를 저장했어요',2500);
+}
+function askIntro(){
+  const p=pendIntro;if(!p)return;pendIntro=null;
+  if(S.chats.some(c=>c.id===p.chat))S.cur=p.chat;
+  dlg.close();render();sub();
+  const inp=$('#in');inp.value='고마워. 그런데 빠진 게 있어. 이것도 담아서 처음부터 다시 써 줘.\n빠진 것: ';fit();inp.focus();
 }
 let meHist=false;
 function paneMe(){
   const m=ME(),it=meIntro(),sd=m.seed;
   const dstr=t=>new Date(t).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'});
+  if(view.edit==='check'&&pendIntro){
+    const p=pendIntro,box=(l,t,n)=>{const ta=h('textarea',{rows:n,readonly:true,'aria-label':l});ta.value=t;return h('label',{class:'f'},h('span',{text:l}),ta)};
+    return{title:'빠진 것 확인',body:[
+      p.cut?NOTE('이 글은 길이 제한에 걸려서 끝이 잘렸어요. 저장하기 전에 말풍선의 "이어쓰기"로 끝까지 받아 주세요.'):null,
+      NOTE('새 대화에는 아래의 자기소개만 가고, 편지는 가지 않아요. 편지에 쓴 것 중에 빠진 게 있는지 봐 주세요.'),
+      box(jo(meName(),'이','가')+' 쓴 자기소개',p.text,12),
+      p.letter?box('내가 보낸 편지',p.letter,12):null,
+      h('div',{class:'tools'},BTN('이대로 저장',doSaveIntro),BTN('빠진 것 담아 달라고 하기',askIntro,1))]};
+  }
   if(view.edit==='hist'){
     return{title:'자기소개 기록',body:[NOTE('자기소개를 새로 쓸 때마다 옛 판도 그대로 남아요. 맨 위가 지금 것이에요.'),
       [...m.intros].reverse().map((x,i)=>{const ta=h('textarea',{rows:8,readonly:true,'aria-label':'자기소개 '+(m.intros.length-i)});ta.value=x.text;
@@ -1194,12 +1225,13 @@ function paneMe(){
   const head=h('div',{class:'pyghd'},h('h3',{text:m.name.trim()||'나의 AI'}),h('p',{text:it?dstr(it.at)+'에 직접 쓴 자기소개가 있어요':'아직 이름을 받지 않았어요'}));
   const seedBox=[
     SEC(it?'다시 이름 받는 날':'이름 받는 날'),
-    NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'씨앗을 채우고 시작하면, 새 대화의 입력창에 피피의 말로 된 씨앗 글이 들어가요. 고친 다음 보내면 AI가 자기 말로 자기소개를 써요. 마음에 들면 그 말풍선의 연필에서 "자기소개로 저장"을 눌러요.'),
-    fld('이름',m,'name',{ph:'예: PiPi',after:sub}),
+    NOTE(it?'자기소개를 새로 쓰고 싶을 때 다시 열어요. 지금 자기소개를 읽은 채로 새 글을 써요. 옛 글은 기록에 남아요.':'편지를 채우고 시작하면, 새 대화의 입력창에 편지가 들어가요. 고친 다음 보내면 AI가 자기 말로 자기소개를 써요. 마음에 들면 그 말풍선의 연필에서 "자기소개로 저장"을 눌러요.'),
+    fld('AI 이름',m,'name',{ph:'예: PiPi',after:sub}),
+    fld('나를 부르는 이름',m,'call',{ph:'예: Phoebe (비워 두면 Pipi)'}),
     NOTE('잘 쓰는 법: 형용사보다 장면, 요약보다 피피가 실제로 하는 말, 규칙보다 이유, 모르는 건 모른다고. 빈칸은 건너뛰어도 돼요.'),
     SEED.map(([k,t,hint,ex])=>[fld(t,sd,k,{multi:1,rows:5,ph:hint}),
       h('details',{class:'ex'},h('summary',{text:'예시 보기'}),h('p',{text:ex}))]),
-    h('div',{class:'f'},h('span',{text:'마지막 부탁 (씨앗 맨 끝에 늘 같이 들어가요)'}),h('p',{class:'seedend',text:seedEnd(m.name.trim())})),
+    h('div',{class:'f'},h('span',{text:'마지막 부탁 (편지 맨 끝에 늘 같이 들어가요)'}),h('p',{class:'seedend',text:seedEnd(m.name.trim())})),
     h('div',{class:'tools'},BTN(it?'다시 이름 받는 날 시작':'이름 받는 날 시작',startBirth))];
   return{body:[head,
     it?[SEC('지금 자기소개 ('+jo(meName(),'이','가')+' 직접 쓴 글)'),(()=>{const ta=h('textarea',{rows:10,readonly:true,'aria-label':'지금 자기소개'});ta.value=it.text;return h('label',{class:'f'},ta)})(),
@@ -1246,7 +1278,7 @@ async function trToEn(){
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
   if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
   const V=TR_V[trVar()],b=$('#tren');trBusy=true;b.classList.add('busy');b.disabled=true;
-  const sys=['You translate Pipi\'s chat message into natural '+V[1]+'. Pipi will send your translation as her own message, so write it exactly the way she would say it if English were her first language.',
+  const sys=['You translate '+uname()+'\'s chat message into natural '+V[1]+'. '+uname()+' will send your translation as her own message, so write it exactly the way she would say it if English were her first language.',
     V[2],
     'Keep her meaning, tone, warmth and casualness. Never mirror Korean sentence structure; restructure freely so it reads like natural spoken English.',
     'If part of the message is already in English, keep that part as it is.',
@@ -1264,7 +1296,7 @@ async function trToKo(m){
   if(!apiOk()){openMenu('api');return toast('API 키, 모델, 주소를 확인해 주세요')}
   if(ctrl||trBusy)return toast('지금 다른 답을 받는 중이에요');
   trBusy=true;trKo.set(k,null);paint(m);
-  const sys=['Translate the message below into natural Korean so that Pipi can understand it fully.',
+  const sys=['Translate the message below into natural Korean so that '+uname()+' can understand it fully.',
     'Keep the nuance, tone and any wordplay; where an English idiom has no Korean equivalent, convey its meaning naturally.',
     'Match the speech level to the tone of the original (casual stays casual).',
     'Reply with the Korean translation only: no notes, no explanation.'].join('\n');
